@@ -27,8 +27,8 @@ MonoBehaviour:
   recoilDegrees: 0.9
   scoreMultiplier: 0.85
   crosshairSpread: 0.13
-  viewPrefab: {fileID: 0}
-  muzzleFlashPrefab: {fileID: 0}
+  viewPrefab: {fileID: 1487774384131766, guid: ee329c3cd08e58645834d20702d7f6c6, type: 3}
+  muzzleFlashPrefab: {fileID: 1516097666562846, guid: c0f110e4459b675489b7db1e686d5bc3, type: 3}
   viewPosition: {x: 0.24, y: -0.2, z: 0.42}
   viewRotation: {x: 0, y: 6, z: 0}
   viewScale: 1
