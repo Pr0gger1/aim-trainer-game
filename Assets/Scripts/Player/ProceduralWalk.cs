@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Player
+namespace AimTrainer.Player
 {
     [RequireComponent(typeof(Animator))]
     public class ProceduralWalk : MonoBehaviour

@@ -1,88 +1,125 @@
+using AimTrainer.Progress;
+using AimTrainer.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class FirstPersonController : MonoBehaviour
+namespace AimTrainer.Player
 {
-    [Header("References")]
-    public CharacterController controller;
-    public Transform playerCamera;
-
-    [Header("Movement")]
-    public float speed = 6f;
-    public float sprintMultiplier = 1.7f;
-    public float jumpHeight = 1.2f;
-    public float gravity = -20f;
-
-    [Header("Look")]
-    public float mouseSensitivity = 2f;
-    public float maxPitch = 90f;
-
-    private float _pitch;
-    private float _verticalVelocity;
-
-    private void Start()
+    /// <summary>
+    /// Управление игроком от первого лица.
+    /// Обзор мышью с учётом настроек чувствительности и инверсии,
+    /// движение с ускорением, прыжком и гравитацией.
+    /// </summary>
+    public sealed class FirstPersonController : MonoBehaviour
     {
-        LockCursor();
-    }
+        [Header("Ссылки")]
+        public CharacterController controller;
+        public Transform playerCamera;
 
-    private void Update()
-    {
-        if (Cursor.lockState != CursorLockMode.Locked)
-            return;
+        [Header("Движение")]
+        [Min(0.1f)] public float speed = 6f;
+        [Min(1f)] public float sprintMultiplier = 1.7f;
+        [Min(0.1f)] public float jumpHeight = 1.2f;
+        public float gravity = -20f;
 
-        HandleLook();
-        HandleMovement();
-    }
+        [Header("Обзор")]
+        [Min(0.1f)] public float defaultMouseSensitivity = 2f;
+        [Min(1f)] public float maxPitch = 90f;
+        [Min(0f)] public float recoilRecovery = 9f;
 
-    private void HandleLook()
-    {
-        if (Mouse.current == null || playerCamera == null)
-            return;
+        private float _pitch;
+        private float _recoilPitch;
+        private float _verticalVelocity;
+        private bool _lookEnabled = true;
 
-        Vector2 delta = Mouse.current.delta.ReadValue();
+        /// <summary>Текущая чувствительность мыши с учётом настроек игрока.</summary>
+        public float MouseSensitivity =>
+            ProgressManager.MouseSensitivity > 0f ? ProgressManager.MouseSensitivity : defaultMouseSensitivity;
 
-        _pitch -= delta.y * mouseSensitivity;
-        _pitch = Mathf.Clamp(_pitch, -maxPitch, maxPitch);
+        private void Start() => LockCursor();
 
-        playerCamera.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
-        transform.Rotate(Vector3.up * (delta.x * mouseSensitivity));
-    }
-
-    private void HandleMovement()
-    {
-        if (controller == null || Keyboard.current == null)
-            return;
-
-        float right = (Keyboard.current.dKey.isPressed ? 1f : 0f)
-                    - (Keyboard.current.aKey.isPressed ? 1f : 0f);
-        float forward = (Keyboard.current.wKey.isPressed ? 1f : 0f)
-                      - (Keyboard.current.sKey.isPressed ? 1f : 0f);
-
-        Vector3 move = transform.right * right + transform.forward * forward;
-        if (move.magnitude > 1f)
-            move.Normalize();
-
-        bool sprinting = Keyboard.current.shiftKey.isPressed;
-        move *= (sprinting ? speed * sprintMultiplier : speed) * Time.deltaTime;
-        controller.Move(move);
-
-        if (controller.isGrounded)
+        private void Update()
         {
-            _verticalVelocity = -2f;
-            if (Keyboard.current.spaceKey.wasPressedThisFrame)
-                _verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
-        }
-        else
-        {
-            _verticalVelocity += gravity * Time.deltaTime;
+            if (Cursor.lockState != CursorLockMode.Locked)
+                return;
+
+            if (_lookEnabled)
+                HandleLook();
+
+            HandleMovement();
         }
 
-        controller.Move(new Vector3(0f, _verticalVelocity, 0f) * Time.deltaTime);
-    }
+        private void HandleLook()
+        {
+            if (Mouse.current == null || playerCamera == null)
+                return;
 
-    public void LockCursor()
-    {
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+            Vector2 delta = Mouse.current.delta.ReadValue();
+            float sensitivity = MouseSensitivity * 0.02f;
+
+            float pitchDelta = delta.y * sensitivity;
+            if (ProgressManager.InvertPitch)
+                pitchDelta = -pitchDelta;
+
+            _pitch = Mathf.Clamp(_pitch - pitchDelta, -maxPitch, maxPitch);
+            transform.Rotate(Vector3.up, delta.x * sensitivity, Space.World);
+
+            _recoilPitch = Mathf.MoveTowards(_recoilPitch, 0f, recoilRecovery * Time.deltaTime);
+
+            playerCamera.localRotation = Quaternion.Euler(_pitch - _recoilPitch, 0f, 0f);
+        }
+
+        private void HandleMovement()
+        {
+            if (controller == null || Keyboard.current == null)
+                return;
+
+            Vector3 move = ReadMoveDirection();
+            if (move.sqrMagnitude > 1f)
+                move.Normalize();
+
+            float currentSpeed = Keyboard.current.shiftKey.isPressed ? speed * sprintMultiplier : speed;
+            controller.Move(move * (currentSpeed * Time.deltaTime));
+
+            ApplyGravityAndJump();
+        }
+
+        private Vector3 ReadMoveDirection()
+        {
+            float right = Axis(Keyboard.current.dKey.isPressed, Keyboard.current.aKey.isPressed);
+            float forward = Axis(Keyboard.current.wKey.isPressed, Keyboard.current.sKey.isPressed);
+
+            return transform.right * right + transform.forward * forward;
+        }
+
+        private static float Axis(bool positive, bool negative) => (positive ? 1f : 0f) - (negative ? 1f : 0f);
+
+        private void ApplyGravityAndJump()
+        {
+            if (controller.isGrounded)
+            {
+                _verticalVelocity = -2f;
+
+                if (Keyboard.current.spaceKey.wasPressedThisFrame)
+                    _verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            }
+            else
+            {
+                _verticalVelocity += gravity * Time.deltaTime;
+            }
+
+            controller.Move(new Vector3(0f, _verticalVelocity, 0f) * Time.deltaTime);
+        }
+
+        /// <summary>Импульс отдачи: камера коротко уходит вверх и возвращается.</summary>
+        public void AddRecoil(float degrees)
+        {
+            _recoilPitch = Mathf.Min(_recoilPitch + degrees, maxPitch);
+        }
+
+        /// <summary>Отключает обзор, например при открытом интерфейсе поверх игры.</summary>
+        public void SetLookEnabled(bool value) => _lookEnabled = value;
+
+        public void LockCursor() => UIManager.SetCursorLocked(true);
     }
 }
