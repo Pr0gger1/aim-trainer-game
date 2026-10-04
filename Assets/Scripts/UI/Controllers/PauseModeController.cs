@@ -4,46 +4,39 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
-namespace AimTrainer.UI.Controllers
-{
+namespace AimTrainer.UI.Controllers {
     /// <summary>
-    /// Меню паузы во время тренировки.
-    /// Останавливает время игры, скрывает курсор и HUD,
-    /// но оставляет сцену видимой, чтобы игрок не терял контекст.
+    ///     Меню паузы во время тренировки.
+    ///     Останавливает время игры, скрывает курсор и HUD,
+    ///     но оставляет сцену видимой, чтобы игрок не терял контекст.
     /// </summary>
-    public sealed class PauseModeController : MonoBehaviour
-    {
+    public sealed class PauseModeController : MonoBehaviour {
         [SerializeField] private GameObject pauseMenu;
         [SerializeField] private GameObject firstSelectedButton;
         [SerializeField] private HudController hud;
 
         private GameManager _game;
-        private bool _isPaused;
 
-        public bool IsPaused => _isPaused;
+        public bool IsPaused { get; private set; }
 
-        private void Awake()
-        {
+        private void Awake() {
             _game = GameManager.Ensure();
         }
 
-        private void Update()
-        {
+        private void Update() {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 TogglePause();
         }
 
-        public void TogglePause()
-        {
-            if (_isPaused)
+        public void TogglePause() {
+            if (IsPaused)
                 Continue();
             else
                 Pause();
         }
 
-        private void Pause()
-        {
-            _isPaused = true;
+        private void Pause() {
+            IsPaused = true;
 
             if (pauseMenu != null)
                 pauseMenu.SetActive(true);
@@ -58,9 +51,8 @@ namespace AimTrainer.UI.Controllers
             AudioManager.Instance?.PlaySfx(Sfx.UiClick);
         }
 
-        public void Continue()
-        {
-            _isPaused = false;
+        public void Continue() {
+            IsPaused = false;
 
             if (pauseMenu != null)
                 pauseMenu.SetActive(false);
@@ -73,14 +65,12 @@ namespace AimTrainer.UI.Controllers
         }
 
         /// <summary>Перезапускает текущий уровень с начала.</summary>
-        public void RestartLevel()
-        {
+        public void RestartLevel() {
             Time.timeScale = 1f;
             _game.ReloadLevel();
         }
 
-        public void ExitMenu()
-        {
+        public void ExitMenu() {
             Time.timeScale = 1f;
             UIManager.SetCursorLocked(false);
 

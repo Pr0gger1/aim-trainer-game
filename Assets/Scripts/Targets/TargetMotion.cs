@@ -1,35 +1,37 @@
+using AimTrainer.Data;
 using UnityEngine;
 
-namespace AimTrainer.Targets
-{
+namespace AimTrainer.Targets {
     /// <summary>
-    /// Перемещение мишени (раздел 5.3, тип 2). Реализует набор траекторий,
-    /// поэтому добавление новой разновидности не трогает остальной код.
+    ///     Перемещение мишени (раздел 5.3, тип 2). Реализует набор траекторий,
+    ///     поэтому добавление новой разновидности не трогает остальной код.
     /// </summary>
     [RequireComponent(typeof(Target))]
-    public sealed class TargetMotion : MonoBehaviour
-    {
+    public sealed class TargetMotion : MonoBehaviour {
         [SerializeField] private float speedScale = 1f;
-
-        private Data.TargetMotionKind _kind;
-        private float _speed;
         private float _amplitude;
+        private Vector3 _anchor;
+        private Bounds _area;
+        private Transform _chaser;
+        private Vector3 _direction;
+
+        private TargetMotionKind _kind;
         private float _orbitRadius;
         private float _orbitSpeed;
-        private Bounds _area;
-        private Vector3 _anchor;
-        private Vector3 _direction;
         private Vector3 _origin;
         private float _phase;
-        private Transform _chaser;
+        private float _speed;
 
-        public void SetSpeedScale(float scale) => speedScale = Mathf.Max(0.05f, scale);
+        public void SetSpeedScale(float scale) {
+            speedScale = Mathf.Max(0.05f, scale);
+        }
 
-        public void SetChaser(Transform target) => _chaser = target;
+        public void SetChaser(Transform target) {
+            _chaser = target;
+        }
 
-        public void Configure(Data.TargetMotionKind kind, float speed, float amplitude,
-            float orbitRadius, float orbitSpeed, Bounds area, Vector3 anchor)
-        {
+        public void Configure(TargetMotionKind kind, float speed, float amplitude,
+            float orbitRadius, float orbitSpeed, Bounds area, Vector3 anchor) {
             _kind = kind;
             _speed = speed;
             _amplitude = amplitude;
@@ -45,9 +47,8 @@ namespace AimTrainer.Targets
             _direction = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)).normalized;
         }
 
-        public void Tick(float deltaTime)
-        {
-            if (_kind == Data.TargetMotionKind.None || deltaTime <= 0f)
+        public void Tick(float deltaTime) {
+            if (_kind == TargetMotionKind.None || deltaTime <= 0f)
                 return;
 
             float speed = _speed * speedScale;
@@ -56,19 +57,18 @@ namespace AimTrainer.Targets
 
             Vector3 position = transform.position;
 
-            switch (_kind)
-            {
-                case Data.TargetMotionKind.Linear:
+            switch (_kind) {
+                case TargetMotionKind.Linear:
                     position += _direction * speed * deltaTime;
                     ClampInsideArea(ref position, false);
                     break;
 
-                case Data.TargetMotionKind.Bounce:
+                case TargetMotionKind.Bounce:
                     position += _direction * speed * deltaTime;
                     ClampInsideArea(ref position, true);
                     break;
 
-                case Data.TargetMotionKind.Orbit:
+                case TargetMotionKind.Orbit:
                     _phase += _orbitSpeed * speedScale * deltaTime;
                     position = _anchor + new Vector3(
                         Mathf.Cos(_phase) * _orbitRadius,
@@ -76,13 +76,13 @@ namespace AimTrainer.Targets
                         Mathf.Sin(_phase) * _orbitRadius);
                     break;
 
-                case Data.TargetMotionKind.Sine:
+                case TargetMotionKind.Sine:
                     _phase += speed * deltaTime / Mathf.Max(0.1f, _amplitude);
                     position = _origin + new Vector3(Mathf.Sin(_phase) * _amplitude, 0f, 0f);
                     ClampInsideArea(ref position, false);
                     break;
 
-                case Data.TargetMotionKind.Chase:
+                case TargetMotionKind.Chase:
                     position = ChasePoint(position, speed, deltaTime);
                     break;
             }
@@ -91,8 +91,7 @@ namespace AimTrainer.Targets
         }
 
         /// <summary>Мишень плавно тянется к линии взгляда игрока, оставаясь в своей зоне.</summary>
-        private Vector3 ChasePoint(Vector3 position, float speed, float deltaTime)
-        {
+        private Vector3 ChasePoint(Vector3 position, float speed, float deltaTime) {
             if (_chaser == null)
                 return position;
 
@@ -109,30 +108,26 @@ namespace AimTrainer.Targets
         }
 
         /// <summary>
-        /// Удерживает мишень внутри разрешённой области.
-        /// При <paramref name="reflect"/> направление меняется на противоположное.
+        ///     Удерживает мишень внутри разрешённой области.
+        ///     При <paramref name="reflect" /> направление меняется на противоположное.
         /// </summary>
-        private void ClampInsideArea(ref Vector3 position, bool reflect)
-        {
+        private void ClampInsideArea(ref Vector3 position, bool reflect) {
             Vector3 min = _area.min;
             Vector3 max = _area.max;
 
             bool bounced = false;
 
-            if (position.x < min.x || position.x > max.x)
-            {
+            if (position.x < min.x || position.x > max.x) {
                 position.x = Mathf.Clamp(position.x, min.x, max.x);
                 bounced = true;
             }
 
-            if (position.y < min.y || position.y > max.y)
-            {
+            if (position.y < min.y || position.y > max.y) {
                 position.y = Mathf.Clamp(position.y, min.y, max.y);
                 bounced = true;
             }
 
-            if (position.z < min.z || position.z > max.z)
-            {
+            if (position.z < min.z || position.z > max.z) {
                 position.z = Mathf.Clamp(position.z, min.z, max.z);
                 bounced = true;
             }

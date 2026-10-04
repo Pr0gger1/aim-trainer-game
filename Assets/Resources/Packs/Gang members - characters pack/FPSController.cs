@@ -1,24 +1,21 @@
 using UnityEngine;
 
-public class FPSController : MonoBehaviour
-{
+public class FPSController : MonoBehaviour {
     public CharacterController controller;
     public Transform playerCamera;
-    
+
     public float speed = 5f;
     public float gravity = -9.81f;
     public float mouseSensitivity = 2f;
-    
-    private float xRotation = 0f;
     private Vector3 velocity;
 
-    void Start()
-    {
+    private float xRotation;
+
+    private void Start() {
         Cursor.lockState = CursorLockMode.Locked; // Скрываем курсор
     }
 
-    void Update()
-    {
+    private void Update() {
         // Вращение камеры мышей
         float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
         float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;

@@ -1,31 +1,23 @@
 using System.Collections.Generic;
+using System.IO;
+using AimTrainer.Core;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-namespace AimTrainer.EditorTools
-{
+namespace AimTrainer.EditorTools {
     /// <summary>
-    /// Единая точка пересборки проекта: контент, сцены и настройки сборки.
-    /// Позволяет воспроизвести все игровые ресурсы одной командой меню.
+    ///     Единая точка пересборки проекта: контент, сцены и настройки сборки.
+    ///     Позволяет воспроизвести все игровые ресурсы одной командой меню.
     /// </summary>
-    public static class AimTrainerBuild
-    {
+    public static class AimTrainerBuild {
         /// <summary>Порядок сцен в приложении и в настройках сборки.</summary>
-        public static readonly string[] SceneOrder =
-        {
-            Core.SceneNames.MainMenu,
-            Core.SceneNames.LevelMap,
-            Core.SceneNames.Arsenal,
-            Core.SceneNames.Upgrades,
-            Core.SceneNames.Settings,
-            Core.SceneNames.Game,
-            Core.SceneNames.Results
+        public static readonly string[] SceneOrder = {
+            SceneNames.MainMenu, SceneNames.LevelMap, SceneNames.Arsenal, SceneNames.Upgrades, SceneNames.Settings, SceneNames.Game, SceneNames.Results
         };
 
         [MenuItem("Tools/Aim Trainer/Rebuild Everything", priority = -10)]
-        public static void RebuildEverything()
-        {
+        public static void RebuildEverything() {
             ContentGenerator.GenerateAll();
 
             // Подключение внешних паков идёт после генерации: GenerateAll пересоздаёт
@@ -45,15 +37,13 @@ namespace AimTrainer.EditorTools
 
         /// <summary>Регистрирует сцены в настройках сборки в правильном порядке.</summary>
         [MenuItem("Tools/Aim Trainer/Register Scenes In Build", priority = 90)]
-        public static void RegisterScenes()
-        {
-            var scenes = new List<EditorBuildSettingsScene>(SceneOrder.Length);
+        public static void RegisterScenes() {
+            List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(SceneOrder.Length);
 
-            foreach (string sceneName in SceneOrder)
-            {
+            foreach (string sceneName in SceneOrder) {
                 string path = $"{SceneComposer.ScenesFolder}/{sceneName}.unity";
 
-                if (System.IO.File.Exists(path))
+                if (File.Exists(path))
                     scenes.Add(new EditorBuildSettingsScene(path, true));
                 else
                     Debug.LogWarning($"[AimTrainerBuild] Сцена не найдена: {path}");
@@ -64,12 +54,10 @@ namespace AimTrainer.EditorTools
         }
 
         [MenuItem("Tools/Aim Trainer/Build Windows Player", priority = 91)]
-        public static void BuildWindows()
-        {
+        public static void BuildWindows() {
             RegisterScenes();
 
-            var options = new BuildPlayerOptions
-            {
+            BuildPlayerOptions options = new BuildPlayerOptions {
                 scenes = GetEnabledScenes(),
                 locationPathName = "Builds/Windows/AimTrainer.exe",
                 target = BuildTarget.StandaloneWindows64,
@@ -81,11 +69,9 @@ namespace AimTrainer.EditorTools
                       $"ошибок: {report.summary.totalErrors}.");
         }
 
-        private static string[] GetEnabledScenes()
-        {
-            var paths = new List<string>();
-            foreach (EditorBuildSettingsScene scene in EditorBuildSettings.scenes)
-            {
+        private static string[] GetEnabledScenes() {
+            List<string> paths = new List<string>();
+            foreach (EditorBuildSettingsScene scene in EditorBuildSettings.scenes) {
                 if (scene.enabled)
                     paths.Add(scene.path);
             }

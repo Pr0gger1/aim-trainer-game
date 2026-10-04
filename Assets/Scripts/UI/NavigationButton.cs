@@ -2,48 +2,39 @@ using AimTrainer.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.UI
-{
+namespace AimTrainer.UI {
     /// <summary>Разделы приложения, в которые ведёт навигация.</summary>
-    public enum MenuDestination
-    {
-        MainMenu,
-        LevelMap,
-        Arsenal,
-        Upgrades,
-        Settings,
-        StartLevel,
-        ReloadLevel,
-        Quit
+    public enum MenuDestination {
+        MainMenu, LevelMap, Arsenal,
+        Upgrades, Settings, StartLevel,
+        ReloadLevel, Quit
     }
 
     /// <summary>
-    /// Кнопка навигации между разделами.
-    /// Переход задаётся перечислением, поэтому ссылка не может разорваться
-    /// при переносе сцены или переименовании объекта.
+    ///     Кнопка навигации между разделами.
+    ///     Переход задаётся перечислением, поэтому ссылка не может разорваться
+    ///     при переносе сцены или переименовании объекта.
     /// </summary>
     [RequireComponent(typeof(Button))]
-    public sealed class NavigationButton : MonoBehaviour
-    {
+    public sealed class NavigationButton : MonoBehaviour {
         [SerializeField] private MenuDestination destination = MenuDestination.MainMenu;
 
         public MenuDestination Destination => destination;
 
-        public void SetDestination(MenuDestination value) => destination = value;
-
-        private void Awake()
-        {
+        private void Awake() {
             Button button = GetComponent<Button>();
             if (button != null)
                 button.onClick.AddListener(Navigate);
         }
 
-        private void Navigate()
-        {
+        public void SetDestination(MenuDestination value) {
+            destination = value;
+        }
+
+        private void Navigate() {
             GameManager game = GameManager.Ensure();
 
-            switch (destination)
-            {
+            switch (destination) {
                 case MenuDestination.MainMenu:
                     game.GoToMainMenu();
                     break;

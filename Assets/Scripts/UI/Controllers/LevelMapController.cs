@@ -7,15 +7,13 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.UI.Controllers
-{
+namespace AimTrainer.UI.Controllers {
     /// <summary>
-    /// Карта уровней (раздел 5.2 ТЗ).
-    /// Показывает последовательность из 25 испытаний, разбитых на зоны,
-    /// с номером, доступностью, лучшим счётом, звёздами и типом испытания.
+    ///     Карта уровней (раздел 5.2 ТЗ).
+    ///     Показывает последовательность из 25 испытаний, разбитых на зоны,
+    ///     с номером, доступностью, лучшим счётом, звёздами и типом испытания.
     /// </summary>
-    public sealed class LevelMapController : MonoBehaviour
-    {
+    public sealed class LevelMapController : MonoBehaviour {
         private const float ZoneWidth = 1444f;
 
         [SerializeField] private Transform content;
@@ -24,14 +22,12 @@ namespace AimTrainer.UI.Controllers
 
         private GameManager _game;
 
-        private void Start()
-        {
+        private void Start() {
             _game = GameManager.Ensure();
             Build();
         }
 
-        private void Build()
-        {
+        private void Build() {
             if (_game?.Database == null)
                 return;
 
@@ -42,17 +38,14 @@ namespace AimTrainer.UI.Controllers
         }
 
         /// <summary>Группирует уровни по зонам, сохраняя порядок зон.</summary>
-        private Dictionary<LevelZone, List<LevelDefinition>> GroupByZone()
-        {
-            var zones = new Dictionary<LevelZone, List<LevelDefinition>>();
+        private Dictionary<LevelZone, List<LevelDefinition>> GroupByZone() {
+            Dictionary<LevelZone, List<LevelDefinition>> zones = new Dictionary<LevelZone, List<LevelDefinition>>();
 
-            foreach (LevelDefinition level in _game.Database.SortedLevels)
-            {
+            foreach (LevelDefinition level in _game.Database.SortedLevels) {
                 if (level == null)
                     continue;
 
-                if (!zones.TryGetValue(level.zone, out List<LevelDefinition> group))
-                {
+                if (!zones.TryGetValue(level.zone, out List<LevelDefinition> group)) {
                     group = new List<LevelDefinition>();
                     zones[level.zone] = group;
                 }
@@ -63,11 +56,10 @@ namespace AimTrainer.UI.Controllers
             return zones;
         }
 
-        private void BuildZone(LevelZone zone, List<LevelDefinition> levels)
-        {
+        private void BuildZone(LevelZone zone, List<LevelDefinition> levels) {
             UiPanel section = UiKit.Panel(content, $"Zone_{zone}", UiTheme.WithAlpha(UiTheme.Surface, 0.6f));
             section.Rect.sizeDelta = new Vector2(ZoneWidth, 60f + levels.Count * 120f);
-            MakeVerticalLayout(section, padding: 28, spacing: 14);
+            MakeVerticalLayout(section, 28, 14);
 
             section.Text("ZoneTitle", levels[0].ZoneLabel.ToUpperInvariant())
                 .Font(UiTheme.FontHeading, UiTheme.Accent).Bold()
@@ -77,8 +69,7 @@ namespace AimTrainer.UI.Controllers
                 BuildCard(section, level);
         }
 
-        private void BuildCard(UiPanel parent, LevelDefinition level)
-        {
+        private void BuildCard(UiPanel parent, LevelDefinition level) {
             bool unlocked = ProgressManager.IsUnlocked(level);
             bool completed = ProgressManager.IsCompleted(level.number);
             int stars = ProgressManager.StarsFor(level.number);
@@ -104,7 +95,7 @@ namespace AimTrainer.UI.Controllers
 
             BuildStars(card, unlocked ? stars : 0, unlocked);
 
-            var button = card.GameObject.AddComponent<Button>();
+            Button button = card.GameObject.AddComponent<Button>();
             button.targetGraphic = card.Image;
             UiKit.ApplyButtonColors(button);
             card.GameObject.AddComponent<UiFeedback>();
@@ -114,12 +105,10 @@ namespace AimTrainer.UI.Controllers
                 button.onClick.AddListener(() => OnLevelSelected(level));
         }
 
-        private static void BuildStars(UiPanel card, int stars, bool unlocked)
-        {
+        private static void BuildStars(UiPanel card, int stars, bool unlocked) {
             const float spacing = 46f;
 
-            for (int i = 0; i < 3; i++)
-            {
+            for (int i = 0; i < 3; i++) {
                 card.Text($"Star{i}", "★")
                     .Font(30, unlocked && i < stars ? UiTheme.Star : UiTheme.Hex("#2A3345"))
                     .Align(TextAlignmentOptions.Center).Bold()
@@ -127,14 +116,14 @@ namespace AimTrainer.UI.Controllers
             }
         }
 
-        private static Color CardColor(bool unlocked, bool completed) =>
-            !unlocked ? UiTheme.Hex("#0E1320")
-            : completed ? UiTheme.SurfaceRaised
-            : UiTheme.Surface;
+        private static Color CardColor(bool unlocked, bool completed) {
+            return !unlocked ? UiTheme.Hex("#0E1320")
+                : completed ? UiTheme.SurfaceRaised
+                : UiTheme.Surface;
+        }
 
-        private static void MakeVerticalLayout(UiPanel panel, float padding, float spacing)
-        {
-            var layout = panel.GameObject.AddComponent<VerticalLayoutGroup>();
+        private static void MakeVerticalLayout(UiPanel panel, float padding, float spacing) {
+            VerticalLayoutGroup layout = panel.GameObject.AddComponent<VerticalLayoutGroup>();
             layout.spacing = spacing;
             layout.padding = new RectOffset((int)padding, (int)padding, (int)padding, (int)padding);
             layout.childAlignment = TextAnchor.UpperCenter;
@@ -143,18 +132,16 @@ namespace AimTrainer.UI.Controllers
             layout.childForceExpandHeight = false;
             layout.childForceExpandWidth = false;
 
-            var fitter = panel.GameObject.AddComponent<ContentSizeFitter>();
+            ContentSizeFitter fitter = panel.GameObject.AddComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         }
 
-        private void OnLevelSelected(LevelDefinition level)
-        {
+        private void OnLevelSelected(LevelDefinition level) {
             _game.SelectLevel(level);
             _game.GoToArsenal();
         }
 
-        private void RefreshSummary()
-        {
+        private void RefreshSummary() {
             if (summaryLabel != null)
                 summaryLabel.text = $"ЗВЁЗДЫ  {_game.Database.EarnedStars} / {_game.Database.TotalStars}";
 

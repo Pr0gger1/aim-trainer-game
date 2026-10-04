@@ -1,61 +1,116 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using AimTrainer.Data;
 using UnityEditor;
 using UnityEngine;
 
-namespace AimTrainer.EditorTools
-{
+namespace AimTrainer.EditorTools {
     /// <summary>
-    /// Подключение внешних ассетов из Asset Store.
-    ///
-    /// Ищет файлы по всему проекту (кроме папок, которые генерирует сам проект),
-    /// сортирует их по назначению
-    /// (звуки выстрелов, попаданий, интерфейса; текстуры частиц; спрайты прицела)
-    /// и записывает результат в GameAssets. Чего не нашлось — остаётся
-    /// на сгенерированной замене, поэтому проект всегда собирается и запускается.
-    ///
-    /// Порядок работы: добавить пак через Package Manager → запустить эту команду.
-    /// Повторный запуск безопасен: назначения пересобираются заново.
+    ///     Подключение внешних ассетов из Asset Store.
+    ///     Ищет файлы по всему проекту (кроме папок, которые генерирует сам проект),
+    ///     сортирует их по назначению
+    ///     (звуки выстрелов, попаданий, интерфейса; текстуры частиц; спрайты прицела)
+    ///     и записывает результат в GameAssets. Чего не нашлось — остаётся
+    ///     на сгенерированной замене, поэтому проект всегда собирается и запускается.
+    ///     Порядок работы: добавить пак через Package Manager → запустить эту команду.
+    ///     Повторный запуск безопасен: назначения пересобираются заново.
     /// </summary>
-    public static class AssetCatalog
-    {
+    public static class AssetCatalog {
         private const string ExternalRoot = "Assets/ThirdParty";
-
-        /// <summary>
-        /// Папки, которые генерирует сам проект. Их содержимое не считается
-        /// внешними ассетами, иначе поиск нашёл бы собственные файлы.
-        /// </summary>
-        private static readonly string[] ExcludedFolders =
-        {
-            "Assets/Editor", "Assets/Scripts", "Assets/Tests", "Assets/Scenes",
-            "Assets/Resources/Config", "Assets/Resources/Sprites", "Assets/Resources/Audio",
-            "Assets/Materials", "Assets/TextMesh Pro", "Assets/TutorialInfo",
-            "Assets/URPDefaultResources", "Assets/Settings",
-            "Assets/Gang members - characters pack"
-        };
         private const string AssetsPath = "Assets/Resources/Config/GameAssets.asset";
         private const string DatabasePath = "Assets/Resources/Config/GameDatabase.asset";
 
-        private static readonly string[] ShotKeywords = { "shot", "gun", "fire", "shoot", "pistol", "rifle", "shotgun", "snipe" };
-        private static readonly string[] ImpactKeywords = { "impact", "hit", "hit1", "smash", "metal", "explosion", "flesh", "punch" };
-        private static readonly string[] UiKeywords = { "click", "hover", "ui", "interface", "confirm", "select", "back", "switch", "error" };
-        private static readonly string[] CompleteKeywords = { "success", "complete", "win", "fanfare", "reward", "star", "coin", "achievement" };
-        private static readonly string[] ParticleKeywords = { "particle", "spark", "smoke", "star_", "circle", "flare", "fire", "magic", "light" };
-        private static readonly string[] CrosshairKeywords = { "crosshair", "crosshairs" };
+        /// <summary>
+        ///     Папки, которые генерирует сам проект. Их содержимое не считается
+        ///     внешними ассетами, иначе поиск нашёл бы собственные файлы.
+        /// </summary>
+        private static readonly string[] ExcludedFolders = {
+            "Assets/Editor",
+            "Assets/Scripts",
+            "Assets/Tests",
+            "Assets/Scenes",
+            "Assets/Resources/Config",
+            "Assets/Resources/Sprites",
+            "Assets/Resources/Audio",
+            "Assets/Materials",
+            "Assets/TextMesh Pro",
+            "Assets/TutorialInfo",
+            "Assets/URPDefaultResources",
+            "Assets/Settings",
+            "Assets/Gang members - characters pack"
+        };
 
-        private static readonly string[] AlbedoKeywords = { "_albedo", "_diff", "_basecolor", "_base_color", "_color", "_d" };
-        private static readonly string[] NormalKeywords = { "_normal", "_nor", "_nrm", "_n" };
-        private static readonly string[] RoughnessKeywords = { "_rough", "_rgh", "_r" };
-        private static readonly string[] MetallicKeywords = { "_metal", "_metallic", "_m" };
-        private static readonly string[] HeightKeywords = { "_height", "_displacement", "_disp", "_h" };
+        private static readonly string[] ShotKeywords = {
+            "shot", "gun", "fire", "shoot", "pistol", "rifle", "shotgun", "snipe"
+        };
+
+        private static readonly string[] ImpactKeywords = {
+            "impact", "hit", "hit1", "smash", "metal", "explosion", "flesh", "punch"
+        };
+
+        private static readonly string[] UiKeywords = {
+            "click", "hover", "ui", "interface", "confirm", "select", "back", "switch", "error"
+        };
+
+        private static readonly string[] CompleteKeywords = {
+            "success", "complete", "win", "fanfare", "reward", "star", "coin", "achievement"
+        };
+
+        private static readonly string[] ParticleKeywords = {
+            "particle", "spark", "smoke", "star_", "circle", "flare", "fire", "magic", "light"
+        };
+
+        private static readonly string[] CrosshairKeywords = {
+            "crosshair", "crosshairs"
+        };
+
+        private static readonly string[] AlbedoKeywords = {
+            "_albedo", "_diff", "_basecolor", "_base_color", "_color", "_d"
+        };
+
+        private static readonly string[] NormalKeywords = {
+            "_normal", "_nor", "_nrm", "_n"
+        };
+
+        private static readonly string[] RoughnessKeywords = {
+            "_rough", "_rgh", "_r"
+        };
+
+        private static readonly string[] MetallicKeywords = {
+            "_metal", "_metallic", "_m"
+        };
+
+        private static readonly string[] HeightKeywords = {
+            "_height", "_displacement", "_disp", "_h"
+        };
+
+        // ─── Модели оружия ───────────────────────────────────────
+
+        /// <summary>
+        ///     Ключи файлов для каждого типа оружия. Подходит любой низкополигональный
+        ///     пак: перебираются варианты по порядку, берётся первый найденный.
+        /// </summary>
+        private static readonly Dictionary<string, string[]> WeaponModelKeys = new Dictionary<string, string[]> {
+            ["pistol"] = new[] {
+                "m1911", "1911", "pistol", "uzi", "glock"
+            },
+            ["rifle"] = new[] {
+                "ak74", "ak-74", "m4_8", "m4a1", "m4", "m249", "rifle"
+            },
+            ["shotgun"] = new[] {
+                "bennelli", "m4_", "shotgun", "12ga"
+            },
+            ["sniper"] = new[] {
+                "m107", "m2_50cal", "sniper", "awm"
+            }
+        };
 
         [MenuItem("Tools/Aim Trainer/Connect Imported Assets", priority = 10)]
-        public static void Collect()
-        {
-            System.IO.Directory.CreateDirectory(ExternalRoot);
+        public static void Collect() {
+            Directory.CreateDirectory(ExternalRoot);
 
-            var assets = LoadOrCreate();
+            GameAssets assets = LoadOrCreate();
 
             ConfigureImporters();
 
@@ -82,16 +137,14 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>Все описания оружия из базы данных.</summary>
-        private static List<WeaponDefinition> AllWeapons()
-        {
-            var database = AssetDatabase.LoadAssetAtPath<GameDatabase>(DatabasePath);
-            var weapons = new List<WeaponDefinition>();
+        private static List<WeaponDefinition> AllWeapons() {
+            GameDatabase database = AssetDatabase.LoadAssetAtPath<GameDatabase>(DatabasePath);
+            List<WeaponDefinition> weapons = new List<WeaponDefinition>();
 
             if (database?.weapons == null)
                 return weapons;
 
-            foreach (WeaponDefinition weapon in database.weapons)
-            {
+            foreach (WeaponDefinition weapon in database.weapons) {
                 if (weapon != null)
                     weapons.Add(weapon);
             }
@@ -100,12 +153,10 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>Сколько типов оружия получили модель в руках.</summary>
-        private static int CountWeaponModels()
-        {
+        private static int CountWeaponModels() {
             int count = 0;
 
-            foreach (WeaponDefinition weapon in AllWeapons())
-            {
+            foreach (WeaponDefinition weapon in AllWeapons()) {
                 if (weapon.viewPrefab != null)
                     count++;
             }
@@ -113,27 +164,11 @@ namespace AimTrainer.EditorTools
             return count;
         }
 
-        // ─── Модели оружия ───────────────────────────────────────
-
-        /// <summary>
-        /// Ключи файлов для каждого типа оружия. Подходит любой низкополигональный
-        /// пак: перебираются варианты по порядку, берётся первый найденный.
-        /// </summary>
-        private static readonly Dictionary<string, string[]> WeaponModelKeys = new()
-        {
-            ["pistol"] = new[] { "m1911", "1911", "pistol", "uzi", "glock" },
-            ["rifle"] = new[] { "ak74", "ak-74", "m4_8", "m4a1", "m4", "m249", "rifle" },
-            ["shotgun"] = new[] { "bennelli", "m4_", "shotgun", "12ga" },
-            ["sniper"] = new[] { "m107", "m2_50cal", "sniper", "awm" }
-        };
-
         /// <summary>Приписывает каждому типу оружию подходящую модель и общую вспышку.</summary>
-        private static void ConnectWeaponModels()
-        {
-            var prefabs = new List<GameObject>();
-            foreach (string path in FindAssetFiles("t:GameObject"))
-            {
-                if (!path.EndsWith(".prefab", System.StringComparison.OrdinalIgnoreCase))
+        private static void ConnectWeaponModels() {
+            List<GameObject> prefabs = new List<GameObject>();
+            foreach (string path in FindAssetFiles("t:GameObject")) {
+                if (!path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -143,8 +178,7 @@ namespace AimTrainer.EditorTools
 
             GameObject flash = FindPrefab(prefabs, "flash", "muzzle");
 
-            foreach (WeaponDefinition weapon in AllWeapons())
-            {
+            foreach (WeaponDefinition weapon in AllWeapons()) {
                 weapon.muzzleFlashPrefab = flash;
                 weapon.viewPrefab = FindWeaponPrefab(prefabs, weapon.id);
 
@@ -153,17 +187,14 @@ namespace AimTrainer.EditorTools
             }
         }
 
-        private static GameObject FindWeaponPrefab(List<GameObject> prefabs, string weaponId)
-        {
+        private static GameObject FindWeaponPrefab(List<GameObject> prefabs, string weaponId) {
             if (!WeaponModelKeys.TryGetValue(weaponId, out string[] keys))
                 return null;
 
-            foreach (string key in keys)
-            {
+            foreach (string key in keys) {
                 GameObject found = FindPrefab(prefabs, key);
 
-                if (found != null)
-                {
+                if (found != null) {
                     Debug.Log($"[AssetCatalog] Оружию '{weaponId}' назначена модель '{found.name}'.");
                     return found;
                 }
@@ -172,13 +203,10 @@ namespace AimTrainer.EditorTools
             return null;
         }
 
-        private static GameObject FindPrefab(List<GameObject> prefabs, params string[] keywords)
-        {
-            foreach (string keyword in keywords)
-            {
-                foreach (GameObject prefab in prefabs)
-                {
-                    if (prefab.name.ToLowerInvariant().Contains(keyword, System.StringComparison.Ordinal))
+        private static GameObject FindPrefab(List<GameObject> prefabs, params string[] keywords) {
+            foreach (string keyword in keywords) {
+                foreach (GameObject prefab in prefabs) {
+                    if (prefab.name.ToLowerInvariant().Contains(keyword, StringComparison.Ordinal))
                         return prefab;
                 }
             }
@@ -188,12 +216,10 @@ namespace AimTrainer.EditorTools
 
         // ─── Звук ────────────────────────────────────────────────
 
-        private static AudioClip[] FindAudio(IReadOnlyList<string> keywords)
-        {
-            var found = new List<AudioClip>();
+        private static AudioClip[] FindAudio(IReadOnlyList<string> keywords) {
+            List<AudioClip> found = new List<AudioClip>();
 
-            foreach (string path in FindAssetFiles("t:AudioClip"))
-            {
+            foreach (string path in FindAssetFiles("t:AudioClip")) {
                 string name = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
                 if (!Matches(name, keywords))
                     continue;
@@ -204,10 +230,8 @@ namespace AimTrainer.EditorTools
             return found.ToArray();
         }
 
-        private static AudioClip FindMusic()
-        {
-            foreach (string path in FindAssetFiles("t:AudioClip"))
-            {
+        private static AudioClip FindMusic() {
+            foreach (string path in FindAssetFiles("t:AudioClip")) {
                 string name = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
                 if (!name.Contains("music") && !name.Contains("theme") && !name.Contains("song"))
                     continue;
@@ -222,12 +246,10 @@ namespace AimTrainer.EditorTools
 
         // ─── Спрайты и текстуры ───────────────────────────────────
 
-        private static Texture2D[] FindTextures(IReadOnlyList<string> keywords)
-        {
-            var found = new List<Texture2D>();
+        private static Texture2D[] FindTextures(IReadOnlyList<string> keywords) {
+            List<Texture2D> found = new List<Texture2D>();
 
-            foreach (string path in FindAssetFiles("t:Texture2D"))
-            {
+            foreach (string path in FindAssetFiles("t:Texture2D")) {
                 if (!IsExternalAsset(path))
                     continue;
 
@@ -241,12 +263,10 @@ namespace AimTrainer.EditorTools
             return found.ToArray();
         }
 
-        private static Sprite[] FindSprites(IReadOnlyList<string> keywords)
-        {
-            var found = new List<Sprite>();
+        private static Sprite[] FindSprites(IReadOnlyList<string> keywords) {
+            List<Sprite> found = new List<Sprite>();
 
-            foreach (string path in FindAssetFiles("t:Sprite"))
-            {
+            foreach (string path in FindAssetFiles("t:Sprite")) {
                 if (!IsExternalAsset(path))
                     continue;
 
@@ -263,20 +283,19 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>
-        /// Ищет готовый спрайт мишени. Если в паке нет ничего похожего,
-        /// остаётся нарисованная кодом мишень.
+        ///     Ищет готовый спрайт мишени. Если в паке нет ничего похожего,
+        ///     остаётся нарисованная кодом мишень.
         /// </summary>
-        private static Sprite FindTargetSprite()
-        {
-            string[] keywords = { "target", "bullseye", "circle", "disc", "aim" };
+        private static Sprite FindTargetSprite() {
+            string[] keywords = {
+                "target", "bullseye", "circle", "disc", "aim"
+            };
 
-            foreach (string path in FindAssetFiles("t:Sprite"))
-            {
+            foreach (string path in FindAssetFiles("t:Sprite")) {
                 if (!IsExternalAsset(path))
                     continue;
 
-                if (Matches(Path.GetFileNameWithoutExtension(path).ToLowerInvariant(), keywords))
-                {
+                if (Matches(Path.GetFileNameWithoutExtension(path).ToLowerInvariant(), keywords)) {
                     Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
                     if (sprite != null)
                         return sprite;
@@ -289,11 +308,10 @@ namespace AimTrainer.EditorTools
         // ─── Материалы окружения ──────────────────────────────────
 
         /// <summary>
-        /// Собирает PBR-материалы из найденных карт. Если текстур нет,
-        /// остаются материалы, созданные генератором.
+        ///     Собирает PBR-материалы из найденных карт. Если текстур нет,
+        ///     остаются материалы, созданные генератором.
         /// </summary>
-        private static void BuildEnvironmentMaterials(GameAssets assets)
-        {
+        private static void BuildEnvironmentMaterials(GameAssets assets) {
             string floorSet = FindMaterialSet("floor");
             string wallSet = FindMaterialSet("wall");
 
@@ -308,12 +326,10 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>Ищет комплект карт по общему префиксу имени файла.</summary>
-        private static string FindMaterialSet(string keyword)
-        {
-            var byPrefix = new Dictionary<string, Texture2D>();
+        private static string FindMaterialSet(string keyword) {
+            Dictionary<string, Texture2D> byPrefix = new Dictionary<string, Texture2D>();
 
-            foreach (string path in FindAssetFiles("t:Texture2D"))
-            {
+            foreach (string path in FindAssetFiles("t:Texture2D")) {
                 if (!IsExternalAsset(path))
                     continue;
 
@@ -335,32 +351,46 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>Убирает суффикс карты: metallic_01_diff → metallic_01.</summary>
-        private static string StripMapSuffix(string name)
-        {
-            string[] suffixes = { "_albedo", "_diff", "_diffuse", "_basecolor", "_base_color", "_color",
-                                  "_normal", "_nor_gl", "_nor_dx", "_nrm", "_rough", "_roughness",
-                                  "_metal", "_metallic", "_ao", "_height", "_displacement" };
+        private static string StripMapSuffix(string name) {
+            string[] suffixes = {
+                "_albedo",
+                "_diff",
+                "_diffuse",
+                "_basecolor",
+                "_base_color",
+                "_color",
+                "_normal",
+                "_nor_gl",
+                "_nor_dx",
+                "_nrm",
+                "_rough",
+                "_roughness",
+                "_metal",
+                "_metallic",
+                "_ao",
+                "_height",
+                "_displacement"
+            };
 
-            foreach (string suffix in suffixes)
-            {
-                if (name.EndsWith(suffix, System.StringComparison.Ordinal))
+            foreach (string suffix in suffixes) {
+                if (name.EndsWith(suffix, StringComparison.Ordinal))
                     return name[..^suffix.Length];
             }
 
             return name;
         }
 
-        private static Material CreatePbrMaterial(string name, string texturePrefix)
-        {
+        private static Material CreatePbrMaterial(string name, string texturePrefix) {
             const string folder = "Assets/Materials/Imported";
 
             Directory.CreateDirectory(folder);
             string path = $"{folder}/{name}.mat";
 
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null) {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit")) {
+                    name = name
+                };
                 AssetDatabase.CreateAsset(material, path);
             }
 
@@ -368,10 +398,8 @@ namespace AimTrainer.EditorTools
             return material;
         }
 
-        private static void AssignMaps(Material material, string prefix)
-        {
-            foreach (string path in FindAssetFiles("t:Texture2D"))
-            {
+        private static void AssignMaps(Material material, string prefix) {
+            foreach (string path in FindAssetFiles("t:Texture2D")) {
                 string file = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
                 if (StripMapSuffix(file) != prefix)
                     continue;
@@ -380,8 +408,7 @@ namespace AimTrainer.EditorTools
 
                 if (EndsWithAny(file, AlbedoKeywords))
                     SetTexture(material, "_BaseMap", texture);
-                else if (EndsWithAny(file, NormalKeywords))
-                {
+                else if (EndsWithAny(file, NormalKeywords)) {
                     SetTexture(material, "_BumpMap", texture);
                     material.EnableKeyword("_NORMALMAP");
                 }
@@ -389,31 +416,29 @@ namespace AimTrainer.EditorTools
                     SetTexture(material, "_MetallicGlossMap", texture);
                 else if (EndsWithAny(file, MetallicKeywords))
                     SetTexture(material, "_MetallicGlossMap", texture);
-                else if (EndsWithAny(file, HeightKeywords))
-                {
+                else if (EndsWithAny(file, HeightKeywords)) {
                     SetTexture(material, "_ParallaxMap", texture);
                     material.EnableKeyword("_PARALLAXMAP");
                 }
             }
         }
 
-        private static void SetTexture(Material material, string property, Texture2D texture)
-        {
+        private static void SetTexture(Material material, string property, Texture2D texture) {
             if (texture != null && material.HasProperty(property))
                 material.SetTexture(property, texture);
         }
 
-        private static Material CreateSolidMaterial(string name, Color color, float smoothness)
-        {
+        private static Material CreateSolidMaterial(string name, Color color, float smoothness) {
             const string folder = "Assets/Materials/Imported";
             Directory.CreateDirectory(folder);
 
             string path = $"{folder}/{name}.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
 
-            if (material == null)
-            {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
+            if (material == null) {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit")) {
+                    name = name
+                };
                 AssetDatabase.CreateAsset(material, path);
             }
 
@@ -427,13 +452,11 @@ namespace AimTrainer.EditorTools
         // ─── Импортеры ────────────────────────────────────────────
 
         /// <summary>
-        /// Настраивает параметры импорта найденных файлов:
-        /// прозрачность для частиц, спрайты для прицелов, сжатие для звука.
+        ///     Настраивает параметры импорта найденных файлов:
+        ///     прозрачность для частиц, спрайты для прицелов, сжатие для звука.
         /// </summary>
-        private static void ConfigureImporters()
-        {
-            foreach (string path in FindAssetFiles("t:Texture2D"))
-            {
+        private static void ConfigureImporters() {
+            foreach (string path in FindAssetFiles("t:Texture2D")) {
                 if (!IsExternalAsset(path))
                     continue;
 
@@ -458,8 +481,7 @@ namespace AimTrainer.EditorTools
                 importer.SaveAndReimport();
             }
 
-            foreach (string path in FindAssetFiles("t:AudioClip"))
-            {
+            foreach (string path in FindAssetFiles("t:AudioClip")) {
                 if (!IsExternalAsset(path))
                     continue;
 
@@ -480,11 +502,10 @@ namespace AimTrainer.EditorTools
 
         // ─── Общие помощники ──────────────────────────────────────
 
-        private static GameAssets LoadOrCreate()
-        {
+        private static GameAssets LoadOrCreate() {
             AssetDatabase.Refresh();
 
-            var assets = AssetDatabase.LoadAssetAtPath<GameAssets>(AssetsPath);
+            GameAssets assets = AssetDatabase.LoadAssetAtPath<GameAssets>(AssetsPath);
             if (assets != null)
                 return assets;
 
@@ -495,10 +516,10 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>Ищет файлы по всему проекту, кроме папок, созданных генератором.</summary>
-        private static IEnumerable<string> FindAssetFiles(string filter)
-        {
-            foreach (string guid in AssetDatabase.FindAssets(filter, new[] { "Assets" }))
-            {
+        private static IEnumerable<string> FindAssetFiles(string filter) {
+            foreach (string guid in AssetDatabase.FindAssets(filter, new[] {
+                    "Assets"
+                })) {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
 
                 if (!string.IsNullOrEmpty(path) && IsExternalAsset(path))
@@ -506,44 +527,39 @@ namespace AimTrainer.EditorTools
             }
         }
 
-        private static bool IsExternalAsset(string path)
-        {
+        private static bool IsExternalAsset(string path) {
             string normalized = path.Replace('\\', '/');
 
-            foreach (string excluded in ExcludedFolders)
-            {
-                if (normalized.StartsWith(excluded + "/", System.StringComparison.OrdinalIgnoreCase))
+            foreach (string excluded in ExcludedFolders) {
+                if (normalized.StartsWith(excluded + "/", StringComparison.OrdinalIgnoreCase))
                     return false;
             }
 
             return true;
         }
 
-        private static bool Matches(string name, IReadOnlyList<string> keywords)
-        {
-            foreach (string keyword in keywords)
-            {
-                if (name.Contains(keyword, System.StringComparison.Ordinal))
+        private static bool Matches(string name, IReadOnlyList<string> keywords) {
+            foreach (string keyword in keywords) {
+                if (name.Contains(keyword, StringComparison.Ordinal))
                     return true;
             }
 
             return false;
         }
 
-        private static bool EndsWithAny(string name, IReadOnlyList<string> suffixes)
-        {
-            foreach (string suffix in suffixes)
-            {
-                if (name.EndsWith(suffix, System.StringComparison.Ordinal))
+        private static bool EndsWithAny(string name, IReadOnlyList<string> suffixes) {
+            foreach (string suffix in suffixes) {
+                if (name.EndsWith(suffix, StringComparison.Ordinal))
                     return true;
             }
 
             return false;
         }
 
-        private static bool IsPbrMap(string name) =>
-            EndsWithAny(name, AlbedoKeywords) || EndsWithAny(name, NormalKeywords)
-            || EndsWithAny(name, RoughnessKeywords) || EndsWithAny(name, MetallicKeywords)
-            || EndsWithAny(name, HeightKeywords);
+        private static bool IsPbrMap(string name) {
+            return EndsWithAny(name, AlbedoKeywords) || EndsWithAny(name, NormalKeywords)
+                                                     || EndsWithAny(name, RoughnessKeywords) || EndsWithAny(name, MetallicKeywords)
+                                                     || EndsWithAny(name, HeightKeywords);
+        }
     }
 }

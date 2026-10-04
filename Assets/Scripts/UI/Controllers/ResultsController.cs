@@ -1,3 +1,4 @@
+using System.Collections;
 using AimTrainer.Audio;
 using AimTrainer.Core;
 using AimTrainer.Data;
@@ -8,15 +9,14 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.UI.Controllers
-{
+namespace AimTrainer.UI.Controllers {
     /// <summary>
-    /// Экран результатов уровня (раздел 13 ТЗ).
-    /// Показывает итоговый счёт, точность, время, попадания, промахи,
-    /// оценку звёздами и полученную награду.
+    ///     Экран результатов уровня (раздел 13 ТЗ).
+    ///     Показывает итоговый счёт, точность, время, попадания, промахи,
+    ///     оценку звёздами и полученную награду.
     /// </summary>
-    public sealed class ResultsController : MonoBehaviour
-    {
+    public sealed class ResultsController : MonoBehaviour {
+        private const int StarsPerResult = 3;
         [SerializeField] private TextMeshProUGUI titleLabel;
         [SerializeField] private TextMeshProUGUI levelLabel;
         [SerializeField] private TextMeshProUGUI verdictLabel;
@@ -36,13 +36,11 @@ namespace AimTrainer.UI.Controllers
         private GameManager _game;
         private LevelResult _result;
 
-        private void Start()
-        {
+        private void Start() {
             _game = GameManager.Ensure();
             _result = _game.LastResult;
 
-            if (_result == null)
-            {
+            if (_result == null) {
                 _game.GoToLevelMap();
                 return;
             }
@@ -53,18 +51,15 @@ namespace AimTrainer.UI.Controllers
             Fill();
         }
 
-        private void Fill()
-        {
+        private void Fill() {
             bool passed = _result.passed;
 
-            if (titleLabel != null)
-            {
+            if (titleLabel != null) {
                 titleLabel.text = passed ? "ИСПЫТАНИЕ ПРОЙДЕНО" : "ИСПЫТАНИЕ НЕ ЗАЧТЕНО";
                 titleLabel.color = passed ? UiTheme.Positive : UiTheme.Negative;
             }
 
-            if (levelLabel != null && _game.SelectedLevel != null)
-            {
+            if (levelLabel != null && _game.SelectedLevel != null) {
                 levelLabel.text =
                     $"УРОВЕНЬ {_result.levelNumber}  ·  {_game.SelectedLevel.TypeLabel.ToUpperInvariant()}";
             }
@@ -81,8 +76,7 @@ namespace AimTrainer.UI.Controllers
             Set(missesLabel, _result.misses.ToString());
             Set(comboLabel, _result.bestCombo.ToString());
 
-            if (rewardLabel != null)
-            {
+            if (rewardLabel != null) {
                 rewardLabel.text = $"НАГРАДА  +{_result.creditsAwarded:N0}";
                 rewardLabel.color = _result.creditsAwarded > 0 ? UiTheme.Positive : UiTheme.TextDim;
             }
@@ -94,16 +88,14 @@ namespace AimTrainer.UI.Controllers
         }
 
         /// <summary>Подсказывает, чего не хватило до зачёта, либо сообщает о новом рекорде.</summary>
-        private string BuildRecordNote()
-        {
+        private string BuildRecordNote() {
             LevelDefinition level = _game.SelectedLevel;
             if (level == null)
                 return string.Empty;
 
             int best = ProgressManager.BestScoreFor(_result.levelNumber);
 
-            if (_result.stars <= 0)
-            {
+            if (_result.stars <= 0) {
                 bool accuracyFailed = _result.accuracy < level.minAccuracy;
                 string reason = accuracyFailed
                     ? $"точность ниже требуемых {level.minAccuracy:0}%"
@@ -119,14 +111,12 @@ namespace AimTrainer.UI.Controllers
         }
 
         /// <summary>Показывает лучшее время уровня, если оно уже зафиксировано.</summary>
-        private string BuildBestTimeNote()
-        {
+        private string BuildBestTimeNote() {
             float best = ProgressManager.BestTimeFor(_result.levelNumber);
             return best > 0f ? $"   ·   Лучшее время  {LevelResult.FormatSeconds(best)}" : string.Empty;
         }
 
-        private void BuildStars()
-        {
+        private void BuildStars() {
             if (starsContainer == null)
                 return;
 
@@ -135,8 +125,7 @@ namespace AimTrainer.UI.Controllers
 
             const float spacing = 120f;
 
-            for (int i = 0; i < StarsPerResult; i++)
-            {
+            for (int i = 0; i < StarsPerResult; i++) {
                 bool filled = i < _result.stars;
 
                 UiText star = UiKit.Label(starsContainer, $"Star{i}", "★")
@@ -148,10 +137,7 @@ namespace AimTrainer.UI.Controllers
             }
         }
 
-        private const int StarsPerResult = 3;
-
-        private void SetupNextLevel()
-        {
+        private void SetupNextLevel() {
             if (nextLevelButton == null)
                 return;
 
@@ -164,20 +150,16 @@ namespace AimTrainer.UI.Controllers
                 nextLevelCaption.text = available ? "СЛЕДУЮЩИЙ УРОВЕНЬ" : "УРОВНИ ЗАКРЫТЫ";
         }
 
-        private static void Set(TextMeshProUGUI label, string value)
-        {
+        private static void Set(TextMeshProUGUI label, string value) {
             if (label != null)
                 label.text = value;
         }
     }
 
     /// <summary>Появление звезды результата с небольшой задержкой.</summary>
-    public sealed class StarReveal : MonoBehaviour
-    {
-        public void Play(int index, bool filled)
-        {
-            if (!filled)
-            {
+    public sealed class StarReveal : MonoBehaviour {
+        public void Play(int index, bool filled) {
+            if (!filled) {
                 transform.localScale = Vector3.one * 0.6f;
                 return;
             }
@@ -185,12 +167,10 @@ namespace AimTrainer.UI.Controllers
             StartCoroutine(Animate(index));
         }
 
-        private System.Collections.IEnumerator Animate(int index)
-        {
+        private IEnumerator Animate(int index) {
             float delay = index * 0.18f;
 
-            while (delay > 0f)
-            {
+            while (delay > 0f) {
                 delay -= Time.unscaledDeltaTime;
                 yield return null;
             }
@@ -198,8 +178,7 @@ namespace AimTrainer.UI.Controllers
             float elapsed = 0f;
             const float duration = 0.25f;
 
-            while (elapsed < duration)
-            {
+            while (elapsed < duration) {
                 elapsed += Time.unscaledDeltaTime;
                 float progress = Mathf.Clamp01(elapsed / duration);
                 float scale = Mathf.Lerp(0.3f, 1f, 1f - (1f - progress) * (1f - progress));

@@ -2,15 +2,13 @@ using System.Collections.Generic;
 using AimTrainer.Bonuses;
 using AimTrainer.Data;
 
-namespace AimTrainer.Core
-{
+namespace AimTrainer.Core {
     /// <summary>
-    /// Снимок игрового состояния для интерфейса (раздел 13 ТЗ).
-    /// Формируется один раз за кадр менеджером уровня, чтобы HUD
-    /// не обращался к подсистемам напрямую.
+    ///     Снимок игрового состояния для интерфейса (раздел 13 ТЗ).
+    ///     Формируется один раз за кадр менеджером уровня, чтобы HUD
+    ///     не обращался к подсистемам напрямую.
     /// </summary>
-    public readonly struct HudSnapshot
-    {
+    public readonly struct HudSnapshot {
         public HudSnapshot(
             LevelDefinition level,
             int score,
@@ -28,8 +26,7 @@ namespace AimTrainer.Core
             bool unlimitedShots,
             bool isReloading,
             float reloadProgress,
-            IReadOnlyList<ActiveBonusInfo> bonuses)
-        {
+            IReadOnlyList<ActiveBonusInfo> bonuses) {
             Level = level;
             Score = score;
             TimeRemaining = timeRemaining;

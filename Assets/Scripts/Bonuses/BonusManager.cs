@@ -4,13 +4,10 @@ using AimTrainer.Data;
 using AimTrainer.Upgrades;
 using UnityEngine;
 
-namespace AimTrainer.Bonuses
-{
+namespace AimTrainer.Bonuses {
     /// <summary>Состояние одного активного бонуса для отображения в интерфейсе.</summary>
-    public readonly struct ActiveBonusInfo
-    {
-        public ActiveBonusInfo(string label, Color color, float remaining, float total)
-        {
+    public readonly struct ActiveBonusInfo {
+        public ActiveBonusInfo(string label, Color color, float remaining, float total) {
             Label = label;
             Color = color;
             Remaining = remaining;
@@ -27,28 +24,18 @@ namespace AimTrainer.Bonuses
     }
 
     /// <summary>
-    /// Временные бонусы уровня (раздел 10 ТЗ).
-    /// Бонус срабатывает один раз на отметке своей доли длительности уровня
-    /// и действует ограниченное время; Extra Time срабатывает мгновенно.
+    ///     Временные бонусы уровня (раздел 10 ТЗ).
+    ///     Бонус срабатывает один раз на отметке своей доли длительности уровня
+    ///     и действует ограниченное время; Extra Time срабатывает мгновенно.
     /// </summary>
-    public sealed class BonusManager : MonoBehaviour
-    {
-        private sealed class ActiveBonus
-        {
-            public BonusDefinition Definition;
-            public float Remaining;
-        }
+    public sealed class BonusManager : MonoBehaviour {
+        private readonly Dictionary<string, int> _activations = new Dictionary<string, int>();
 
-        private readonly List<ActiveBonus> _active = new();
-        private readonly Dictionary<string, int> _activations = new();
-        private readonly List<ActiveBonusInfo> _view = new();
+        private readonly List<ActiveBonus> _active = new List<ActiveBonus>();
+        private readonly List<ActiveBonusInfo> _view = new List<ActiveBonusInfo>();
 
         private BonusDefinition[] _definitions = Array.Empty<BonusDefinition>();
         private float _levelDuration;
-
-        public event Action<BonusDefinition> BonusActivated;
-        public event Action<BonusDefinition> BonusEnded;
-        public event Action<float> ExtraTimeRequested;
 
         /// <summary>Множитель очков от активных бонусов.</summary>
         public float ScoreMultiplier { get; private set; } = 1f;
@@ -61,8 +48,11 @@ namespace AimTrainer.Bonuses
 
         public bool HasActiveBonus => _active.Count > 0;
 
-        public void Begin(LevelDefinition level, GameDatabase database, UpgradeModifiers upgrades)
-        {
+        public event Action<BonusDefinition> BonusActivated;
+        public event Action<BonusDefinition> BonusEnded;
+        public event Action<float> ExtraTimeRequested;
+
+        public void Begin(LevelDefinition level, GameDatabase database, UpgradeModifiers upgrades) {
             Clear();
 
             _definitions = database != null ? database.AllBonuses() : Array.Empty<BonusDefinition>();
@@ -77,12 +67,10 @@ namespace AimTrainer.Bonuses
         }
 
         /// <summary>
-        /// Обновляет таймеры бонусов и включает те, чей момент наступил.
+        ///     Обновляет таймеры бонусов и включает те, чей момент наступил.
         /// </summary>
-        public void Tick(float elapsedSeconds, float deltaTime)
-        {
-            for (int i = _active.Count - 1; i >= 0; i--)
-            {
+        public void Tick(float elapsedSeconds, float deltaTime) {
+            for (int i = _active.Count - 1; i >= 0; i--) {
                 ActiveBonus bonus = _active[i];
                 bonus.Remaining -= deltaTime;
 
@@ -99,8 +87,7 @@ namespace AimTrainer.Bonuses
                 TriggerDueBonuses(elapsedSeconds / _levelDuration);
         }
 
-        public void Clear()
-        {
+        public void Clear() {
             _active.Clear();
             ScoreMultiplier = 1f;
             TargetSpeedMultiplier = 1f;
@@ -108,12 +95,10 @@ namespace AimTrainer.Bonuses
         }
 
         /// <summary>Снимок активных бонусов для HUD.</summary>
-        public IReadOnlyList<ActiveBonusInfo> GetActiveBonuses()
-        {
+        public IReadOnlyList<ActiveBonusInfo> GetActiveBonuses() {
             _view.Clear();
 
-            foreach (ActiveBonus bonus in _active)
-            {
+            foreach (ActiveBonus bonus in _active) {
                 _view.Add(new ActiveBonusInfo(
                     bonus.Definition.displayName,
                     bonus.Definition.color,
@@ -126,8 +111,7 @@ namespace AimTrainer.Bonuses
 
         // ─── Внутренняя логика ───────────────────────────────────
 
-        private void TriggerDueBonuses(float progress)
-        {
+        private void TriggerDueBonuses(float progress) {
             // Порядок задаёт приоритет: сначала усиление очков, затем остальные.
             TryTrigger(BonusType.DoubleScore, progress);
             TryTrigger(BonusType.SlowMotion, progress);
@@ -135,10 +119,8 @@ namespace AimTrainer.Bonuses
             TryTrigger(BonusType.ExtraTime, progress);
         }
 
-        private void TryTrigger(BonusType type, float progress)
-        {
-            foreach (BonusDefinition definition in _definitions)
-            {
+        private void TryTrigger(BonusType type, float progress) {
+            foreach (BonusDefinition definition in _definitions) {
                 if (definition.type != type || progress < definition.unlockAfterFraction)
                     continue;
 
@@ -158,10 +140,8 @@ namespace AimTrainer.Bonuses
             }
         }
 
-        private void Activate(BonusDefinition definition)
-        {
-            _active.Add(new ActiveBonus
-            {
+        private void Activate(BonusDefinition definition) {
+            _active.Add(new ActiveBonus {
                 Definition = definition,
                 Remaining = Mathf.Max(0.1f, definition.duration)
             });
@@ -169,16 +149,13 @@ namespace AimTrainer.Bonuses
             RecalculateModifiers();
         }
 
-        private void RecalculateModifiers()
-        {
+        private void RecalculateModifiers() {
             float score = 1f;
             float speed = TargetSpeedMultiplier;
             float combo = 0f;
 
-            foreach (ActiveBonus bonus in _active)
-            {
-                switch (bonus.Definition.type)
-                {
+            foreach (ActiveBonus bonus in _active) {
+                switch (bonus.Definition.type) {
                     case BonusType.DoubleScore:
                         score *= bonus.Definition.magnitude;
                         break;
@@ -194,6 +171,11 @@ namespace AimTrainer.Bonuses
             ScoreMultiplier = score;
             TargetSpeedMultiplier = Mathf.Clamp(speed, 0.1f, 1f);
             ComboBonus = combo;
+        }
+
+        private sealed class ActiveBonus {
+            public BonusDefinition Definition;
+            public float Remaining;
         }
     }
 }

@@ -8,33 +8,22 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-namespace AimTrainer.Tests.PlayMode
-{
+namespace AimTrainer.Tests.PlayMode {
     /// <summary>
-    /// Проверка вёрстки на экранах, которые полностью собираются во время выполнения.
-    /// Здесь видны и списки, созданные контроллерами, поэтому проверка дополняет
-    /// редакторный аудит статичной разметки.
+    ///     Проверка вёрстки на экранах, которые полностью собираются во время выполнения.
+    ///     Здесь видны и списки, созданные контроллерами, поэтому проверка дополняет
+    ///     редакторный аудит статичной разметки.
     /// </summary>
-    public sealed class LayoutTests
-    {
-        private static readonly string[] Screens =
-        {
-            SceneNames.MainMenu,
-            SceneNames.LevelMap,
-            SceneNames.Arsenal,
-            SceneNames.Upgrades,
-            SceneNames.Settings,
-            SceneNames.Game,
-            SceneNames.Results
+    public sealed class LayoutTests {
+        private static readonly string[] Screens = {
+            SceneNames.MainMenu, SceneNames.LevelMap, SceneNames.Arsenal, SceneNames.Upgrades, SceneNames.Settings, SceneNames.Game, SceneNames.Results
         };
 
         [UnityTest]
-        public IEnumerator EveryScreen_HasNoLayoutIssues()
-        {
-            var problems = new List<string>();
+        public IEnumerator EveryScreen_HasNoLayoutIssues() {
+            List<string> problems = new List<string>();
 
-            foreach (string screen in Screens)
-            {
+            foreach (string screen in Screens) {
                 yield return WaitForTransitions();
 
                 SceneManager.LoadScene(screen);
@@ -49,12 +38,11 @@ namespace AimTrainer.Tests.PlayMode
         }
 
         /// <summary>
-        /// Отдельно проверяет игровой интерфейс с открытым меню паузы:
-        /// в нём есть подписи, которые иначе не отрисованы.
+        ///     Отдельно проверяет игровой интерфейс с открытым меню паузы:
+        ///     в нём есть подписи, которые иначе не отрисованы.
         /// </summary>
         [UnityTest]
-        public IEnumerator PauseMenu_HasNoLayoutIssues()
-        {
+        public IEnumerator PauseMenu_HasNoLayoutIssues() {
             yield return WaitForTransitions();
 
             GameManager game = GameManager.Ensure();
@@ -64,7 +52,7 @@ namespace AimTrainer.Tests.PlayMode
             yield return null;
             yield return new WaitForSeconds(0.3f);
 
-            var pause = Object.FindFirstObjectByType<PauseModeController>();
+            PauseModeController pause = Object.FindFirstObjectByType<PauseModeController>();
             Assert.IsNotNull(pause, "Меню паузы не найдено.");
 
             pause.TogglePause();
@@ -85,11 +73,10 @@ namespace AimTrainer.Tests.PlayMode
         }
 
         /// <summary>
-        /// Ждёт окончания затемнения: пока переход не завершён, он может
-        /// загрузить сцену поверх только что загруженной.
+        ///     Ждёт окончания затемнения: пока переход не завершён, он может
+        ///     загрузить сцену поверх только что загруженной.
         /// </summary>
-        private static IEnumerator WaitForTransitions()
-        {
+        private static IEnumerator WaitForTransitions() {
             float deadline = Time.realtimeSinceStartup + 3f;
 
             while (UIManager.IsTransitioning && Time.realtimeSinceStartup < deadline)
@@ -97,10 +84,8 @@ namespace AimTrainer.Tests.PlayMode
         }
 
         /// <summary>Ищет канвас по имени: сцены собираются нашим же инструментом.</summary>
-        private static Canvas FindCanvas(string objectName)
-        {
-            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
-            {
+        private static Canvas FindCanvas(string objectName) {
+            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) {
                 if (canvas.gameObject.name == objectName)
                     return canvas;
             }
@@ -108,15 +93,13 @@ namespace AimTrainer.Tests.PlayMode
             return null;
         }
 
-        private static IEnumerable<string> CollectIssues(string screen)
-        {
+        private static IEnumerable<string> CollectIssues(string screen) {
             Canvas.ForceUpdateCanvases();
 
-            var problems = new List<string>();
+            List<string> problems = new List<string>();
 
             foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(
-                         FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
+                FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                 if (!canvas.isActiveAndEnabled)
                     continue;
 

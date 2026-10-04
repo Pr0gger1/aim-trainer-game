@@ -1,45 +1,45 @@
 using UnityEngine;
 
-namespace AimTrainer.Data
-{
+namespace AimTrainer.Data {
     /// <summary>
-    /// Описание улучшения с несколькими уровнями развития (раздел 9 ТЗ).
-    /// Стоимость последующих уровней растёт — прогрессия получается постепенной.
+    ///     Описание улучшения с несколькими уровнями развития (раздел 9 ТЗ).
+    ///     Стоимость последующих уровней растёт — прогрессия получается постепенной.
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Upgrade Definition", fileName = "Upgrade_New")]
-    public class UpgradeDefinition : ScriptableObject
-    {
-        [Header("Идентификация")]
-        public string id = "upgrade";
+    public class UpgradeDefinition : ScriptableObject {
+        [Header("Идентификация")] public string id = "upgrade";
+
         public string displayName = "Улучшение";
         [TextArea(2, 4)] public string description;
         public UpgradeEffectType effect = UpgradeEffectType.WeaponSpread;
         public int order;
 
-        [Header("Прогрессия")]
-        [Min(1)] public int maxLevel = 5;
-        [Tooltip("Стоимость покупки уровня с номером index+1. Должна расти.")]
-        public int[] costs = { 150, 300, 500, 750, 1100 };
-        [Tooltip("Величина эффекта для каждого купленного уровня.")]
-        public float[] values = { 0.15f, 0.3f, 0.45f, 0.6f, 0.75f };
+        [Header("Прогрессия")] [Min(1)] public int maxLevel = 5;
 
-        [Header("Оформление")]
-        public Color iconColor = new Color(1f, 0.54f, 0.16f, 1f);
+        [Tooltip("Стоимость покупки уровня с номером index+1. Должна расти.")]
+        public int[] costs = {
+            150, 300, 500, 750, 1100
+        };
+
+        [Tooltip("Величина эффекта для каждого купленного уровня.")]
+        public float[] values = {
+            0.15f, 0.3f, 0.45f, 0.6f, 0.75f
+        };
+
+        [Header("Оформление")] public Color iconColor = new Color(1f, 0.54f, 0.16f, 1f);
 
         /// <summary>Количество значащих уровней ограничено длиной массивов.</summary>
         public int EffectiveMaxLevel => Mathf.Clamp(Mathf.Min(maxLevel, Mathf.Min(costs?.Length ?? 0, values?.Length ?? 0)), 0, 99);
 
         /// <summary>Стоимость перехода с уровня currentLevel на следующий.</summary>
-        public int CostForLevel(int currentLevel)
-        {
+        public int CostForLevel(int currentLevel) {
             if (costs == null || currentLevel < 0 || currentLevel >= costs.Length)
                 return int.MaxValue;
             return costs[currentLevel];
         }
 
         /// <summary>Суммарная величина эффекта для указанного уровня улучшения.</summary>
-        public float ValueForLevel(int level)
-        {
+        public float ValueForLevel(int level) {
             if (values == null || level <= 0 || values.Length == 0)
                 return 0f;
 
@@ -51,8 +51,7 @@ namespace AimTrainer.Data
         }
 
         /// <summary>Стоимость следующего уровня с учётом накопленной скидки за серию покупок.</summary>
-        public int NextCost(int currentLevel, int purchasedCount)
-        {
+        public int NextCost(int currentLevel, int purchasedCount) {
             int baseCost = CostForLevel(currentLevel);
             if (baseCost == int.MaxValue)
                 return int.MaxValue;

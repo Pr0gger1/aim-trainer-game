@@ -2,15 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace AimTrainer.Progress
-{
+namespace AimTrainer.Progress {
     /// <summary>
-    /// Прогресс по одному уровню (раздел 12 ТЗ).
-    /// Хранит только лучшие показатели: ухудшить результат невозможно.
+    ///     Прогресс по одному уровню (раздел 12 ТЗ).
+    ///     Хранит только лучшие показатели: ухудшить результат невозможно.
     /// </summary>
     [Serializable]
-    public sealed class LevelRecord
-    {
+    public sealed class LevelRecord {
         public int levelNumber;
         public bool completed;
         public int stars;
@@ -21,38 +19,33 @@ namespace AimTrainer.Progress
         public int attempts;
 
         public LevelRecord(int levelNumber)
-        {
-            this.levelNumber = levelNumber;
-        }
+            => this.levelNumber = levelNumber;
     }
 
     /// <summary>Купленный уровень улучшения.</summary>
     [Serializable]
-    public sealed class UpgradeRecord
-    {
+    public sealed class UpgradeRecord {
         public string id;
         public int level;
 
-        public UpgradeRecord(string id, int level)
-        {
+        public UpgradeRecord(string id, int level) {
             this.id = id;
             this.level = level;
         }
     }
 
     /// <summary>
-    /// Полное сериализуемое состояние игрока.
-    /// Поля — простые типы, поэтому совместимы с JsonUtility.
+    ///     Полное сериализуемое состояние игрока.
+    ///     Поля — простые типы, поэтому совместимы с JsonUtility.
     /// </summary>
     [Serializable]
-    public sealed class ProgressData
-    {
+    public sealed class ProgressData {
         public int version = 1;
         public int credits;
         public string selectedWeaponId = "pistol";
 
-        public List<LevelRecord> levels = new();
-        public List<UpgradeRecord> upgrades = new();
+        public List<LevelRecord> levels = new List<LevelRecord>();
+        public List<UpgradeRecord> upgrades = new List<UpgradeRecord>();
 
         public float masterVolume = 1f;
         public float sfxVolume = 1f;
@@ -63,8 +56,7 @@ namespace AimTrainer.Progress
         public float crosshairScale = 1f;
 
         /// <summary>Убирает повреждённые записи, оставшиеся после неудачной загрузки файла.</summary>
-        public void Sanitize()
-        {
+        public void Sanitize() {
             version = 1;
             levels ??= new List<LevelRecord>();
             upgrades ??= new List<UpgradeRecord>();

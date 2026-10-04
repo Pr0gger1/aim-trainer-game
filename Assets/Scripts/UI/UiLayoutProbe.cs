@@ -4,13 +4,10 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.UI
-{
+namespace AimTrainer.UI {
     /// <summary>Одна найденная проблема вёрстки.</summary>
-    public readonly struct UiLayoutIssue
-    {
-        public UiLayoutIssue(string kind, string message, string first, string second, string details = "")
-        {
+    public readonly struct UiLayoutIssue {
+        public UiLayoutIssue(string kind, string message, string first, string second, string details = "") {
             Kind = kind;
             Message = message;
             First = first;
@@ -28,8 +25,7 @@ namespace AimTrainer.UI
         /// <summary>Границы пересечения: показывают, где именно элементы налезают.</summary>
         public string Details { get; }
 
-        public override string ToString()
-        {
+        public override string ToString() {
             return Second == null
                 ? $"{Kind}: {Message} ({First}{Details})"
                 : $"{Kind}: {Message} ({First} ∩ {Second}{Details})";
@@ -37,24 +33,20 @@ namespace AimTrainer.UI
     }
 
     /// <summary>
-    /// Диагностика вёрстки интерфейса.
-    ///
-    /// Нужна потому, что наложение элементов в Unity не считается ошибкой:
-    /// интерфейс молча выезжает за границы и налезает на соседние подписи.
-    /// Инструмент сравнивает реальные размеры текста с отведёнными рамками
-    /// и ищет пересечения между подписями.
-    ///
-    /// Важно: размеры задаются в единицах канваса, а не в пикселях экрана,
-    /// поэтому фиксированная ширина элемента на маленьком окне становится
-    /// непропорционально большой и наезжает на соседей.
-    /// Проверка работает с реальными размерами текста, а не с задуманными.
+    ///     Диагностика вёрстки интерфейса.
+    ///     Нужна потому, что наложение элементов в Unity не считается ошибкой:
+    ///     интерфейс молча выезжает за границы и налезает на соседние подписи.
+    ///     Инструмент сравнивает реальные размеры текста с отведёнными рамками
+    ///     и ищет пересечения между подписями.
+    ///     Важно: размеры задаются в единицах канваса, а не в пикселях экрана,
+    ///     поэтому фиксированная ширина элемента на маленьком окне становится
+    ///     непропорционально большой и наезжает на соседей.
+    ///     Проверка работает с реальными размерами текста, а не с задуманными.
     /// </summary>
-    public static class UiLayoutProbe
-    {
+    public static class UiLayoutProbe {
         /// <summary>Ищет проблемы вёрстки среди подписей под указанным корнем.</summary>
-        public static List<UiLayoutIssue> FindIssues(Transform root)
-        {
-            var issues = new List<UiLayoutIssue>();
+        public static List<UiLayoutIssue> FindIssues(Transform root) {
+            List<UiLayoutIssue> issues = new List<UiLayoutIssue>();
             List<LabelBox> labels = Collect(root);
 
             CheckOverflow(labels, issues);
@@ -64,12 +56,11 @@ namespace AimTrainer.UI
         }
 
         /// <summary>Человекочитаемый отчёт для консоли.</summary>
-        public static string BuildReport(string sceneName, IReadOnlyList<UiLayoutIssue> issues)
-        {
+        public static string BuildReport(string sceneName, IReadOnlyList<UiLayoutIssue> issues) {
             if (issues.Count == 0)
                 return $"[{sceneName}] Проблем вёрстки нет.";
 
-            var report = new StringBuilder();
+            StringBuilder report = new StringBuilder();
             report.AppendLine($"[{sceneName}] Проблем вёрстки: {issues.Count}");
 
             foreach (UiLayoutIssue issue in issues)
@@ -80,10 +71,8 @@ namespace AimTrainer.UI
 
         // ─── Проверки ─────────────────────────────────────────────
 
-        private static void CheckOverflow(List<LabelBox> labels, List<UiLayoutIssue> issues)
-        {
-            foreach (LabelBox label in labels)
-            {
+        private static void CheckOverflow(List<LabelBox> labels, List<UiLayoutIssue> issues) {
+            foreach (LabelBox label in labels) {
                 Rect box = label.Rect.rect;
                 bool wraps = label.Text.textWrappingMode != TextWrappingModes.NoWrap;
 
@@ -106,12 +95,9 @@ namespace AimTrainer.UI
             }
         }
 
-        private static void CheckOverlaps(List<LabelBox> labels, List<UiLayoutIssue> issues)
-        {
-            for (int i = 0; i < labels.Count; i++)
-            {
-                for (int j = i + 1; j < labels.Count; j++)
-                {
+        private static void CheckOverlaps(List<LabelBox> labels, List<UiLayoutIssue> issues) {
+            for (int i = 0; i < labels.Count; i++) {
+                for (int j = i + 1; j < labels.Count; j++) {
                     LabelBox a = labels[i];
                     LabelBox b = labels[j];
 
@@ -141,11 +127,10 @@ namespace AimTrainer.UI
         }
 
         /// <summary>
-        /// Пересечение с запасом: простое касание границ не является наложением,
-        /// иначе соседние элементы, стоящие вплотную, считались бы перекрытыми.
+        ///     Пересечение с запасом: простое касание границ не является наложением,
+        ///     иначе соседние элементы, стоящие вплотную, считались бы перекрытыми.
         /// </summary>
-        private static bool Intersects(Rect a, Rect b, float tolerance = 1f)
-        {
+        private static bool Intersects(Rect a, Rect b, float tolerance = 1f) {
             // Подпись, полностью ушедшая за маску прокрутки, не видна и не перекрывает ничего.
             if (a.width <= tolerance || a.height <= tolerance)
                 return false;
@@ -156,32 +141,10 @@ namespace AimTrainer.UI
                    && b.yMin < a.yMax - tolerance;
         }
 
-        // ─── Сбор данных ──────────────────────────────────────────
+        private static List<LabelBox> Collect(Transform root) {
+            List<LabelBox> boxes = new List<LabelBox>();
 
-        private readonly struct LabelBox
-        {
-            public LabelBox(TextMeshProUGUI text, RectTransform rect)
-            {
-                Text = text;
-                Rect = rect;
-                Path = Describe(rect);
-                TextBounds = ComputeTextBounds(text, rect);
-            }
-
-            public TextMeshProUGUI Text { get; }
-            public RectTransform Rect { get; }
-            public string Path { get; }
-
-            /// <summary>Мировые границы именно текста, а не его рамки.</summary>
-            public Rect TextBounds { get; }
-        }
-
-        private static List<LabelBox> Collect(Transform root)
-        {
-            var boxes = new List<LabelBox>();
-
-            foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true))
-            {
+            foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true)) {
                 if (!text.gameObject.activeInHierarchy || string.IsNullOrEmpty(text.text))
                     continue;
 
@@ -191,8 +154,7 @@ namespace AimTrainer.UI
             return boxes;
         }
 
-        private static Rect ComputeTextBounds(TextMeshProUGUI text, RectTransform rect)
-        {
+        private static Rect ComputeTextBounds(TextMeshProUGUI text, RectTransform rect) {
             Rect box = WorldRect(rect);
 
             // GetPreferredValues отдаёт локальные единицы, а границы — мировые.
@@ -218,18 +180,15 @@ namespace AimTrainer.UI
         }
 
         /// <summary>
-        /// Подпись внутри прокручиваемой области видна только в пределах маски.
-        /// Без этого ограничения элементы, ушедшие за край списка при прокрутке,
-        /// ошибочно считались бы наложенными на шапку и подвал экрана.
+        ///     Подпись внутри прокручиваемой области видна только в пределах маски.
+        ///     Без этого ограничения элементы, ушедшие за край списка при прокрутке,
+        ///     ошибочно считались бы наложенными на шапку и подвал экрана.
         /// </summary>
-        private static Rect ClampToMask(RectTransform rect, Rect bounds)
-        {
+        private static Rect ClampToMask(RectTransform rect, Rect bounds) {
             Transform current = rect.parent;
 
-            while (current != null)
-            {
-                if (current.GetComponent<RectMask2D>() != null)
-                {
+            while (current != null) {
+                if (current.GetComponent<RectMask2D>() != null) {
                     Rect mask = WorldRect((RectTransform)current);
                     float minX = Mathf.Max(bounds.xMin, mask.xMin);
                     float minY = Mathf.Max(bounds.yMin, mask.yMin);
@@ -248,9 +207,8 @@ namespace AimTrainer.UI
             return bounds;
         }
 
-        private static Rect WorldRect(RectTransform rect)
-        {
-            var corners = new Vector3[4];
+        private static Rect WorldRect(RectTransform rect) {
+            Vector3[] corners = new Vector3[4];
             rect.GetWorldCorners(corners);
 
             float minX = corners[0].x;
@@ -258,8 +216,7 @@ namespace AimTrainer.UI
             float maxX = corners[0].x;
             float maxY = corners[0].y;
 
-            for (int i = 1; i < corners.Length; i++)
-            {
+            for (int i = 1; i < corners.Length; i++) {
                 minX = Mathf.Min(minX, corners[i].x);
                 minY = Mathf.Min(minY, corners[i].y);
                 maxX = Mathf.Max(maxX, corners[i].x);
@@ -269,11 +226,9 @@ namespace AimTrainer.UI
             return new Rect(minX, minY, maxX - minX, maxY - minY);
         }
 
-        private static bool IsAncestor(RectTransform ancestor, RectTransform child)
-        {
+        private static bool IsAncestor(RectTransform ancestor, RectTransform child) {
             Transform current = child.parent;
-            while (current != null)
-            {
+            while (current != null) {
                 if (current == ancestor)
                     return true;
                 current = current.parent;
@@ -285,31 +240,51 @@ namespace AimTrainer.UI
         // TextAlignmentOptions — перечисление с битовыми флагами:
         // одни биты задают горизонталь (Left/Center/Right), другие — вертикаль.
 
-        private static bool IsLeftAligned(TextAlignmentOptions alignment) =>
-            (alignment & TextAlignmentOptions.Left) != 0;
+        private static bool IsLeftAligned(TextAlignmentOptions alignment) {
+            return (alignment & TextAlignmentOptions.Left) != 0;
+        }
 
-        private static bool IsRightAligned(TextAlignmentOptions alignment) =>
-            (alignment & TextAlignmentOptions.Right) != 0;
+        private static bool IsRightAligned(TextAlignmentOptions alignment) {
+            return (alignment & TextAlignmentOptions.Right) != 0;
+        }
 
-        private static bool IsTopAligned(TextAlignmentOptions alignment) =>
-            (alignment & TextAlignmentOptions.Top) != 0;
+        private static bool IsTopAligned(TextAlignmentOptions alignment) {
+            return (alignment & TextAlignmentOptions.Top) != 0;
+        }
 
-        private static bool IsBottomAligned(TextAlignmentOptions alignment) =>
-            (alignment & TextAlignmentOptions.Bottom) != 0;
+        private static bool IsBottomAligned(TextAlignmentOptions alignment) {
+            return (alignment & TextAlignmentOptions.Bottom) != 0;
+        }
 
-        private static string Describe(Transform transform)
-        {
-            var parts = new List<string>();
+        private static string Describe(Transform transform) {
+            List<string> parts = new List<string>();
 
             Transform current = transform;
-            while (current != null)
-            {
+            while (current != null) {
                 parts.Add(current.name);
                 current = current.parent;
             }
 
             parts.Reverse();
             return string.Join("/", parts);
+        }
+
+        // ─── Сбор данных ──────────────────────────────────────────
+
+        private readonly struct LabelBox {
+            public LabelBox(TextMeshProUGUI text, RectTransform rect) {
+                Text = text;
+                Rect = rect;
+                Path = Describe(rect);
+                TextBounds = ComputeTextBounds(text, rect);
+            }
+
+            public TextMeshProUGUI Text { get; }
+            public RectTransform Rect { get; }
+            public string Path { get; }
+
+            /// <summary>Мировые границы именно текста, а не его рамки.</summary>
+            public Rect TextBounds { get; }
         }
     }
 }

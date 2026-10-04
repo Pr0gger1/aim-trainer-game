@@ -6,39 +6,35 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.UI.Controllers
-{
+namespace AimTrainer.UI.Controllers {
     /// <summary>
-    /// Арсенал (раздел 6 ТЗ).
-    /// Показывает характеристики каждого типа оружия и позволяет выбрать,
-    /// с каким оружием пройти выбранный уровень.
+    ///     Арсенал (раздел 6 ТЗ).
+    ///     Показывает характеристики каждого типа оружия и позволяет выбрать,
+    ///     с каким оружием пройти выбранный уровень.
     /// </summary>
-    public sealed class ArsenalController : MonoBehaviour
-    {
+    public sealed class ArsenalController : MonoBehaviour {
         private const float CardWidth = 1400f;
         private const float CardHeight = 220f;
 
         /// <summary>Характеристики оружия раскладываются в две колонки по три строки.</summary>
         private static readonly UiGrid StatGrid = UiGrid.Even(
-            columns: 2, originX: 620, originY: 50, cellWidth: 390, cellHeight: 32, stepX: 400, stepY: 44);
+            2, 620, 50, 390, 32, 400, 44);
 
         [SerializeField] private Transform content;
         [SerializeField] private TextMeshProUGUI levelLabel;
         [SerializeField] private TextMeshProUGUI totalScoreLabel;
         [SerializeField] private Button startButton;
         [SerializeField] private GameObject startHint;
+        private readonly List<CardWidgets> _cards = new List<CardWidgets>();
 
         private GameManager _game;
-        private readonly List<CardWidgets> _cards = new();
 
-        private void Start()
-        {
+        private void Start() {
             _game = GameManager.Ensure();
             Build();
         }
 
-        private void Build()
-        {
+        private void Build() {
             if (_game?.Database == null)
                 return;
 
@@ -48,15 +44,13 @@ namespace AimTrainer.UI.Controllers
             RefreshSelection();
         }
 
-        private IEnumerable<WeaponDefinition> OrderedWeapons()
-        {
-            var weapons = new List<WeaponDefinition>();
+        private IEnumerable<WeaponDefinition> OrderedWeapons() {
+            List<WeaponDefinition> weapons = new List<WeaponDefinition>();
 
             if (_game.Database.weapons == null)
                 return weapons;
 
-            foreach (WeaponDefinition weapon in _game.Database.weapons)
-            {
+            foreach (WeaponDefinition weapon in _game.Database.weapons) {
                 if (weapon != null)
                     weapons.Add(weapon);
             }
@@ -65,8 +59,7 @@ namespace AimTrainer.UI.Controllers
             return weapons;
         }
 
-        private CardWidgets BuildCard(WeaponDefinition weapon)
-        {
+        private CardWidgets BuildCard(WeaponDefinition weapon) {
             bool unlocked = _game.IsWeaponUnlocked(weapon);
             bool selected = _game.SelectedWeapon == weapon;
 
@@ -85,15 +78,14 @@ namespace AimTrainer.UI.Controllers
                 .At(UiEdge.MiddleLeft, 48, -50).Size(520, 60);
 
             string[] stats = StatsFor(weapon);
-            for (int i = 0; i < stats.Length; i++)
-            {
+            for (int i = 0; i < stats.Length; i++) {
                 card.Text($"Stat{i}", stats[i])
                     .Font(UiTheme.FontCaption, unlocked ? UiTheme.TextDim : UiTheme.WithAlpha(UiTheme.TextDim, 0.45f))
                     .Wrap()
                     .AtCell(StatGrid, i);
             }
 
-            var outline = card.GameObject.AddComponent<Outline>();
+            Outline outline = card.GameObject.AddComponent<Outline>();
             outline.effectColor = UiTheme.Accent;
             outline.effectDistance = new Vector2(2f, -2f);
             outline.enabled = selected;
@@ -109,50 +101,52 @@ namespace AimTrainer.UI.Controllers
             if (unlocked)
                 button.onClick.AddListener(() => Select(weapon));
 
-            return new CardWidgets
-            {
+            return new CardWidgets {
                 Weapon = weapon,
                 Outline = outline,
                 Button = button
             };
         }
 
-        private static Color BackgroundFor(bool selected, bool unlocked) =>
-            selected ? UiTheme.SurfaceRaised
-            : unlocked ? UiTheme.Surface
-            : UiTheme.Hex("#0E1320");
+        private static Color BackgroundFor(bool selected, bool unlocked) {
+            return selected ? UiTheme.SurfaceRaised
+                : unlocked ? UiTheme.Surface
+                : UiTheme.Hex("#0E1320");
+        }
 
-        private static string TitleFor(WeaponDefinition weapon, bool unlocked) =>
-            unlocked ? weapon.displayName.ToUpperInvariant()
+        private static string TitleFor(WeaponDefinition weapon, bool unlocked) {
+            return unlocked
+                ? weapon.displayName.ToUpperInvariant()
                 : "ЗАКРЫТО  " + weapon.displayName.ToUpperInvariant();
+        }
 
-        private static string DescriptionFor(WeaponDefinition weapon, bool unlocked) =>
-            unlocked ? weapon.description
+        private static string DescriptionFor(WeaponDefinition weapon, bool unlocked) {
+            return unlocked
+                ? weapon.description
                 : $"Накопите {weapon.unlockScore:N0} очков, чтобы открыть";
+        }
 
-        private static string[] StatsFor(WeaponDefinition weapon) => new[]
-        {
-            $"СКОРОСТРЕЛЬНОСТЬ  {weapon.FireRateLabel}",
-            $"МАГАЗИН  {weapon.magazineSize}",
-            $"ПЕРЕЗАРЯДКА  {weapon.reloadTime:0.00} с",
-            $"РАЗБРОС  {weapon.SpreadLabel}",
-            $"ЭЛЕМЕНТЫ  {weapon.pellets}",
-            $"ОЧКИ  ×{weapon.scoreMultiplier:0.00}"
-        };
+        private static string[] StatsFor(WeaponDefinition weapon) {
+            return new[] {
+                $"СКОРОСТРЕЛЬНОСТЬ  {weapon.FireRateLabel}",
+                $"МАГАЗИН  {weapon.magazineSize}",
+                $"ПЕРЕЗАРЯДКА  {weapon.reloadTime:0.00} с",
+                $"РАЗБРОС  {weapon.SpreadLabel}",
+                $"ЭЛЕМЕНТЫ  {weapon.pellets}",
+                $"ОЧКИ  ×{weapon.scoreMultiplier:0.00}"
+            };
+        }
 
-        private void Select(WeaponDefinition weapon)
-        {
+        private void Select(WeaponDefinition weapon) {
             _game.SelectWeapon(weapon);
             RefreshSelection();
         }
 
-        private void RefreshSelection()
-        {
+        private void RefreshSelection() {
             foreach (CardWidgets card in _cards)
                 card.Outline.enabled = card.Weapon == _game.SelectedWeapon;
 
-            if (levelLabel != null && _game.SelectedLevel != null)
-            {
+            if (levelLabel != null && _game.SelectedLevel != null) {
                 levelLabel.text =
                     $"УРОВЕНЬ {_game.SelectedLevel.number}  ·  {_game.SelectedLevel.TypeLabel.ToUpperInvariant()}";
             }
@@ -167,11 +161,10 @@ namespace AimTrainer.UI.Controllers
                 startHint.SetActive(_game.SelectedLevel == null);
         }
 
-        private sealed class CardWidgets
-        {
-            public WeaponDefinition Weapon;
-            public Outline Outline;
+        private sealed class CardWidgets {
             public Button Button;
+            public Outline Outline;
+            public WeaponDefinition Weapon;
         }
     }
 }

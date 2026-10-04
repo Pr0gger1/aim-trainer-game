@@ -6,50 +6,35 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.UI
-{
+namespace AimTrainer.UI {
     /// <summary>
-    /// Общее управление интерфейсом приложения (раздел 16 ТЗ):
-    /// состояние курсора, затемнение при смене сцен и счётчик кадров.
-    /// Существует между сценами вместе с игровым менеджером.
+    ///     Общее управление интерфейсом приложения (раздел 16 ТЗ):
+    ///     состояние курсора, затемнение при смене сцен и счётчик кадров.
+    ///     Существует между сценами вместе с игровым менеджером.
     /// </summary>
-    public sealed class UIManager : MonoBehaviour
-    {
+    public sealed class UIManager : MonoBehaviour {
         private const float FadeDuration = 0.25f;
         private const int SortingOrder = 100;
+        private float _elapsed;
+
+        private Image _fade;
+        private TextMeshProUGUI _fpsLabel;
+        private float _frames;
+        private bool _isTransitioning;
+        private float _refreshedFps;
 
         public static UIManager Instance { get; private set; }
 
         public static bool Exists => Instance != null;
 
         /// <summary>
-        /// Идёт ли затемнение с переходом. Пока флаг поднят, новая загрузка сцены
-        /// не запускается — иначе двойной клик по кнопке открыл бы две сцены.
+        ///     Идёт ли затемнение с переходом. Пока флаг поднят, новая загрузка сцены
+        ///     не запускается — иначе двойной клик по кнопке открыл бы две сцены.
         /// </summary>
         public static bool IsTransitioning => Instance != null && Instance._isTransitioning;
 
-        private Image _fade;
-        private TextMeshProUGUI _fpsLabel;
-        private bool _isTransitioning;
-        private float _frames;
-        private float _elapsed;
-        private float _refreshedFps;
-
-        /// <summary>
-        /// Показывает или прячет системный курсор.
-        /// Работает и без экземпляра менеджера, чтобы им можно было
-        /// пользоваться до появления интерфейса.
-        /// </summary>
-        public static void SetCursorLocked(bool locked)
-        {
-            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
-            Cursor.visible = !locked;
-        }
-
-        private void Awake()
-        {
-            if (Instance != null && Instance != this)
-            {
+        private void Awake() {
+            if (Instance != null && Instance != this) {
                 Destroy(gameObject);
                 return;
             }
@@ -60,24 +45,36 @@ namespace AimTrainer.UI
             ComposeOverlay();
         }
 
-        private void OnDestroy()
-        {
+        private void Update() {
+            UpdateFps();
+        }
+
+        private void OnDestroy() {
             if (Instance == this)
                 Instance = null;
         }
 
-        private void ComposeOverlay()
-        {
-            var canvasHost = new GameObject("UiOverlay",
+        /// <summary>
+        ///     Показывает или прячет системный курсор.
+        ///     Работает и без экземпляра менеджера, чтобы им можно было
+        ///     пользоваться до появления интерфейса.
+        /// </summary>
+        public static void SetCursorLocked(bool locked) {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+        }
+
+        private void ComposeOverlay() {
+            GameObject canvasHost = new GameObject("UiOverlay",
                 typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasHost.transform.SetParent(transform, false);
             canvasHost.layer = LayerMask.NameToLayer("UI");
 
-            var canvas = canvasHost.GetComponent<Canvas>();
+            Canvas canvas = canvasHost.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = SortingOrder;
 
-            var scaler = canvasHost.GetComponent<CanvasScaler>();
+            CanvasScaler scaler = canvasHost.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
 
@@ -94,20 +91,17 @@ namespace AimTrainer.UI
         }
 
         /// <summary>Проявляет новую сцену сразу после её загрузки.</summary>
-        public void StartFadeIn(float duration = FadeDuration)
-        {
+        public void StartFadeIn(float duration = FadeDuration) {
             StartCoroutine(RampAlpha(0f, duration));
         }
 
 
-        private IEnumerator RampAlpha(float target, float duration)
-        {
+        private IEnumerator RampAlpha(float target, float duration) {
             Color color = _fade.color;
             float start = color.a;
             float elapsed = 0f;
 
-            while (elapsed < duration)
-            {
+            while (elapsed < duration) {
                 elapsed += Time.unscaledDeltaTime;
                 float progress = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, duration));
 
@@ -122,19 +116,17 @@ namespace AimTrainer.UI
         }
 
         /// <summary>
-        /// Затемняет экран и выполняет переход. Повторные нажатия игнорируются,
-        /// чтобы двойной клик не запустил две загрузки подряд.
+        ///     Затемняет экран и выполняет переход. Повторные нажатия игнорируются,
+        ///     чтобы двойной клик не запустил две загрузки подряд.
         /// </summary>
-        public void TransitionTo(Action loadScene, float duration = FadeDuration)
-        {
+        public void TransitionTo(Action loadScene, float duration = FadeDuration) {
             if (_isTransitioning)
                 return;
 
             StartCoroutine(TransitionRoutine(loadScene, duration));
         }
 
-        private IEnumerator TransitionRoutine(Action loadScene, float duration)
-        {
+        private IEnumerator TransitionRoutine(Action loadScene, float duration) {
             _isTransitioning = true;
 
             yield return RampAlpha(1f, duration);
@@ -147,14 +139,8 @@ namespace AimTrainer.UI
             _isTransitioning = false;
         }
 
-        private void Update()
-        {
-            UpdateFps();
-        }
-
         /// <summary>Счётчик кадров включается настройкой и не влияет на производительность.</summary>
-        private void UpdateFps()
-        {
+        private void UpdateFps() {
             bool visible = ProgressManager.ShowFps;
 
             if (_fpsLabel.enabled != visible)

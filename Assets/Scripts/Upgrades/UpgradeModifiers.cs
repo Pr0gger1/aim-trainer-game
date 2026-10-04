@@ -1,18 +1,13 @@
-using System;
-using AimTrainer.Data;
 using UnityEngine;
 
-namespace AimTrainer.Upgrades
-{
+namespace AimTrainer.Upgrades {
     /// <summary>
-    /// Итоговый набор модификаторов от всех купленных улучшений (раздел 9 ТЗ).
-    /// Значения — множители: 1 означает «без изменений».
+    ///     Итоговый набор модификаторов от всех купленных улучшений (раздел 9 ТЗ).
+    ///     Значения — множители: 1 означает «без изменений».
     /// </summary>
-    public readonly struct UpgradeModifiers
-    {
+    public readonly struct UpgradeModifiers {
         public UpgradeModifiers(float spreadMultiplier, int bonusMagazine, float reloadMultiplier,
-            float comboBonusPerStep, float scoreMultiplier, float targetSpeedMultiplier, float levelTimeBonus)
-        {
+            float comboBonusPerStep, float scoreMultiplier, float targetSpeedMultiplier, float levelTimeBonus) {
             SpreadMultiplier = spreadMultiplier;
             BonusMagazine = bonusMagazine;
             ReloadMultiplier = reloadMultiplier;
@@ -46,9 +41,13 @@ namespace AimTrainer.Upgrades
         public float LevelTimeBonus { get; }
 
         /// <summary>Размер магазина с учётом улучшения.</summary>
-        public int MagazineFor(int baseSize) => Mathf.Max(1, baseSize + BonusMagazine);
+        public int MagazineFor(int baseSize) {
+            return Mathf.Max(1, baseSize + BonusMagazine);
+        }
 
         /// <summary>Время перезарядки с учётом улучшения.</summary>
-        public float ReloadFor(float baseTime) => baseTime * ReloadMultiplier;
+        public float ReloadFor(float baseTime) {
+            return baseTime * ReloadMultiplier;
+        }
     }
 }

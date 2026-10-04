@@ -7,11 +7,9 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.EditorTools
-{
+namespace AimTrainer.EditorTools {
     /// <summary>Сборка экрана итогов уровня (раздел 13 ТЗ).</summary>
-    public static class ResultsSceneComposer
-    {
+    public static class ResultsSceneComposer {
         private const float PanelWidth = 900f;
         private const float PanelHeight = 700f;
         private const float InnerWidth = 700f;
@@ -19,11 +17,10 @@ namespace AimTrainer.EditorTools
 
         /// <summary>Показатели результата: три колонки, две строки.</summary>
         private static readonly UiGrid ResultsGrid = UiGrid.Even(
-            columns: 3, originX: 90, originY: 282, cellWidth: 220, cellHeight: 56, stepX: 240, stepY: 100);
+            3, 90, 282, 220, 56, 240, 100);
 
         [MenuItem("Tools/Aim Trainer/Rebuild Results Scene", priority = 41)]
-        public static void Build()
-        {
+        public static void Build() {
             SceneComposer.NewScene();
 
             SceneComposer.CreateCamera();
@@ -59,7 +56,7 @@ namespace AimTrainer.EditorTools
             UiPanel footer = UiKit.Panel(canvas.transform, "Footer", UiTheme.WithAlpha(UiTheme.Surface, 0.9f));
             footer.At(UiEdge.BottomCenter).Size(1600, 120);
 
-            Button next = Footer(footer, "Next", "СЛЕДУЮЩИЙ УРОВЕНЬ", 580, accent: true);
+            Button next = Footer(footer, "Next", "СЛЕДУЮЩИЙ УРОВЕНЬ", 580, true);
             Button again = Footer(footer, "Again", "ПОВТОРИТЬ", 0);
             Button menu = Footer(footer, "Menu", "В МЕНЮ", -580);
 
@@ -67,7 +64,7 @@ namespace AimTrainer.EditorTools
             SceneComposer.MakeNavigationButton(again, MenuDestination.ReloadLevel);
             SceneComposer.MakeNavigationButton(menu, MenuDestination.MainMenu);
 
-            var controller = canvas.gameObject.AddComponent<ResultsController>();
+            ResultsController controller = canvas.gameObject.AddComponent<ResultsController>();
             SceneComposer.SetObjectReferences(controller,
                 ("titleLabel", headline),
                 ("levelLabel", level),
@@ -89,22 +86,14 @@ namespace AimTrainer.EditorTools
             Debug.Log("[ResultsSceneComposer] Сцена результатов собрана.");
         }
 
-        private static TextMeshProUGUI[] ComposeStats(UiPanel panel)
-        {
-            (string Name, string Caption)[] stats =
-            {
-                ("Score", "СЧЁТ"),
-                ("Accuracy", "ТОЧНОСТЬ"),
-                ("Time", "ВРЕМЯ"),
-                ("Hits", "ПОПАДАНИЯ"),
-                ("Misses", "ПРОМАХИ"),
-                ("Combo", "ЛУЧШАЯ СЕРИЯ")
+        private static TextMeshProUGUI[] ComposeStats(UiPanel panel) {
+            (string Name, string Caption)[] stats = {
+                ("Score", "СЧЁТ"), ("Accuracy", "ТОЧНОСТЬ"), ("Time", "ВРЕМЯ"), ("Hits", "ПОПАДАНИЯ"), ("Misses", "ПРОМАХИ"), ("Combo", "ЛУЧШАЯ СЕРИЯ")
             };
 
-            var values = new TextMeshProUGUI[stats.Length];
+            TextMeshProUGUI[] values = new TextMeshProUGUI[stats.Length];
 
-            for (int i = 0; i < stats.Length; i++)
-            {
+            for (int i = 0; i < stats.Length; i++) {
                 bool firstRow = i < 3;
 
                 UiText value = panel.Text(stats[i].Name, "—")
@@ -116,8 +105,8 @@ namespace AimTrainer.EditorTools
                 panel.Text(stats[i].Name + "Caption", stats[i].Caption)
                     .Font(UiTheme.FontCaption, UiTheme.TextDim).Align(TextAlignmentOptions.Center)
                     .At(UiEdge.MiddleLeft,
-                        ResultsGrid.OriginX + (i % ResultsGrid.Columns) * ResultsGrid.StepX,
-                        ResultsGrid.OriginY - (i / ResultsGrid.Columns) * ResultsGrid.StepY - 58)
+                        ResultsGrid.OriginX + i % ResultsGrid.Columns * ResultsGrid.StepX,
+                        ResultsGrid.OriginY - i / ResultsGrid.Columns * ResultsGrid.StepY - 58)
                     .Size(ResultsGrid.CellWidth, 26);
 
                 values[i] = value.Label;
@@ -127,15 +116,17 @@ namespace AimTrainer.EditorTools
         }
 
         private static TextMeshProUGUI Band(UiPanel parent, string name, string caption, float top,
-            float fontSize, Color color) =>
-            parent.Text(name, caption)
+            float fontSize, Color color) {
+            return parent.Text(name, caption)
                 .Font(fontSize, color).Bold().Align(TextAlignmentOptions.Center)
                 .At(UiEdge.MiddleLeft, InnerLeft, top).Size(InnerWidth, 46)
                 .Label;
+        }
 
-        private static Button Footer(UiPanel footer, string name, string caption, float x, bool accent = false) =>
-            UiKit.Button(footer.Rect, name, caption, accent ? UiTheme.Accent : UiTheme.ButtonNormal)
+        private static Button Footer(UiPanel footer, string name, string caption, float x, bool accent = false) {
+            return UiKit.Button(footer.Rect, name, caption, accent ? UiTheme.Accent : UiTheme.ButtonNormal)
                 .At(UiEdge.Center, x).Size(SceneComposer.FooterButtonWidth, 66)
                 .Button;
+        }
     }
 }

@@ -1,15 +1,14 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
-namespace AimTrainer.Effects
-{
+namespace AimTrainer.Effects {
     /// <summary>
-    /// Короткая визуальная вспышка в точке попадания или промаха (раздел 15 ТЗ).
-    /// Экземпляры берутся из пула, поэтому выделение памяти в бою не происходит.
+    ///     Короткая визуальная вспышка в точке попадания или промаха (раздел 15 ТЗ).
+    ///     Экземпляры берутся из пула, поэтому выделение памяти в бою не происходит.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
-    public sealed class EffectSprite : MonoBehaviour
-    {
+    public sealed class EffectSprite : MonoBehaviour {
         [SerializeField] private float duration = 0.22f;
         [SerializeField] private float startScale = 0.4f;
         [SerializeField] private float endScale = 1.6f;
@@ -17,8 +16,7 @@ namespace AimTrainer.Effects
         private SpriteRenderer _renderer;
         private Coroutine _routine;
 
-        public void Play(Vector3 position, Color color, float scale, System.Action<EffectSprite> onFinished)
-        {
+        public void Play(Vector3 position, Color color, float scale, Action<EffectSprite> onFinished) {
             transform.position = position;
             transform.localScale = Vector3.one * scale;
 
@@ -34,10 +32,8 @@ namespace AimTrainer.Effects
             _routine = StartCoroutine(Animate(onFinished));
         }
 
-        public void Recycle()
-        {
-            if (_routine != null)
-            {
+        public void Recycle() {
+            if (_routine != null) {
                 StopCoroutine(_routine);
                 _routine = null;
             }
@@ -48,13 +44,11 @@ namespace AimTrainer.Effects
             gameObject.SetActive(false);
         }
 
-        private IEnumerator Animate(System.Action<EffectSprite> onFinished)
-        {
+        private IEnumerator Animate(Action<EffectSprite> onFinished) {
             float elapsed = 0f;
             Color startColor = _renderer.color;
 
-            while (elapsed < duration)
-            {
+            while (elapsed < duration) {
                 elapsed += Time.deltaTime;
                 float progress = Mathf.Clamp01(elapsed / duration);
 

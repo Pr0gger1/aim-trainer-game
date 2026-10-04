@@ -1,19 +1,15 @@
-using System.Collections;
 using System.Collections.Generic;
 using AimTrainer.Data;
 using UnityEngine;
 
-namespace AimTrainer.Weapons
-{
+namespace AimTrainer.Weapons {
     /// <summary>
-    /// Модель оружия перед камерой: показывает переданный префаб, держит его
-    /// в кадре, отдаёт назад при выстреле и воспроизводит вспышку у дула.
-    ///
-    /// Модели разных исходных файлов приводятся к общему видимому размеру,
-    /// поэтому пистолет и снайперская винтовка выглядят соразмерно.
+    ///     Модель оружия перед камерой: показывает переданный префаб, держит его
+    ///     в кадре, отдаёт назад при выстреле и воспроизводит вспышку у дула.
+    ///     Модели разных исходных файлов приводятся к общему видимому размеру,
+    ///     поэтому пистолет и снайперская винтовка выглядят соразмерно.
     /// </summary>
-    public sealed class WeaponViewModel : MonoBehaviour
-    {
+    public sealed class WeaponViewModel : MonoBehaviour {
         /// <summary>Наибольший габарит модели в метрах.</summary>
         private const float TargetSize = 0.42f;
 
@@ -23,35 +19,49 @@ namespace AimTrainer.Weapons
 
         [SerializeField] private Camera viewCamera;
 
-        private readonly List<Transform> _flashes = new();
+        private readonly List<Transform> _flashes = new List<Transform>();
+        private GameObject _flashPrefab;
+        private float _flashTimer;
 
         private Transform _holder;
-        private Transform _model;
-        private Transform _muzzle;
-        private GameObject _flashPrefab;
-
-        private Vector3 _restPosition;
-        private float _modelLength;
+        private bool _isReloading;
         private float _kick;
         private float _kickback;
+        private Transform _model;
+        private float _modelLength;
+        private Transform _muzzle;
         private float _reloadAmount;
-        private float _flashTimer;
-        private bool _isReloading;
 
-        private void Awake()
-        {
+        private Vector3 _restPosition;
+
+        private void Awake() {
             viewCamera ??= GetComponent<Camera>() ?? Camera.main;
 
-            var holder = new GameObject("WeaponHolder");
+            GameObject holder = new GameObject("WeaponHolder");
             _holder = holder.transform;
             _holder.SetParent(viewCamera != null ? viewCamera.transform : transform, false);
+        }
+
+        // ─── Кадр ─────────────────────────────────────────────────
+
+        private void Update() {
+            if (_model == null)
+                return;
+
+            _kick = Mathf.MoveTowards(_kick, 0f, Time.deltaTime * 4f);
+            _reloadAmount = Mathf.MoveTowards(_reloadAmount, _isReloading ? 1f : 0f, Time.deltaTime * 5f);
+
+            _model.localPosition = _restPosition
+                                   - _model.forward * (_kick * _modelLength)
+                                   + Vector3.down * (_reloadAmount * ReloadDrop);
+
+            UpdateFlash();
         }
 
         // ─── Показ модели ─────────────────────────────────────────
 
         /// <summary>Показывает модель оружия. Смена мгновенная: между попытками это незаметно.</summary>
-        public void Show(WeaponDefinition weapon)
-        {
+        public void Show(WeaponDefinition weapon) {
             ClearModel();
 
             _flashPrefab = weapon != null ? weapon.muzzleFlashPrefab : null;
@@ -80,12 +90,15 @@ namespace AimTrainer.Weapons
         }
 
         /// <summary>Скрывает модель, не уничтожая её.</summary>
-        public void Hide() => _holder.gameObject.SetActive(false);
+        public void Hide() {
+            _holder.gameObject.SetActive(false);
+        }
 
-        public void Unhide() => _holder.gameObject.SetActive(true);
+        public void Unhide() {
+            _holder.gameObject.SetActive(true);
+        }
 
-        private void ClearModel()
-        {
+        private void ClearModel() {
             if (_holder == null)
                 return;
 
@@ -97,11 +110,10 @@ namespace AimTrainer.Weapons
         }
 
         /// <summary>
-        /// Приводит модель к общему размеру и ставит её в заданную позицию.
-        /// Возвращает длину модели для расчёта отдачи.
+        ///     Приводит модель к общему размеру и ставит её в заданную позицию.
+        ///     Возвращает длину модели для расчёта отдачи.
         /// </summary>
-        private float FitModel(WeaponDefinition weapon)
-        {
+        private float FitModel(WeaponDefinition weapon) {
             _model.localPosition = Vector3.zero;
             _model.localRotation = Quaternion.identity;
             _model.localScale = Vector3.one;
@@ -120,16 +132,14 @@ namespace AimTrainer.Weapons
             return LongestSide(bounds);
         }
 
-        private void CreateMuzzlePoint()
-        {
-            var point = new GameObject("MuzzlePoint");
+        private void CreateMuzzlePoint() {
+            GameObject point = new GameObject("MuzzlePoint");
             _muzzle = point.transform;
             _muzzle.SetParent(_model, false);
             _muzzle.localPosition = _model.forward * (_modelLength * 0.5f);
         }
 
-        private static Bounds MeasureBounds(Transform model)
-        {
+        private static Bounds MeasureBounds(Transform model) {
             Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length == 0)
                 return new Bounds(Vector3.zero, Vector3.one);
@@ -141,43 +151,29 @@ namespace AimTrainer.Weapons
             return bounds;
         }
 
-        private static float LongestSide(Bounds bounds) =>
-            Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+        private static float LongestSide(Bounds bounds) {
+            return Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+        }
 
         // ─── Реакции на стрельбу и перезарядку ────────────────────
 
         /// <summary>Отдача назад и короткая вспышка у дула.</summary>
-        public void PlayShot()
-        {
+        public void PlayShot() {
             _kick = _kickback;
             PlayFlash();
         }
 
-        public void PlayReload() => _isReloading = true;
+        public void PlayReload() {
+            _isReloading = true;
+        }
 
-        public void StopReload() => _isReloading = false;
-
-        // ─── Кадр ─────────────────────────────────────────────────
-
-        private void Update()
-        {
-            if (_model == null)
-                return;
-
-            _kick = Mathf.MoveTowards(_kick, 0f, Time.deltaTime * 4f);
-            _reloadAmount = Mathf.MoveTowards(_reloadAmount, _isReloading ? 1f : 0f, Time.deltaTime * 5f);
-
-            _model.localPosition = _restPosition
-                                   - _model.forward * (_kick * _modelLength)
-                                   + Vector3.down * (_reloadAmount * ReloadDrop);
-
-            UpdateFlash();
+        public void StopReload() {
+            _isReloading = false;
         }
 
         // ─── Вспышка ──────────────────────────────────────────────
 
-        private void PlayFlash()
-        {
+        private void PlayFlash() {
             if (_muzzle == null || _flashPrefab == null)
                 return;
 
@@ -193,10 +189,8 @@ namespace AimTrainer.Weapons
             _flashTimer = FlashDuration;
         }
 
-        private Transform RentFlash()
-        {
-            foreach (Transform flash in _flashes)
-            {
+        private Transform RentFlash() {
+            foreach (Transform flash in _flashes) {
                 if (!flash.gameObject.activeSelf)
                     return flash;
             }
@@ -204,14 +198,13 @@ namespace AimTrainer.Weapons
             if (_flashes.Count >= FlashPoolSize)
                 return _flashes[0];
 
-            var instance = Instantiate(_flashPrefab, _muzzle);
+            GameObject instance = Instantiate(_flashPrefab, _muzzle);
             instance.name = "MuzzleFlash";
             _flashes.Add(instance.transform);
             return instance.transform;
         }
 
-        private void UpdateFlash()
-        {
+        private void UpdateFlash() {
             if (_flashTimer <= 0f)
                 return;
 

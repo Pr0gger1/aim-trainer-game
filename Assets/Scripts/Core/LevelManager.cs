@@ -12,85 +12,97 @@ using AimTrainer.Weapons;
 using UnityEngine;
 using UnityEngine.Serialization;
 
-namespace AimTrainer.Core
-{
-    public enum LevelState
-    {
-        Idle,
-        Running,
-        Finished
-    }
+namespace AimTrainer.Core {
+    public enum LevelState { Idle, Running, Finished }
 
     /// <summary>
-    /// Загрузка, запуск и завершение уровня (раздел 16 ТЗ).
-    /// Связывает между собой оружие, мишени, бонусы и подсчёт очков,
-    /// но не содержит их внутренней логики.
+    ///     Загрузка, запуск и завершение уровня (раздел 16 ТЗ).
+    ///     Связывает между собой оружие, мишени, бонусы и подсчёт очков,
+    ///     но не содержит их внутренней логики.
     /// </summary>
-    public sealed class LevelManager : MonoBehaviour
-    {
-        [Header("Подсистемы")]
-        [SerializeField] private TargetManager targets;
+    public sealed class LevelManager : MonoBehaviour {
+        [Header("Подсистемы")] [SerializeField]
+        private TargetManager targets;
+
         [SerializeField] private WeaponController weapon;
         [SerializeField] private BonusManager bonuses;
         [SerializeField] private FirstPersonController player;
         [SerializeField] private Camera playerCamera;
         [SerializeField] private EffectsDirector effects;
-        [FormerlySerializedAs("viewmodel")] [SerializeField] private WeaponViewModel viewModel;
+
+        [FormerlySerializedAs("viewmodel")] [SerializeField]
+        private WeaponViewModel viewModel;
 
         private GameManager _game;
-        private ScoreManager _score;
-        private LevelDefinition _level;
+
         private UpgradeModifiers _upgrades;
 
-        private float _timeRemaining;
-        private float _elapsed;
-        private LevelResult _result;
-
-        public event Action<LevelResult> Finished;
-        public event Action<HudSnapshot> Updated;
-
         public LevelState State { get; private set; } = LevelState.Idle;
-        public LevelDefinition Level => _level;
-        public ScoreManager Score => _score;
+        public LevelDefinition Level { get; private set; }
+
+        public ScoreManager Score { get; private set; }
+
         public WeaponController Weapon => weapon;
         public BonusManager Bonuses => bonuses;
         public TargetManager Targets => targets;
-        public float TimeRemaining => _timeRemaining;
-        public float Elapsed => _elapsed;
+        public float TimeRemaining { get; private set; }
+
+        public float Elapsed { get; private set; }
 
         /// <summary>Итог текущей попытки. Не null после завершения уровня.</summary>
-        public LevelResult Result => _result;
+        public LevelResult Result { get; private set; }
 
-        private void Start()
-        {
+        private void Start() {
             _game = GameManager.Ensure();
             BeginAttempt();
         }
 
-        private void OnDisable() => Unsubscribe();
+        // ─── Игровой цикл ───────────────────────────────────────
+
+        private void Update() {
+            if (State != LevelState.Running)
+                return;
+
+            float deltaTime = Time.deltaTime;
+            TimeRemaining -= deltaTime;
+            Elapsed += deltaTime;
+
+            bonuses.Tick(Elapsed, deltaTime);
+            SyncBonuses();
+
+            if (ShouldFinishAttempt())
+                FinishAttempt();
+
+            PushSnapshot();
+        }
+
+        private void OnDisable() {
+            Unsubscribe();
+        }
+
+        public event Action<LevelResult> Finished;
+        public event Action<HudSnapshot> Updated;
 
         // ─── Запуск ─────────────────────────────────────────────
 
-        private void BeginAttempt()
-        {
-            _level = _game.SelectedLevel;
+        private void BeginAttempt() {
+            Level = _game.SelectedLevel;
 
-            if (_level == null)
-            {
+            if (Level == null) {
                 Debug.LogError("[LevelManager] Не выбран уровень. Возврат в главное меню.");
                 _game.GoToMainMenu();
                 return;
             }
 
             _upgrades = UpgradeManager.ComputeModifiers(_game.Database);
-            _score = new ScoreManager(_level, _game.SelectedWeapon, _upgrades);
+            Score = new ScoreManager(Level, _game.SelectedWeapon, _upgrades);
 
             ConfigureWeapon();
             ConfigureBonuses();
             StartTargets();
 
-            _timeRemaining = _level.duration + _upgrades.LevelTimeBonus;
-            _elapsed = 0f;
+            TimeRemaining = Level.duration + _upgrades.LevelTimeBonus;
+            Elapsed = 0f;
             State = LevelState.Running;
 
             viewModel?.Show(_game.SelectedWeapon);
@@ -100,10 +112,9 @@ namespace AimTrainer.Core
             PushSnapshot();
         }
 
-        private void ConfigureWeapon()
-        {
+        private void ConfigureWeapon() {
             weapon.SetCamera(playerCamera);
-            weapon.Configure(_game.SelectedWeapon, _upgrades, _level.shotLimit);
+            weapon.Configure(_game.SelectedWeapon, _upgrades, Level.shotLimit);
 
             weapon.ShotFired -= OnShotFired;
             weapon.ShotFired += OnShotFired;
@@ -124,48 +135,25 @@ namespace AimTrainer.Core
             weapon.ReloadFinished += OnReloadFinished;
         }
 
-        private void ConfigureBonuses()
-        {
+        private void ConfigureBonuses() {
             bonuses.ExtraTimeRequested -= AddBonusTime;
             bonuses.ExtraTimeRequested += AddBonusTime;
 
-            bonuses.Begin(_level, _game.Database, _upgrades);
+            bonuses.Begin(Level, _game.Database, _upgrades);
         }
 
-        private void StartTargets()
-        {
+        private void StartTargets() {
             targets.TargetSpawned -= OnTargetSpawned;
             targets.TargetSpawned += OnTargetSpawned;
 
             targets.TargetExpired -= OnTargetExpired;
             targets.TargetExpired += OnTargetExpired;
 
-            targets.Begin(_level, _upgrades, player != null ? player.transform : null);
+            targets.Begin(Level, _upgrades, player != null ? player.transform : null);
         }
 
-        // ─── Игровой цикл ───────────────────────────────────────
-
-        private void Update()
-        {
-            if (State != LevelState.Running)
-                return;
-
-            float deltaTime = Time.deltaTime;
-            _timeRemaining -= deltaTime;
-            _elapsed += deltaTime;
-
-            bonuses.Tick(_elapsed, deltaTime);
-            SyncBonuses();
-
-            if (ShouldFinishAttempt())
-                FinishAttempt();
-
-            PushSnapshot();
-        }
-
-        private bool ShouldFinishAttempt()
-        {
-            if (_timeRemaining <= 0f)
+        private bool ShouldFinishAttempt() {
+            if (TimeRemaining <= 0f)
                 return true;
 
             if (targets.IsComplete)
@@ -176,30 +164,27 @@ namespace AimTrainer.Core
         }
 
         /// <summary>Передаёт модификаторы бонусов подсистемам, которые их используют.</summary>
-        private void SyncBonuses()
-        {
-            _score.BonusScoreMultiplier = bonuses.ScoreMultiplier;
-            _score.ComboBonus = bonuses.ComboBonus;
+        private void SyncBonuses() {
+            Score.BonusScoreMultiplier = bonuses.ScoreMultiplier;
+            Score.ComboBonus = bonuses.ComboBonus;
             targets.MotionTimeScale = bonuses.TargetSpeedMultiplier;
         }
 
-        private void AddBonusTime(float seconds)
-        {
-            _timeRemaining += seconds;
+        private void AddBonusTime(float seconds) {
+            TimeRemaining += seconds;
         }
 
         // ─── Завершение ─────────────────────────────────────────
 
-        private void FinishAttempt()
-        {
+        private void FinishAttempt() {
             if (State == LevelState.Finished)
                 return;
 
             State = LevelState.Finished;
 
-            _score.ApplyCompletionBonuses(_timeRemaining);
-            LevelResult result = _score.BuildResult(_elapsed, _timeRemaining);
-            _result = result;
+            Score.ApplyCompletionBonuses(TimeRemaining);
+            LevelResult result = Score.BuildResult(Elapsed, TimeRemaining);
+            Result = result;
             _game.SubmitResult(result);
 
             targets.Clear();
@@ -212,32 +197,29 @@ namespace AimTrainer.Core
         }
 
         /// <summary>Прерывает попытку по команде игрока и показывает результат.</summary>
-        public void AbandonAttempt()
-        {
+        public void AbandonAttempt() {
             if (State == LevelState.Running)
                 FinishAttempt();
         }
 
-        private void LockCursor()
-        {
+        private void LockCursor() {
             if (player != null)
                 player.LockCursor();
             else
                 UIManager.SetCursorLocked(true);
         }
 
-        private void PushSnapshot()
-        {
+        private void PushSnapshot() {
             Updated?.Invoke(new HudSnapshot(
-                _level,
-                _score.Score,
-                _timeRemaining,
-                _score.Hits,
-                _score.Misses,
-                _score.Shots,
-                _score.Accuracy,
-                _score.Combo.Current,
-                _score.Combo.Multiplier,
+                Level,
+                Score.Score,
+                TimeRemaining,
+                Score.Hits,
+                Score.Misses,
+                Score.Shots,
+                Score.Accuracy,
+                Score.Combo.Current,
+                Score.Combo.Multiplier,
                 _game?.SelectedWeapon,
                 weapon.MagazineSize,
                 weapon.AmmoInMagazine,
@@ -250,61 +232,60 @@ namespace AimTrainer.Core
 
         // ─── Реакции на события оружия ──────────────────────────
 
-        private void OnShotFired()
-        {
+        private void OnShotFired() {
             viewModel?.PlayShot();
 
             // Каждый выстрел считается: точность — это попадания делённые на выстрелы,
             // и без этого счётчика любой уровень завершался бы нулём звёзд.
-            _score.RegisterShot();
+            Score.RegisterShot();
 
             AudioManager.Instance?.PlayShot(_game.SelectedWeapon);
         }
 
-        private void OnTargetHit(Target target, Vector3 point)
-        {
-            int previousMultiplier = Mathf.RoundToInt(_score.Combo.Multiplier * 100f);
-            _score.RegisterHit();
+        private void OnTargetHit(Target target, Vector3 point) {
+            int previousMultiplier = Mathf.RoundToInt(Score.Combo.Multiplier * 100f);
+            Score.RegisterHit();
 
-            int currentMultiplier = Mathf.RoundToInt(_score.Combo.Multiplier * 100f);
+            int currentMultiplier = Mathf.RoundToInt(Score.Combo.Multiplier * 100f);
             bool newComboStep = currentMultiplier > previousMultiplier;
 
             AudioManager.Instance?.PlaySfx(newComboStep ? Sfx.Combo : Sfx.Hit, 1f, 0.08f);
 
             effects?.ShowHit(point, newComboStep);
-            effects?.ShowScore(point, _score.LastHitPoints, newComboStep);
+            effects?.ShowScore(point, Score.LastHitPoints, newComboStep);
         }
 
-        private void OnMissed(Vector3 point)
-        {
-            _score.RegisterMiss();
+        private void OnMissed(Vector3 point) {
+            Score.RegisterMiss();
             AudioManager.Instance?.PlaySfx(Sfx.Miss, 0.7f, 0.1f);
             effects?.ShowMiss(point);
         }
 
-        private void OnRecoilRequested(float degrees) => player?.AddRecoil(degrees);
+        private void OnRecoilRequested(float degrees) {
+            player?.AddRecoil(degrees);
+        }
 
-        private void OnReloadStarted()
-        {
+        private void OnReloadStarted() {
             viewModel?.PlayReload();
             AudioManager.Instance?.PlaySfx(Sfx.Reload, 0.8f);
         }
 
-        private void OnReloadFinished() => viewModel?.StopReload();
+        private void OnReloadFinished() {
+            viewModel?.StopReload();
+        }
 
         // ─── Реакции на события мишеней ─────────────────────────
 
-        private void OnTargetSpawned(Target target) => AudioManager.Instance?.PlaySfx(Sfx.TargetSpawn, 0.45f);
-
-        private void OnTargetExpired(Target target)
-        {
-            _score.RegisterMiss();
+        private void OnTargetSpawned(Target target) {
+            AudioManager.Instance?.PlaySfx(Sfx.TargetSpawn, 0.45f);
         }
 
-        private void Unsubscribe()
-        {
-            if (weapon != null)
-            {
+        private void OnTargetExpired(Target target) {
+            Score.RegisterMiss();
+        }
+
+        private void Unsubscribe() {
+            if (weapon != null) {
                 weapon.ShotFired -= OnShotFired;
                 weapon.TargetHit -= OnTargetHit;
                 weapon.Missed -= OnMissed;
@@ -313,8 +294,7 @@ namespace AimTrainer.Core
                 weapon.ReloadFinished -= OnReloadFinished;
             }
 
-            if (targets != null)
-            {
+            if (targets != null) {
                 targets.TargetSpawned -= OnTargetSpawned;
                 targets.TargetExpired -= OnTargetExpired;
             }

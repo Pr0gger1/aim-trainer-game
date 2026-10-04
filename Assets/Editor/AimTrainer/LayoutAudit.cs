@@ -1,25 +1,22 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using AimTrainer.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-namespace AimTrainer.EditorTools
-{
+namespace AimTrainer.EditorTools {
     /// <summary>
-    /// Проверка вёрстки экранов прямо в редакторе: открывает сцену,
-    /// включает скрытые канвасы и выводит отчёт <see cref="UiLayoutProbe"/>.
-    ///
-    /// Этого достаточно для статичной разметки. Подписи, которые строятся
-    /// контроллерами во время выполнения, проверяются тестом в play mode.
+    ///     Проверка вёрстки экранов прямо в редакторе: открывает сцену,
+    ///     включает скрытые канвасы и выводит отчёт <see cref="UiLayoutProbe" />.
+    ///     Этого достаточно для статичной разметки. Подписи, которые строятся
+    ///     контроллерами во время выполнения, проверяются тестом в play mode.
     /// </summary>
-    public static class LayoutAudit
-    {
+    public static class LayoutAudit {
         [MenuItem("Tools/Aim Trainer/Audit UI Layout", priority = 95)]
-        public static void Audit()
-        {
-            var report = new StringBuilder();
+        public static void Audit() {
+            StringBuilder report = new StringBuilder();
             int total = 0;
 
             foreach (string sceneName in AimTrainerBuild.SceneOrder)
@@ -28,20 +25,18 @@ namespace AimTrainer.EditorTools
             Debug.Log($"[LayoutAudit] Всего проблем: {total}\n{report}");
         }
 
-        private static int AuditScene(string sceneName, StringBuilder report)
-        {
+        private static int AuditScene(string sceneName, StringBuilder report) {
             string path = $"{SceneComposer.ScenesFolder}/{sceneName}.unity";
-            if (!System.IO.File.Exists(path))
+            if (!File.Exists(path))
                 return 0;
 
             EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
 
             // Скрытые канвасы (меню паузы) не обновляют разметку, пока выключены.
-            var reactivated = new List<GameObject>();
+            List<GameObject> reactivated = new List<GameObject>();
 
             foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(
-                         FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
+                FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                 if (canvas.gameObject.activeSelf)
                     continue;
 
@@ -54,12 +49,11 @@ namespace AimTrainer.EditorTools
             int problems = 0;
 
             foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(
-                         FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
+                FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                 if (!canvas.gameObject.activeInHierarchy)
                     continue;
 
-                System.Collections.Generic.List<UiLayoutIssue> issues =
+                List<UiLayoutIssue> issues =
                     UiLayoutProbe.FindIssues(canvas.transform);
 
                 problems += issues.Count;

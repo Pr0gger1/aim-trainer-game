@@ -3,13 +3,10 @@ using System.Collections.Generic;
 using AimTrainer.Data;
 using UnityEngine;
 
-namespace AimTrainer.Progress
-{
+namespace AimTrainer.Progress {
     /// <summary>Итог применения результата уровня к прогрессу игрока.</summary>
-    public readonly struct LevelOutcome
-    {
-        public LevelOutcome(LevelRecord record, int starsGained, bool newBestScore)
-        {
+    public readonly struct LevelOutcome {
+        public LevelOutcome(LevelRecord record, int starsGained, bool newBestScore) {
             Record = record;
             StarsGained = starsGained;
             NewBestScore = newBestScore;
@@ -21,43 +18,103 @@ namespace AimTrainer.Progress
     }
 
     /// <summary>
-    /// Единая точка доступа к прогрессу игрока (раздел 12 ТЗ).
-    /// Загружает данные лениво, чтобы работоть до появления любой сцены,
-    /// и уведомляет подписчиков о каждом изменении.
+    ///     Единая точка доступа к прогрессу игрока (раздел 12 ТЗ).
+    ///     Загружает данные лениво, чтобы работоть до появления любой сцены,
+    ///     и уведомляет подписчиков о каждом изменении.
     /// </summary>
-    public static class ProgressManager
-    {
+    public static class ProgressManager {
         private static ProgressData _data;
-
-        /// <summary>Событие изменения прогресса: валюта, рекорды, улучшения, настройки.</summary>
-        public static event Action Changed;
 
         public static ProgressData Data => _data ??= ProgressStore.Load() ?? new ProgressData();
 
         public static string SavePath => ProgressStore.SavePath;
 
-        /// <summary>Принудительно записывает прогресс на диск.</summary>
-        public static void Save() => ProgressStore.Save(Data);
-
         public static int Credits => Data.credits;
 
-        public static void ResetAll()
-        {
+        // ─── Выбор оружия ────────────────────────────────────────
+
+        public static string SelectedWeaponId => Data.selectedWeaponId;
+
+        // ─── Настройки ───────────────────────────────────────────
+
+        public static float MasterVolume {
+            get => Data.masterVolume;
+            set {
+                Data.masterVolume = Mathf.Clamp01(value);
+                NotifyChanged();
+            }
+        }
+
+        public static float SfxVolume {
+            get => Data.sfxVolume;
+            set {
+                Data.sfxVolume = Mathf.Clamp01(value);
+                NotifyChanged();
+            }
+        }
+
+        public static float MusicVolume {
+            get => Data.musicVolume;
+            set {
+                Data.musicVolume = Mathf.Clamp01(value);
+                NotifyChanged();
+            }
+        }
+
+        public static float MouseSensitivity {
+            get => Data.mouseSensitivity;
+            set {
+                Data.mouseSensitivity = Mathf.Clamp(value, 0.2f, 8f);
+                NotifyChanged();
+            }
+        }
+
+        public static bool InvertPitch {
+            get => Data.invertPitch;
+            set {
+                Data.invertPitch = value;
+                NotifyChanged();
+            }
+        }
+
+        public static bool ShowFps {
+            get => Data.showFps;
+            set {
+                Data.showFps = value;
+                NotifyChanged();
+            }
+        }
+
+        public static float CrosshairScale {
+            get => Data.crosshairScale;
+            set {
+                Data.crosshairScale = Mathf.Clamp(value, 0.5f, 2f);
+                NotifyChanged();
+            }
+        }
+
+        /// <summary>Событие изменения прогресса: валюта, рекорды, улучшения, настройки.</summary>
+        public static event Action Changed;
+
+        /// <summary>Принудительно записывает прогресс на диск.</summary>
+        public static void Save() {
+            ProgressStore.Save(Data);
+        }
+
+        public static void ResetAll() {
             _data = new ProgressData();
             ProgressStore.Delete();
             NotifyChanged();
         }
 
-        private static void NotifyChanged()
-        {
+        private static void NotifyChanged() {
             ProgressStore.Save(_data ??= new ProgressData());
             Changed?.Invoke();
         }
 
         // ─── Доступность уровней ──────────────────────────────────
 
-        public static bool IsUnlocked(LevelDefinition level)
-        {
+        public static bool IsUnlocked(LevelDefinition level) {
             if (level == null)
                 return false;
 
@@ -70,37 +127,44 @@ namespace AimTrainer.Progress
 
         // ─── Рекорды уровней ──────────────────────────────────────
 
-        public static LevelRecord GetRecord(int levelNumber)
-        {
+        public static LevelRecord GetRecord(int levelNumber) {
             List<LevelRecord> records = Data.levels;
-            for (int i = 0; i < records.Count; i++)
-            {
+            for (int i = 0; i < records.Count; i++) {
                 if (records[i].levelNumber == levelNumber)
                     return records[i];
             }
 
-            var created = new LevelRecord(levelNumber);
+            LevelRecord created = new LevelRecord(levelNumber);
             records.Add(created);
             return created;
         }
 
-        public static bool IsCompleted(int levelNumber) => GetRecord(levelNumber).completed;
+        public static bool IsCompleted(int levelNumber) {
+            return GetRecord(levelNumber).completed;
+        }
 
-        public static int StarsFor(int levelNumber) => Mathf.Clamp(GetRecord(levelNumber).stars, 0, 3);
+        public static int StarsFor(int levelNumber) {
+            return Mathf.Clamp(GetRecord(levelNumber).stars, 0, 3);
+        }
 
-        public static int BestScoreFor(int levelNumber) => Mathf.Max(0, GetRecord(levelNumber).bestScore);
+        public static int BestScoreFor(int levelNumber) {
+            return Mathf.Max(0, GetRecord(levelNumber).bestScore);
+        }
 
-        public static float AccuracyFor(int levelNumber) => Mathf.Max(0f, GetRecord(levelNumber).bestAccuracy);
+        public static float AccuracyFor(int levelNumber) {
+            return Mathf.Max(0f, GetRecord(levelNumber).bestAccuracy);
+        }
 
-        public static float BestTimeFor(int levelNumber) => Mathf.Max(0f, GetRecord(levelNumber).bestTime);
+        public static float BestTimeFor(int levelNumber) {
+            return Mathf.Max(0f, GetRecord(levelNumber).bestTime);
+        }
 
         /// <summary>
-        /// Записывает результат попытки. Ухудшение лучших показателей игнорируется.
-        /// Оценку звёзд и пороги берёт <see cref="ScoreManager"/>.
+        ///     Записывает результат попытки. Ухудшение лучших показателей игнорируется.
+        ///     Оценку звёзд и пороги берёт <see cref="ScoreManager" />.
         /// </summary>
         public static LevelOutcome RecordResult(LevelDefinition level, int score, int stars,
-            float accuracy, float time, int combo)
-        {
+            float accuracy, float time, int combo) {
             if (level == null)
                 return default;
 
@@ -122,8 +186,7 @@ namespace AimTrainer.Progress
 
         // ─── Валюта ──────────────────────────────────────────────
 
-        public static void AddCredits(int amount)
-        {
+        public static void AddCredits(int amount) {
             if (amount == 0)
                 return;
 
@@ -131,8 +194,7 @@ namespace AimTrainer.Progress
             NotifyChanged();
         }
 
-        public static bool TrySpendCredits(int amount)
-        {
+        public static bool TrySpendCredits(int amount) {
             if (amount <= 0)
                 return true;
 
@@ -146,14 +208,12 @@ namespace AimTrainer.Progress
 
         // ─── Улучшения ───────────────────────────────────────────
 
-        public static int UpgradeLevel(string upgradeId)
-        {
+        public static int UpgradeLevel(string upgradeId) {
             if (string.IsNullOrEmpty(upgradeId))
                 return 0;
 
             List<UpgradeRecord> records = Data.upgrades;
-            for (int i = 0; i < records.Count; i++)
-            {
+            for (int i = 0; i < records.Count; i++) {
                 if (records[i].id == upgradeId)
                     return records[i].level;
             }
@@ -161,16 +221,13 @@ namespace AimTrainer.Progress
             return 0;
         }
 
-        public static void SetUpgradeLevel(string upgradeId, int level)
-        {
+        public static void SetUpgradeLevel(string upgradeId, int level) {
             if (string.IsNullOrEmpty(upgradeId))
                 return;
 
             List<UpgradeRecord> records = Data.upgrades;
-            for (int i = 0; i < records.Count; i++)
-            {
-                if (records[i].id == upgradeId)
-                {
+            for (int i = 0; i < records.Count; i++) {
+                if (records[i].id == upgradeId) {
                     records[i].level = Mathf.Max(0, level);
                     NotifyChanged();
                     return;
@@ -181,61 +238,12 @@ namespace AimTrainer.Progress
             NotifyChanged();
         }
 
-        // ─── Выбор оружия ────────────────────────────────────────
-
-        public static string SelectedWeaponId => Data.selectedWeaponId;
-
-        public static void SelectWeapon(string weaponId)
-        {
+        public static void SelectWeapon(string weaponId) {
             if (string.IsNullOrEmpty(weaponId))
                 return;
 
             Data.selectedWeaponId = weaponId;
             NotifyChanged();
-        }
-
-        // ─── Настройки ───────────────────────────────────────────
-
-        public static float MasterVolume
-        {
-            get => Data.masterVolume;
-            set { Data.masterVolume = Mathf.Clamp01(value); NotifyChanged(); }
-        }
-
-        public static float SfxVolume
-        {
-            get => Data.sfxVolume;
-            set { Data.sfxVolume = Mathf.Clamp01(value); NotifyChanged(); }
-        }
-
-        public static float MusicVolume
-        {
-            get => Data.musicVolume;
-            set { Data.musicVolume = Mathf.Clamp01(value); NotifyChanged(); }
-        }
-
-        public static float MouseSensitivity
-        {
-            get => Data.mouseSensitivity;
-            set { Data.mouseSensitivity = Mathf.Clamp(value, 0.2f, 8f); NotifyChanged(); }
-        }
-
-        public static bool InvertPitch
-        {
-            get => Data.invertPitch;
-            set { Data.invertPitch = value; NotifyChanged(); }
-        }
-
-        public static bool ShowFps
-        {
-            get => Data.showFps;
-            set { Data.showFps = value; NotifyChanged(); }
-        }
-
-        public static float CrosshairScale
-        {
-            get => Data.crosshairScale;
-            set { Data.crosshairScale = Mathf.Clamp(value, 0.5f, 2f); NotifyChanged(); }
         }
     }
 }

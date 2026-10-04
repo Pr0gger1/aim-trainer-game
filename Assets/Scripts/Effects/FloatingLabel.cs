@@ -1,23 +1,21 @@
+using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
 
-namespace AimTrainer.Effects
-{
+namespace AimTrainer.Effects {
     /// <summary>
-    /// Всплывающее значение очков в точке попадания (раздел 15 ТЗ).
-    /// Текст поднимается вверх и растворяется, не перекрывая прицел.
+    ///     Всплывающее значение очков в точке попадания (раздел 15 ТЗ).
+    ///     Текст поднимается вверх и растворяется, не перекрывая прицел.
     /// </summary>
-    public sealed class FloatingLabel : MonoBehaviour
-    {
+    public sealed class FloatingLabel : MonoBehaviour {
         [SerializeField] private float riseDistance = 0.7f;
         [SerializeField] private float duration = 0.65f;
 
         private TextMeshPro _label;
         private Coroutine _routine;
 
-        public void Play(Vector3 position, Vector3 offset, string text, Color color, System.Action<FloatingLabel> onFinished)
-        {
+        public void Play(Vector3 position, Vector3 offset, string text, Color color, Action<FloatingLabel> onFinished) {
             transform.position = position + offset;
             transform.localScale = Vector3.one;
 
@@ -34,10 +32,8 @@ namespace AimTrainer.Effects
             _routine = StartCoroutine(Animate(onFinished));
         }
 
-        public void Recycle()
-        {
-            if (_routine != null)
-            {
+        public void Recycle() {
+            if (_routine != null) {
                 StopCoroutine(_routine);
                 _routine = null;
             }
@@ -48,14 +44,12 @@ namespace AimTrainer.Effects
             gameObject.SetActive(false);
         }
 
-        private IEnumerator Animate(System.Action<FloatingLabel> onFinished)
-        {
+        private IEnumerator Animate(Action<FloatingLabel> onFinished) {
             Vector3 start = transform.position;
             Color startColor = _label.color;
             float elapsed = 0f;
 
-            while (elapsed < duration)
-            {
+            while (elapsed < duration) {
                 elapsed += Time.deltaTime;
                 float progress = Mathf.Clamp01(elapsed / duration);
 
@@ -76,6 +70,8 @@ namespace AimTrainer.Effects
             onFinished?.Invoke(this);
         }
 
-        private static float EaseOut(float t) => 1f - (1f - t) * (1f - t);
+        private static float EaseOut(float t) {
+            return 1f - (1f - t) * (1f - t);
+        }
     }
 }

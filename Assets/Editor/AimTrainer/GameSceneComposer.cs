@@ -1,4 +1,3 @@
-using AimTrainer.Audio;
 using AimTrainer.Bonuses;
 using AimTrainer.Core;
 using AimTrainer.Data;
@@ -8,32 +7,27 @@ using AimTrainer.Targets;
 using AimTrainer.UI;
 using AimTrainer.UI.Controllers;
 using AimTrainer.Weapons;
-using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.UI;
 
-namespace AimTrainer.EditorTools
-{
+namespace AimTrainer.EditorTools {
     /// <summary>
-    /// Сборка игровой сцены: мир, игрок, подсистемы уровня, интерфейс и пауза.
+    ///     Сборка игровой сцены: мир, игрок, подсистемы уровня, интерфейс и пауза.
     /// </summary>
-    public static class GameSceneComposer
-    {
+    public static class GameSceneComposer {
         private const string GroundMaterialPath = "Assets/Materials/Ground.mat";
         private const string GangModelPath = "Assets/Gang members - characters pack/Prefabs/Man_1.prefab";
 
-        private static readonly Vector3 ArenaCenter = new(0f, 1.8f, 7f);
-        private static readonly Vector3 ArenaExtents = new(7f, 1.7f, 1.2f);
+        private static readonly Vector3 ArenaCenter = new Vector3(0f, 1.8f, 7f);
+        private static readonly Vector3 ArenaExtents = new Vector3(7f, 1.7f, 1.2f);
 
         private static Material _floorMaterial;
         private static Material _wallMaterial;
         private static Material _coverMaterial;
 
         [MenuItem("Tools/Aim Trainer/Rebuild Game Scene", priority = 40)]
-        public static void Build()
-        {
+        public static void Build() {
             SceneComposer.NewScene();
 
             SceneComposer.CreateEventSystem();
@@ -50,8 +44,7 @@ namespace AimTrainer.EditorTools
 
         // ─── Мир ──────────────────────────────────────────────────
 
-        private static LevelManager ComposeWorld()
-        {
+        private static LevelManager ComposeWorld() {
             ResolveMaterials();
 
             Cube("Floor", new Vector3(0f, -0.4f, 4f), new Vector3(44f, 0.8f, 44f), _floorMaterial);
@@ -69,7 +62,7 @@ namespace AimTrainer.EditorTools
             AccentStrip(new Vector3(0f, 4.6f, 10.1f), new Vector3(24f, 0.12f, 0.08f));
             AccentStrip(new Vector3(0f, 0.05f, 10.1f), new Vector3(24f, 0.06f, 0.08f));
 
-            var light = new GameObject("Directional Light").AddComponent<Light>();
+            Light light = new GameObject("Directional Light").AddComponent<Light>();
             light.type = LightType.Directional;
             light.color = new Color(1f, 0.96f, 0.88f);
             light.intensity = 1.1f;
@@ -81,16 +74,15 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>
-        /// Берёт материалы из подключённых ассетов, а при их отсутствии —
-        /// из материалов, созданных генератором контента.
+        ///     Берёт материалы из подключённых ассетов, а при их отсутствии —
+        ///     из материалов, созданных генератором контента.
         /// </summary>
-        private static void ResolveMaterials()
-        {
-            var assets = UnityEditor.AssetDatabase.LoadAssetAtPath<GameAssets>(GameAssets.ResourcePath);
+        private static void ResolveMaterials() {
+            GameAssets assets = AssetDatabase.LoadAssetAtPath<GameAssets>(GameAssets.ResourcePath);
 
             _floorMaterial = assets != null && assets.floorMaterial != null
                 ? assets.floorMaterial
-                : UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(GroundMaterialPath);
+                : AssetDatabase.LoadAssetAtPath<Material>(GroundMaterialPath);
 
             _wallMaterial = assets != null && assets.wallMaterial != null ? assets.wallMaterial : AccentMaterial();
             _coverMaterial = assets != null && assets.coverMaterial != null
@@ -98,17 +90,15 @@ namespace AimTrainer.EditorTools
                 : CreateCoverMaterial();
         }
 
-        private static Material CreateCoverMaterial()
-        {
-            var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        private static Material CreateCoverMaterial() {
+            Material material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             material.SetColor("_BaseColor", UiTheme.Hex("#28303F"));
             material.SetFloat("_Smoothness", 0.4f);
             return material;
         }
 
-        private static GameObject Cube(string name, Vector3 position, Vector3 scale, Material material = null)
-        {
-            var host = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        private static GameObject Cube(string name, Vector3 position, Vector3 scale, Material material = null) {
+            GameObject host = GameObject.CreatePrimitive(PrimitiveType.Cube);
             host.name = name;
             host.transform.position = position;
             host.transform.localScale = scale;
@@ -120,36 +110,35 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>Светящаяся полоса на стене: работает как акцент интерьера арены.</summary>
-        private static void AccentStrip(Vector3 position, Vector3 scale)
-        {
+        private static void AccentStrip(Vector3 position, Vector3 scale) {
             Cube("AccentStrip", position, scale, AccentMaterial());
         }
 
-        private static Material AccentMaterial()
-        {
+        private static Material AccentMaterial() {
             const string path = "Assets/Materials/AccentStrip.mat";
 
-            var material = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(path);
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material != null)
                 return material;
 
-            material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "AccentStrip" };
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit")) {
+                name = "AccentStrip"
+            };
             material.SetColor("_BaseColor", UiTheme.Accent);
             material.SetColor("_EmissionColor", UiTheme.Accent * 2.5f);
             material.EnableKeyword("_EMISSION");
 
-            UnityEditor.AssetDatabase.CreateAsset(material, path);
+            AssetDatabase.CreateAsset(material, path);
             return material;
         }
 
         // ─── Игрок и подсистемы ────────────────────────────────────
 
-        private static LevelManager ComposePlayer()
-        {
-            var player = new GameObject("Player");
+        private static LevelManager ComposePlayer() {
+            GameObject player = new GameObject("Player");
             player.transform.position = new Vector3(0f, 0.1f, 0f);
 
-            var body = player.AddComponent<CharacterController>();
+            CharacterController body = player.AddComponent<CharacterController>();
             body.height = 2f;
             body.radius = 0.35f;
             body.center = new Vector3(0f, 1f, 0f);
@@ -160,7 +149,7 @@ namespace AimTrainer.EditorTools
             Camera camera = ComposeCamera(player.transform, out WeaponViewModel viewmodel);
             AddCharacterModel(player.transform);
 
-            var controller = player.AddComponent<FirstPersonController>();
+            FirstPersonController controller = player.AddComponent<FirstPersonController>();
             SceneComposer.SetObjectReferences(controller,
                 ("controller", body),
                 ("playerCamera", camera.transform));
@@ -168,14 +157,13 @@ namespace AimTrainer.EditorTools
             return ComposeSystems(controller, camera, viewmodel);
         }
 
-        private static Camera ComposeCamera(Transform parent, out WeaponViewModel viewModel)
-        {
-            var head = new GameObject("PlayerCamera");
+        private static Camera ComposeCamera(Transform parent, out WeaponViewModel viewModel) {
+            GameObject head = new GameObject("PlayerCamera");
             head.transform.SetParent(parent, false);
             head.transform.localPosition = new Vector3(0f, 1.6f, 0f);
             head.tag = "MainCamera";
 
-            var camera = head.AddComponent<Camera>();
+            Camera camera = head.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = UiTheme.Background;
             camera.fieldOfView = 78f;
@@ -193,22 +181,20 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>Модель персонажа с процедурной походкой.</summary>
-        private static void AddCharacterModel(Transform player)
-        {
-            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(GangModelPath);
-            if (prefab == null)
-            {
+        private static void AddCharacterModel(Transform player) {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GangModelPath);
+            if (prefab == null) {
                 Debug.LogWarning("[GameSceneComposer] Модель персонажа не найдена, используется только камера.");
                 return;
             }
 
-            var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             model.name = "CharacterModel";
             model.transform.SetParent(player, false);
             model.transform.localPosition = Vector3.zero;
             model.transform.localScale = Vector3.one;
 
-            var animator = model.GetComponent<Animator>();
+            Animator animator = model.GetComponent<Animator>();
             if (animator != null)
                 animator.enabled = false;
 
@@ -219,8 +205,7 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>Ставит ноги модели на уровень пола.</summary>
-        private static void AlignFeet(Transform model, float floorY)
-        {
+        private static void AlignFeet(Transform model, float floorY) {
             SkinnedMeshRenderer[] renderers = model.GetComponentsInChildren<SkinnedMeshRenderer>();
             if (renderers.Length == 0)
                 return;
@@ -233,37 +218,33 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>Скрывает части головы: камера и так занимает это место.</summary>
-        private static void HideHead(GameObject model)
-        {
-            foreach (SkinnedMeshRenderer renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
+        private static void HideHead(GameObject model) {
+            foreach (SkinnedMeshRenderer renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)) {
                 string name = renderer.gameObject.name;
                 if (name == "eye_l" || name == "eye_r" || name == "jaw_1" || name == "jaw_2" ||
-                    name == "tongue" || name == "glasses")
-                {
+                    name == "tongue" || name == "glasses") {
                     renderer.enabled = false;
                 }
             }
         }
 
         private static LevelManager ComposeSystems(FirstPersonController controller, Camera camera,
-            WeaponViewModel viewModel)
-        {
-            var host = new GameObject("Systems");
+            WeaponViewModel viewModel) {
+            GameObject host = new GameObject("Systems");
 
-            var weapon = host.AddComponent<WeaponController>();
+            WeaponController weapon = host.AddComponent<WeaponController>();
             SceneComposer.SetObjectReference(weapon, "aimCamera", camera);
 
-            var bonuses = host.AddComponent<BonusManager>();
-            var effects = host.AddComponent<EffectsDirector>();
+            BonusManager bonuses = host.AddComponent<BonusManager>();
+            EffectsDirector effects = host.AddComponent<EffectsDirector>();
 
             // Менеджер мишеней стоит в центре области появления:
             // его позиция служит точкой отсчёта для всех спавнов.
-            var targetsHost = new GameObject("Targets");
+            GameObject targetsHost = new GameObject("Targets");
             targetsHost.transform.position = ArenaCenter;
             TargetManager targets = targetsHost.AddComponent<TargetManager>();
 
-            var level = host.AddComponent<LevelManager>();
+            LevelManager level = host.AddComponent<LevelManager>();
             SceneComposer.SetObjectReferences(level,
                 ("targets", targets),
                 ("weapon", weapon),

@@ -1,114 +1,117 @@
 using UnityEngine;
 
-namespace AimTrainer.Player
-{
+namespace AimTrainer.Player {
     [RequireComponent(typeof(Animator))]
-    public class ProceduralWalk : MonoBehaviour
-    {
-        [Header("Locomotion")]
-        [Tooltip("Legacy cadence scale. 5.5 keeps the original inspector value while the new gait uses a human-readable frequency.")]
-        public float walkCycle = 5.5f;
-        [Tooltip("Maximum forward/backward swing of the thighs in degrees.")]
-        public float legSwing = 26f;
-        [Tooltip("Maximum bend of a knee while its foot is in the air.")]
-        public float kneeBend = 34f;
-        [Tooltip("Upper-arm swing in degrees.")]
-        public float armSwing = 18f;
-        [Tooltip("Planar speed at which the gait starts.")]
-        public float minSpeed = 0.35f;
-        [Tooltip("Total visual bob applied to the model root, not the CharacterController.")]
-        public float bobHeight = 0.04f;
-
-        [SerializeField, Min(0.1f)] private float walkFrequency = 1.55f;
-        [SerializeField, Min(0.1f)] private float sprintFrequency = 2.25f;
-        [SerializeField, Min(0.1f)] private float fullStrideSpeed = 4.5f;
-        [SerializeField, Min(0.1f)] private float sprintSpeed = 8f;
-        [SerializeField, Min(0f)] private float sprintAmplitude = 1.08f;
-        [SerializeField, Min(0.01f)] private float accelerationTime = 0.08f;
-        [SerializeField, Min(0.01f)] private float decelerationTime = 0.16f;
-        [SerializeField, Min(0.01f)] private float gaitBlendTime = 0.14f;
-        [SerializeField, Min(0.01f)] private float directionSmoothing = 0.1f;
-        [SerializeField, Min(0.01f)] private float modelBobSmoothing = 0.06f;
-
-        [Header("Footwork")]
-        [SerializeField, Min(0f)] private float footRoll = 12f;
-        [SerializeField, Min(0f)] private float toeLift = 10f;
-        [SerializeField, Min(0f)] private float hipSway = 2.2f;
-        [SerializeField, Min(0f)] private float hipRoll = 2.4f;
-        [SerializeField, Min(0f)] private float hipTwist = 2.1f;
-        [SerializeField, Min(0f)] private float lateralBob = 0.012f;
-
-        [Header("Upper Body")]
-        [SerializeField, Min(0f)] private float accelerationLean = 3.5f;
-        [SerializeField, Min(0f)] private float sprintLean = 2.5f;
-        [SerializeField, Min(0f)] private float spineCounterRoll = 1.8f;
-        [SerializeField, Min(0f)] private float spineTwist = 1.4f;
-        [SerializeField, Min(0f)] private float shoulderSway = 3.5f;
-        [SerializeField, Min(0f)] private float forearmBend = 8f;
-        [SerializeField, Min(0f)] private float headStabilization = 1.5f;
-
+    public class ProceduralWalk : MonoBehaviour {
         private const float TwoPi = Mathf.PI * 2f;
         private const float LegacyCycleReference = 5.5f;
 
-        private CharacterController _controller;
-        private Animator _animator;
-        private Transform _model;
+        [Header("Locomotion")] [Tooltip("Legacy cadence scale. 5.5 keeps the original inspector value while the new gait uses a human-readable frequency.")]
+        public float walkCycle = 5.5f;
 
-        private Transform _hips;
-        private Transform _spine;
-        private Transform _spine1;
-        private Transform _spine2;
-        private Transform _neck;
-        private Transform _head;
-        private Transform _leftUpLeg;
-        private Transform _rightUpLeg;
-        private Transform _leftLeg;
-        private Transform _rightLeg;
-        private Transform _leftFoot;
-        private Transform _rightFoot;
-        private Transform _leftToe;
-        private Transform _rightToe;
-        private Transform _leftShoulder;
-        private Transform _rightShoulder;
-        private Transform _leftArm;
-        private Transform _rightArm;
-        private Transform _leftForeArm;
-        private Transform _rightForeArm;
+        [Tooltip("Maximum forward/backward swing of the thighs in degrees.")]
+        public float legSwing = 26f;
+
+        [Tooltip("Maximum bend of a knee while its foot is in the air.")]
+        public float kneeBend = 34f;
+
+        [Tooltip("Upper-arm swing in degrees.")]
+        public float armSwing = 18f;
+
+        [Tooltip("Planar speed at which the gait starts.")]
+        public float minSpeed = 0.35f;
+
+        [Tooltip("Total visual bob applied to the model root, not the CharacterController.")]
+        public float bobHeight = 0.04f;
+
+        [SerializeField] [Min(0.1f)] private float walkFrequency = 1.55f;
+        [SerializeField] [Min(0.1f)] private float sprintFrequency = 2.25f;
+        [SerializeField] [Min(0.1f)] private float fullStrideSpeed = 4.5f;
+        [SerializeField] [Min(0.1f)] private float sprintSpeed = 8f;
+        [SerializeField] [Min(0f)] private float sprintAmplitude = 1.08f;
+        [SerializeField] [Min(0.01f)] private float accelerationTime = 0.08f;
+        [SerializeField] [Min(0.01f)] private float decelerationTime = 0.16f;
+        [SerializeField] [Min(0.01f)] private float gaitBlendTime = 0.14f;
+        [SerializeField] [Min(0.01f)] private float directionSmoothing = 0.1f;
+        [SerializeField] [Min(0.01f)] private float modelBobSmoothing = 0.06f;
+
+        [Header("Footwork")] [SerializeField] [Min(0f)]
+        private float footRoll = 12f;
+
+        [SerializeField] [Min(0f)] private float toeLift = 10f;
+        [SerializeField] [Min(0f)] private float hipSway = 2.2f;
+        [SerializeField] [Min(0f)] private float hipRoll = 2.4f;
+        [SerializeField] [Min(0f)] private float hipTwist = 2.1f;
+        [SerializeField] [Min(0f)] private float lateralBob = 0.012f;
+
+        [Header("Upper Body")] [SerializeField] [Min(0f)]
+        private float accelerationLean = 3.5f;
+
+        [SerializeField] [Min(0f)] private float sprintLean = 2.5f;
+        [SerializeField] [Min(0f)] private float spineCounterRoll = 1.8f;
+        [SerializeField] [Min(0f)] private float spineTwist = 1.4f;
+        [SerializeField] [Min(0f)] private float shoulderSway = 3.5f;
+        [SerializeField] [Min(0f)] private float forearmBend = 8f;
+        [SerializeField] [Min(0f)] private float headStabilization = 1.5f;
+        private Animator _animator;
+        private Quaternion _baseHead;
 
         private Quaternion _baseHips;
+        private Quaternion _baseLeftArm;
+        private Quaternion _baseLeftFoot;
+        private Quaternion _baseLeftForeArm;
+        private Quaternion _baseLeftLeg;
+        private Quaternion _baseLeftShoulder;
+        private Quaternion _baseLeftToe;
+        private Quaternion _baseLeftUpLeg;
+
+        private Vector3 _baseModelPosition;
+        private Quaternion _baseNeck;
+        private Quaternion _baseRightArm;
+        private Quaternion _baseRightFoot;
+        private Quaternion _baseRightForeArm;
+        private Quaternion _baseRightLeg;
+        private Quaternion _baseRightShoulder;
+        private Quaternion _baseRightToe;
+        private Quaternion _baseRightUpLeg;
         private Quaternion _baseSpine;
         private Quaternion _baseSpine1;
         private Quaternion _baseSpine2;
-        private Quaternion _baseNeck;
-        private Quaternion _baseHead;
-        private Quaternion _baseLeftUpLeg;
-        private Quaternion _baseRightUpLeg;
-        private Quaternion _baseLeftLeg;
-        private Quaternion _baseRightLeg;
-        private Quaternion _baseLeftFoot;
-        private Quaternion _baseRightFoot;
-        private Quaternion _baseLeftToe;
-        private Quaternion _baseRightToe;
-        private Quaternion _baseLeftShoulder;
-        private Quaternion _baseRightShoulder;
-        private Quaternion _baseLeftArm;
-        private Quaternion _baseRightArm;
-        private Quaternion _baseLeftForeArm;
-        private Quaternion _baseRightForeArm;
 
-        private Vector3 _baseModelPosition;
+        private CharacterController _controller;
+        private float _gaitWeight;
+        private float _gaitWeightVelocity;
+        private Transform _head;
+
+        private Transform _hips;
+        private bool _initialized;
+        private Transform _leftArm;
+        private Transform _leftFoot;
+        private Transform _leftForeArm;
+        private Transform _leftLeg;
+        private Transform _leftShoulder;
+        private Transform _leftToe;
+        private Transform _leftUpLeg;
+        private Transform _model;
+        private Transform _neck;
+        private float _phase;
+        private float _previousSpeed;
+        private Transform _rightArm;
+        private Transform _rightFoot;
+        private Transform _rightForeArm;
+        private Transform _rightLeg;
+        private Transform _rightShoulder;
+        private Transform _rightToe;
+        private Transform _rightUpLeg;
+        private float _smoothedAcceleration;
         private Vector3 _smoothedDirection = Vector3.forward;
         private float _smoothedSpeed;
         private float _speedVelocity;
-        private float _gaitWeight;
-        private float _gaitWeightVelocity;
-        private float _smoothedAcceleration;
-        private float _previousSpeed;
-        private float _phase;
-        private bool _initialized;
+        private Transform _spine;
+        private Transform _spine1;
+        private Transform _spine2;
 
-        private void Awake()
-        {
+        private void Awake() {
             _model = transform;
             _controller = GetComponentInParent<CharacterController>();
             _animator = GetComponent<Animator>();
@@ -121,8 +124,7 @@ namespace AimTrainer.Player
             _initialized = true;
         }
 
-        private void LateUpdate()
-        {
+        private void LateUpdate() {
             if (!_initialized)
                 return;
 
@@ -141,8 +143,18 @@ namespace AimTrainer.Player
             ApplyPose(deltaTime);
         }
 
-        private void UpdateLocomotion(Vector3 localVelocity, float targetSpeed, bool grounded, float deltaTime)
-        {
+        private void OnDisable() {
+            if (!_initialized)
+                return;
+
+            RestorePose();
+            _gaitWeight = 0f;
+            _gaitWeightVelocity = 0f;
+            _smoothedSpeed = 0f;
+            _speedVelocity = 0f;
+        }
+
+        private void UpdateLocomotion(Vector3 localVelocity, float targetSpeed, bool grounded, float deltaTime) {
             float smoothingTime = targetSpeed > _smoothedSpeed ? accelerationTime : decelerationTime;
             _smoothedSpeed = Mathf.SmoothDamp(
                 _smoothedSpeed,
@@ -159,8 +171,7 @@ namespace AimTrainer.Player
                 DampFactor(0.08f, deltaTime));
             _previousSpeed = _smoothedSpeed;
 
-            if (localVelocity.sqrMagnitude > 0.0001f)
-            {
+            if (localVelocity.sqrMagnitude > 0.0001f) {
                 Vector3 targetDirection = localVelocity.normalized;
                 _smoothedDirection = Vector3.Lerp(
                     _smoothedDirection,
@@ -180,8 +191,7 @@ namespace AimTrainer.Player
                 Mathf.Infinity,
                 deltaTime);
 
-            if (grounded && _smoothedSpeed > minSpeed * 0.8f)
-            {
+            if (grounded && _smoothedSpeed > minSpeed * 0.8f) {
                 float strideSpeed = Mathf.InverseLerp(minSpeed, fullStrideSpeed, _smoothedSpeed);
                 float sprintWeight = Mathf.InverseLerp(fullStrideSpeed, sprintSpeed, _smoothedSpeed);
                 float legacyCadence = Mathf.Clamp(walkCycle / LegacyCycleReference, 0.35f, 2f);
@@ -195,8 +205,7 @@ namespace AimTrainer.Player
             }
         }
 
-        private void ApplyPose(float deltaTime)
-        {
+        private void ApplyPose(float deltaTime) {
             float sprintWeight = Mathf.InverseLerp(fullStrideSpeed, sprintSpeed, _smoothedSpeed);
             float strideAmount = _gaitWeight * Mathf.Lerp(1f, sprintAmplitude, sprintWeight);
             float leftStride = Mathf.Sin(_phase);
@@ -260,14 +269,12 @@ namespace AimTrainer.Player
                 DampFactor(modelBobSmoothing, deltaTime));
         }
 
-        private float KneeCurve(float phase)
-        {
+        private float KneeCurve(float phase) {
             float swing = Mathf.Max(0f, Mathf.Sin(phase));
             return Mathf.Pow(swing, 1.45f);
         }
 
-        private float FootRollCurve(float phase)
-        {
+        private float FootRollCurve(float phase) {
             float normalizedPhase = Mathf.Repeat(phase / TwoPi, 1f);
             if (normalizedPhase < 0.18f)
                 return Mathf.Lerp(footRoll, 0f, normalizedPhase / 0.18f);
@@ -279,8 +286,7 @@ namespace AimTrainer.Player
             return Mathf.Lerp(-footRoll * 0.65f, footRoll * 0.35f, (normalizedPhase - 0.75f) / 0.25f);
         }
 
-        private float ToeCurve(float phase)
-        {
+        private float ToeCurve(float phase) {
             float normalizedPhase = Mathf.Repeat(phase / TwoPi, 1f);
             if (normalizedPhase < 0.54f)
                 return 0f;
@@ -290,8 +296,7 @@ namespace AimTrainer.Player
             return Mathf.Lerp(-toeLift * 0.7f, toeLift, (normalizedPhase - 0.75f) / 0.25f);
         }
 
-        private void CacheBones()
-        {
+        private void CacheBones() {
             Transform[] bones = GetComponentsInChildren<Transform>(true);
             _hips = FindBone(bones, "Hips");
             _spine = FindBone(bones, "Spine");
@@ -314,8 +319,7 @@ namespace AimTrainer.Player
             _leftForeArm = FindBone(bones, "LeftForeArm");
             _rightForeArm = FindBone(bones, "RightForeArm");
 
-            if (_hips == null || _leftUpLeg == null || _rightUpLeg == null)
-            {
+            if (_hips == null || _leftUpLeg == null || _rightUpLeg == null) {
                 Debug.LogWarning(
                     $"{nameof(ProceduralWalk)} on {name} could not find the complete lower-body rig. " +
                     "Animation will use only the bones that are present.",
@@ -323,8 +327,7 @@ namespace AimTrainer.Player
             }
         }
 
-        private void CacheBasePose()
-        {
+        private void CacheBasePose() {
             _baseHips = GetLocalRotation(_hips);
             _baseSpine = GetLocalRotation(_spine);
             _baseSpine1 = GetLocalRotation(_spine1);
@@ -348,15 +351,12 @@ namespace AimTrainer.Player
             _baseModelPosition = _model.localPosition;
         }
 
-        private static Quaternion GetLocalRotation(Transform bone)
-        {
+        private static Quaternion GetLocalRotation(Transform bone) {
             return bone != null ? bone.localRotation : Quaternion.identity;
         }
 
-        private static Transform FindBone(Transform[] bones, string boneName)
-        {
-            for (int i = 0; i < bones.Length; i++)
-            {
+        private static Transform FindBone(Transform[] bones, string boneName) {
+            for (int i = 0; i < bones.Length; i++) {
                 if (bones[i].name == boneName)
                     return bones[i];
             }
@@ -364,8 +364,7 @@ namespace AimTrainer.Player
             return null;
         }
 
-        private void ApplyRotation(Transform bone, Quaternion restRotation, float pitch, float yaw, float roll)
-        {
+        private void ApplyRotation(Transform bone, Quaternion restRotation, float pitch, float yaw, float roll) {
             if (bone == null)
                 return;
 
@@ -376,8 +375,7 @@ namespace AimTrainer.Player
             bone.localRotation = offset * restRotation;
         }
 
-        private static Vector3 ParentLocalAxis(Vector3 worldAxis, Transform bone)
-        {
+        private static Vector3 ParentLocalAxis(Vector3 worldAxis, Transform bone) {
             Transform parent = bone.parent;
             Vector3 localAxis = parent != null
                 ? parent.InverseTransformDirection(worldAxis)
@@ -386,20 +384,7 @@ namespace AimTrainer.Player
             return localAxis.sqrMagnitude > 0.0001f ? localAxis.normalized : Vector3.right;
         }
 
-        private void OnDisable()
-        {
-            if (!_initialized)
-                return;
-
-            RestorePose();
-            _gaitWeight = 0f;
-            _gaitWeightVelocity = 0f;
-            _smoothedSpeed = 0f;
-            _speedVelocity = 0f;
-        }
-
-        private void RestorePose()
-        {
+        private void RestorePose() {
             RestoreRotation(_hips, _baseHips);
             RestoreRotation(_spine, _baseSpine);
             RestoreRotation(_spine1, _baseSpine1);
@@ -423,14 +408,12 @@ namespace AimTrainer.Player
             _model.localPosition = _baseModelPosition;
         }
 
-        private static void RestoreRotation(Transform bone, Quaternion rotation)
-        {
+        private static void RestoreRotation(Transform bone, Quaternion rotation) {
             if (bone != null)
                 bone.localRotation = rotation;
         }
 
-        private static float DampFactor(float smoothTime, float deltaTime)
-        {
+        private static float DampFactor(float smoothTime, float deltaTime) {
             return 1f - Mathf.Exp(-deltaTime / Mathf.Max(0.0001f, smoothTime));
         }
     }

@@ -7,17 +7,14 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.EditorTools
-{
+namespace AimTrainer.EditorTools {
     /// <summary>
-    /// Сборка экранов вне игрового процесса: главное меню, карта уровней,
-    /// арсенал, улучшения и настройки.
+    ///     Сборка экранов вне игрового процесса: главное меню, карта уровней,
+    ///     арсенал, улучшения и настройки.
     /// </summary>
-    public static class MenuSceneComposer
-    {
+    public static class MenuSceneComposer {
         /// <summary>Пункты главного меню: подпись, раздел, акцент.</summary>
-        private static readonly (string Caption, MenuDestination Destination, bool Accent)[] MainMenuItems =
-        {
+        private static readonly (string Caption, MenuDestination Destination, bool Accent)[] MainMenuItems = {
             ("НАЧАТЬ ТРЕНИРОВКУ", MenuDestination.StartLevel, true),
             ("КАРТА УРОВНЕЙ", MenuDestination.LevelMap, false),
             ("АРСЕНАЛ", MenuDestination.Arsenal, false),
@@ -27,8 +24,7 @@ namespace AimTrainer.EditorTools
         };
 
         [MenuItem("Tools/Aim Trainer/Rebuild Menu Scenes", priority = 20)]
-        public static void RebuildAll()
-        {
+        public static void RebuildAll() {
             BuildMainMenu();
             BuildLevelMap();
             BuildArsenal();
@@ -42,8 +38,7 @@ namespace AimTrainer.EditorTools
         // ─── Главное меню ──────────────────────────────────────────
 
         [MenuItem("Tools/Aim Trainer/Rebuild MainMenu Scene", priority = 21)]
-        public static void BuildMainMenu()
-        {
+        public static void BuildMainMenu() {
             SceneComposer.NewScene();
 
             SceneComposer.CreateCamera();
@@ -57,7 +52,7 @@ namespace AimTrainer.EditorTools
             ComposeMenu(canvas.transform);
             SummaryInfo summary = ComposeSummary(canvas.transform);
 
-            var controller = canvas.gameObject.AddComponent<MainMenuController>();
+            MainMenuController controller = canvas.gameObject.AddComponent<MainMenuController>();
             SceneComposer.SetObjectReferences(controller,
                 ("creditsLabel", summary.Credits),
                 ("starsLabel", summary.Stars),
@@ -67,8 +62,7 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>Декоративные элементы, которые анимирует MenuAnimator.</summary>
-        private static void ComposeDecor(Transform parent)
-        {
+        private static void ComposeDecor(Transform parent) {
             UiPanel crosshair = UiKit.Panel(parent, "DecorCrosshair", UiTheme.WithAlpha(UiTheme.Accent, 0.5f));
             crosshair.At(UiEdge.Center, 0f, 250).Size(26, 26);
 
@@ -79,7 +73,7 @@ namespace AimTrainer.EditorTools
 
             RectTransform header = (RectTransform)parent.Find("Header");
 
-            var animator = parent.gameObject.AddComponent<MenuAnimator>();
+            MenuAnimator animator = parent.gameObject.AddComponent<MenuAnimator>();
             SceneComposer.SetObjectReferences(animator,
                 ("crosshair", crosshair.Rect),
                 ("title", header.Find("Title")),
@@ -87,13 +81,11 @@ namespace AimTrainer.EditorTools
                 ("accentLine", accentLine.Image));
         }
 
-        private static void ComposeMenu(Transform parent)
-        {
+        private static void ComposeMenu(Transform parent) {
             UiPanel panel = UiKit.Panel(parent, "MenuPanel", UiTheme.WithAlpha(UiTheme.Surface, 0.55f));
             panel.At(UiEdge.Center, 0f, -40).Size(520, 560);
 
-            for (int i = 0; i < MainMenuItems.Length; i++)
-            {
+            for (int i = 0; i < MainMenuItems.Length; i++) {
                 (string caption, MenuDestination destination, bool accent) = MainMenuItems[i];
 
                 UiButton button = panel.Button($"Menu{i}", caption,
@@ -105,11 +97,10 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>
-        /// Сводка внизу меню. Подписи делят ширину канваса на три доли:
-        /// фиксированные координаты налезали бы друг на друга на узком окне.
+        ///     Сводка внизу меню. Подписи делят ширину канваса на три доли:
+        ///     фиксированные координаты налезали бы друг на друга на узком окне.
         /// </summary>
-        private static SummaryInfo ComposeSummary(Transform parent)
-        {
+        private static SummaryInfo ComposeSummary(Transform parent) {
             TextMeshProUGUI credits = SceneComposer.Third(parent, "Credits", 0, -470, UiTheme.FontBody,
                 UiTheme.Accent);
 
@@ -122,14 +113,17 @@ namespace AimTrainer.EditorTools
             SceneComposer.Third(parent, "Version", 1, -522, UiTheme.FontCaption, UiTheme.TextDim)
                 .text = "AIM TRAINER  ·  v1.0";
 
-            return new SummaryInfo { Credits = credits, Stars = stars, Weapon = weapon };
+            return new SummaryInfo {
+                Credits = credits,
+                Stars = stars,
+                Weapon = weapon
+            };
         }
 
         // ─── Карта уровней ─────────────────────────────────────────
 
         [MenuItem("Tools/Aim Trainer/Rebuild LevelMap Scene", priority = 22)]
-        public static void BuildLevelMap()
-        {
+        public static void BuildLevelMap() {
             SceneComposer.NewScene();
 
             SceneComposer.CreateCamera();
@@ -151,7 +145,7 @@ namespace AimTrainer.EditorTools
             Button back = SceneComposer.FooterButton(footer, "Back", "В МЕНЮ", 0);
             SceneComposer.MakeNavigationButton(back, MenuDestination.MainMenu);
 
-            var controller = canvas.gameObject.AddComponent<LevelMapController>();
+            LevelMapController controller = canvas.gameObject.AddComponent<LevelMapController>();
             SceneComposer.SetObjectReferences(controller,
                 ("content", content),
                 ("summaryLabel", summary),
@@ -163,8 +157,7 @@ namespace AimTrainer.EditorTools
         // ─── Арсенал ───────────────────────────────────────────────
 
         [MenuItem("Tools/Aim Trainer/Rebuild Arsenal Scene", priority = 23)]
-        public static void BuildArsenal()
-        {
+        public static void BuildArsenal() {
             SceneComposer.NewScene();
 
             SceneComposer.CreateCamera();
@@ -183,12 +176,12 @@ namespace AimTrainer.EditorTools
             RectTransform content = SceneComposer.CreateScrollArea(canvas.transform, "Scroll", 120, 130, 300);
 
             RectTransform footer = SceneComposer.CreateFooter(canvas.transform);
-            Button start = SceneComposer.FooterButton(footer, "Start", "НАЧАТЬ ТРЕНИРОВКУ", 560, accent: true);
+            Button start = SceneComposer.FooterButton(footer, "Start", "НАЧАТЬ ТРЕНИРОВКУ", 560, true);
             Button back = SceneComposer.FooterButton(footer, "Back", "КАРТА УРОВНЕЙ", -560);
             SceneComposer.MakeNavigationButton(start, MenuDestination.StartLevel);
             SceneComposer.MakeNavigationButton(back, MenuDestination.LevelMap);
 
-            var controller = canvas.gameObject.AddComponent<ArsenalController>();
+            ArsenalController controller = canvas.gameObject.AddComponent<ArsenalController>();
             SceneComposer.SetObjectReferences(controller,
                 ("content", content),
                 ("levelLabel", level),
@@ -201,8 +194,7 @@ namespace AimTrainer.EditorTools
         // ─── Улучшения ─────────────────────────────────────────────
 
         [MenuItem("Tools/Aim Trainer/Rebuild Upgrades Scene", priority = 24)]
-        public static void BuildUpgrades()
-        {
+        public static void BuildUpgrades() {
             SceneComposer.NewScene();
 
             SceneComposer.CreateCamera();
@@ -221,7 +213,7 @@ namespace AimTrainer.EditorTools
             Button back = SceneComposer.FooterButton(footer, "Back", "В МЕНЮ", 0);
             SceneComposer.MakeNavigationButton(back, MenuDestination.MainMenu);
 
-            var controller = canvas.gameObject.AddComponent<UpgradesController>();
+            UpgradesController controller = canvas.gameObject.AddComponent<UpgradesController>();
             SceneComposer.SetObjectReferences(controller,
                 ("content", content),
                 ("creditsLabel", credits));
@@ -232,8 +224,7 @@ namespace AimTrainer.EditorTools
         // ─── Настройки ─────────────────────────────────────────────
 
         [MenuItem("Tools/Aim Trainer/Rebuild Settings Scene", priority = 25)]
-        public static void BuildSettings()
-        {
+        public static void BuildSettings() {
             SceneComposer.NewScene();
 
             SceneComposer.CreateCamera();
@@ -262,7 +253,7 @@ namespace AimTrainer.EditorTools
                 .At(UiEdge.MiddleRight, -40).Size(300, 66).Button;
             SceneComposer.MakeNavigationButton(back, MenuDestination.MainMenu);
 
-            var controller = canvas.gameObject.AddComponent<SettingsController>();
+            SettingsController controller = canvas.gameObject.AddComponent<SettingsController>();
             SceneComposer.SetObjectReferences(controller,
                 ("content", content),
                 ("creditsLabel", credits),
@@ -273,8 +264,7 @@ namespace AimTrainer.EditorTools
 
         // ─── Вспомогательные структуры ─────────────────────────────
 
-        private sealed class SummaryInfo
-        {
+        private sealed class SummaryInfo {
             public TextMeshProUGUI Credits;
             public TextMeshProUGUI Stars;
             public TextMeshProUGUI Weapon;

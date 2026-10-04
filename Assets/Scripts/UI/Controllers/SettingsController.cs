@@ -1,44 +1,45 @@
+using System.IO;
 using AimTrainer.Audio;
 using AimTrainer.Core;
 using AimTrainer.Progress;
 using AimTrainer.UI.Components;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
-namespace AimTrainer.UI.Controllers
-{
+namespace AimTrainer.UI.Controllers {
     /// <summary>
-    /// Экран настроек (раздел 5.1 ТЗ).
-    /// Список собирается декларативно: каждая строка — один вызов,
-    /// возвращающий готовый виджет.
+    ///     Экран настроек (раздел 5.1 ТЗ).
+    ///     Список собирается декларативно: каждая строка — один вызов,
+    ///     возвращающий готовый виджет.
     /// </summary>
-    public sealed class SettingsController : MonoBehaviour
-    {
+    public sealed class SettingsController : MonoBehaviour {
         [SerializeField] private Transform content;
         [SerializeField] private TextMeshProUGUI creditsLabel;
         [SerializeField] private TextMeshProUGUI savePathLabel;
 
         private GameManager _game;
 
-        private void Start()
-        {
+        private void Start() {
             _game = GameManager.Ensure();
             Build();
 
-            if (savePathLabel != null)
-            {
+            if (savePathLabel != null) {
                 // Полный путь не помещается в подвал, поэтому показываем имя файла:
                 // этого достаточно, чтобы игрок нашёл сохранение вручную.
-                savePathLabel.text = $"СОХРАНЕНИЕ ПРОГРЕССА:  {System.IO.Path.GetFileName(ProgressManager.SavePath)}";
+                savePathLabel.text = $"СОХРАНЕНИЕ ПРОГРЕССА:  {Path.GetFileName(ProgressManager.SavePath)}";
             }
         }
 
-        private void OnEnable() => ProgressManager.Changed += RefreshCredits;
+        private void OnEnable() {
+            ProgressManager.Changed += RefreshCredits;
+        }
 
-        private void OnDisable() => ProgressManager.Changed -= RefreshCredits;
+        private void OnDisable() {
+            ProgressManager.Changed -= RefreshCredits;
+        }
 
-        private void Build()
-        {
+        private void Build() {
             if (content == null)
                 return;
 
@@ -71,9 +72,8 @@ namespace AimTrainer.UI.Controllers
             RefreshCredits();
         }
 
-        private static void MakeVerticalLayout(UiPanel panel)
-        {
-            var layout = panel.GameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+        private static void MakeVerticalLayout(UiPanel panel) {
+            VerticalLayoutGroup layout = panel.GameObject.AddComponent<VerticalLayoutGroup>();
             layout.spacing = 14f;
             layout.childAlignment = TextAnchor.UpperCenter;
             layout.childControlHeight = true;
@@ -82,14 +82,12 @@ namespace AimTrainer.UI.Controllers
             layout.childForceExpandWidth = false;
         }
 
-        private static void ApplyAudioVolumes()
-        {
+        private static void ApplyAudioVolumes() {
             if (AudioManager.Exists)
                 AudioManager.Instance.ApplyVolumes();
         }
 
-        private void ResetProgress()
-        {
+        private void ResetProgress() {
             ProgressManager.ResetAll();
 
             AudioManager.Instance?.PlaySfx(Sfx.UiDenied);
@@ -100,8 +98,7 @@ namespace AimTrainer.UI.Controllers
             _game.RestoreSelectionFromProgress();
         }
 
-        private void RefreshCredits()
-        {
+        private void RefreshCredits() {
             if (creditsLabel != null)
                 creditsLabel.text = $"КРЕДИТЫ  {ProgressManager.Credits:N0}";
         }

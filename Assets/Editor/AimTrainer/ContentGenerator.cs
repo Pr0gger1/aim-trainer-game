@@ -1,37 +1,56 @@
+using System;
 using System.IO;
 using AimTrainer.Data;
 using AimTrainer.Scoring;
 using AimTrainer.UI;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
-namespace AimTrainer.EditorTools
-{
+namespace AimTrainer.EditorTools {
     /// <summary>
-    /// Генерация игрового контента: спрайты, оружие, улучшения, бонусы и 25 уровней.
-    /// Всё это — данные, а не код, поэтому баланс меняется без пересборки сцен.
+    ///     Генерация игрового контента: спрайты, оружие, улучшения, бонусы и 25 уровней.
+    ///     Всё это — данные, а не код, поэтому баланс меняется без пересборки сцен.
     /// </summary>
-    public static class ContentGenerator
-    {
+    public static class ContentGenerator {
         private const string ConfigRoot = "Assets/Resources/Config";
+
         /// <summary>Папка со сгенерированными спрайтами. Путь используется и в тестах.</summary>
         public const string GeneratedSpriteFolder = "Assets/Resources/Sprites";
 
         private const int LevelCount = 25;
         private const int ReferenceCombo = 10;
 
-        private static readonly string[] LevelTitles =
-        {
-            "Первый выстрел", "Разминка", "Точность", "Горячая", "Стена мишеней",
-            "Первые движения", "Маятник", "Орбита", "Скорость", "Метеор",
-            "Вспышка", "Исчезающий", "Быстрая реакция", "Мгновение", "Испытание реакции",
-            "Двойной", "Смешанный", "Поток", "Каскад", "Перекрёсток",
-            "Предел", "Буря", "Эксперт", "Синтез", "Совершенство"
+        private static readonly string[] LevelTitles = {
+            "Первый выстрел",
+            "Разминка",
+            "Точность",
+            "Горячая",
+            "Стена мишеней",
+            "Первые движения",
+            "Маятник",
+            "Орбита",
+            "Скорость",
+            "Метеор",
+            "Вспышка",
+            "Исчезающий",
+            "Быстрая реакция",
+            "Мгновение",
+            "Испытание реакции",
+            "Двойной",
+            "Смешанный",
+            "Поток",
+            "Каскад",
+            "Перекрёсток",
+            "Предел",
+            "Буря",
+            "Эксперт",
+            "Синтез",
+            "Совершенство"
         };
 
         [MenuItem("Tools/Aim Trainer/Generate Content", priority = 0)]
-        public static void GenerateAll()
-        {
+        public static void GenerateAll() {
             EnsureFolders();
 
             GenerateSprites();
@@ -53,31 +72,26 @@ namespace AimTrainer.EditorTools
         // ─── Спрайты ──────────────────────────────────────────────
 
         /// <summary>
-        /// Мишень и вспышка рисуются кодом: это гарантирует одинаковый вид
-        /// на всех платформах и отсутствие внешних зависимостей.
+        ///     Мишень и вспышка рисуются кодом: это гарантирует одинаковый вид
+        ///     на всех платформах и отсутствие внешних зависимостей.
         /// </summary>
-        private static void GenerateSprites()
-        {
+        private static void GenerateSprites() {
             CreateSprite($"{GeneratedSpriteFolder}/TargetDisc.png", 256, DrawTargetDisc);
             CreateSprite($"{GeneratedSpriteFolder}/Spark.png", 128, DrawSpark);
             CreateSprite($"{GeneratedSpriteFolder}/White.png", 8, DrawSolid);
         }
 
-        private static Color[] DrawTargetDisc(int size)
-        {
-            var pixels = new Color[size * size];
+        private static Color[] DrawTargetDisc(int size) {
+            Color[] pixels = new Color[size * size];
             float center = (size - 1) * 0.5f;
 
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
                     float dx = (x - center) / center;
                     float dy = (y - center) / center;
                     float distance = Mathf.Sqrt(dx * dx + dy * dy);
 
-                    if (distance > 1f)
-                    {
+                    if (distance > 1f) {
                         pixels[y * size + x] = new Color(0f, 0f, 0f, 0f);
                         continue;
                     }
@@ -95,12 +109,12 @@ namespace AimTrainer.EditorTools
             return pixels;
         }
 
-        private static float RingShade(float distance)
-        {
-            float[] edges = { 0.16f, 0.30f, 0.44f, 0.58f, 0.72f, 0.86f, 1f };
+        private static float RingShade(float distance) {
+            float[] edges = {
+                0.16f, 0.30f, 0.44f, 0.58f, 0.72f, 0.86f, 1f
+            };
 
-            for (int i = 0; i < edges.Length; i++)
-            {
+            for (int i = 0; i < edges.Length; i++) {
                 // Тёмные кольца заметно темнее светлых: иначе после подкраски
                 // цветом уровня мишень сливается в однотонный круг.
                 if (distance < edges[i])
@@ -111,23 +125,19 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>Белый прямоугольник: нужен элементам Image типа Filled.</summary>
-        private static Color[] DrawSolid(int size)
-        {
-            var pixels = new Color[size * size];
+        private static Color[] DrawSolid(int size) {
+            Color[] pixels = new Color[size * size];
             for (int i = 0; i < pixels.Length; i++)
                 pixels[i] = Color.white;
             return pixels;
         }
 
-        private static Color[] DrawSpark(int size)
-        {
-            var pixels = new Color[size * size];
+        private static Color[] DrawSpark(int size) {
+            Color[] pixels = new Color[size * size];
             float center = (size - 1) * 0.5f;
 
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
                     float dx = (x - center) / center;
                     float dy = (y - center) / center;
                     float distance = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy));
@@ -140,9 +150,8 @@ namespace AimTrainer.EditorTools
             return pixels;
         }
 
-        private static void CreateSprite(string assetPath, int size, System.Func<int, Color[]> painter)
-        {
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        private static void CreateSprite(string assetPath, int size, Func<int, Color[]> painter) {
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
             texture.SetPixels(painter(size));
             texture.Apply();
 
@@ -154,8 +163,7 @@ namespace AimTrainer.EditorTools
 
             AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
 
-            if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer)
-            {
+            if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer) {
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
                 importer.alphaIsTransparency = true;
@@ -167,22 +175,17 @@ namespace AimTrainer.EditorTools
 
         // ─── Оружие ───────────────────────────────────────────────
 
-        private static WeaponDefinition[] GenerateWeapons()
-        {
-            var weapons = new[]
-            {
+        private static WeaponDefinition[] GenerateWeapons() {
+            WeaponDefinition[] weapons = {
                 CreateWeapon("pistol", "Пистолет",
                     "Сбалансированное оружие: небольшая отдача и средняя скорострельность.",
                     0, 0, 0.28f, false, 12, 1.1f, 0.6f, 1, 1.2f, 1.0f, "#FF8A2A"),
-
                 CreateWeapon("rifle", "Автомат",
                     "Высокая скорострельность и большой магазин ценой заметного разброса.",
                     1, 1500, 0.085f, true, 30, 1.8f, 2.6f, 1, 0.9f, 0.85f, "#4FD08A"),
-
                 CreateWeapon("shotgun", "Дробовик",
                     "Несколько поражающих элементов за выстрел и большой разброс. Бьёт по площади.",
                     2, 4500, 0.75f, false, 6, 2.2f, 7f, 8, 3.2f, 0.7f, "#FF5A5A"),
-
                 CreateWeapon("sniper", "Снайперская винтовка",
                     "Высокая точность и усиленный множитель очков при ограниченном боезапасе.",
                     3, 9000, 1.05f, false, 5, 2.6f, 0.05f, 1, 4.5f, 1.7f, "#7AA2FF")
@@ -193,9 +196,8 @@ namespace AimTrainer.EditorTools
 
         private static WeaponDefinition CreateWeapon(string id, string name, string description, int order,
             int unlockScore, float fireInterval, bool automatic, int magazine, float reload, float spread,
-            int pellets, float recoil, float scoreMultiplier, string tint)
-        {
-            var weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
+            int pellets, float recoil, float scoreMultiplier, string tint) {
+            WeaponDefinition weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
             weapon.name = $"Weapon_{id}";
             weapon.id = id;
             weapon.displayName = name;
@@ -217,46 +219,65 @@ namespace AimTrainer.EditorTools
 
         // ─── Улучшения ────────────────────────────────────────────
 
-        private static UpgradeDefinition[] GenerateUpgrades()
-        {
-            var upgrades = new[]
-            {
+        private static UpgradeDefinition[] GenerateUpgrades() {
+            UpgradeDefinition[] upgrades = {
                 CreateUpgrade("spread", "Стабильность", UpgradeEffectType.WeaponSpread, 0,
                     "Уменьшает разброс оружия: точнее попадания на большой дистанции.",
-                    new[] { 150, 300, 520, 820, 1200 }, new[] { 0.12f, 0.14f, 0.16f, 0.18f, 0.20f }, "#7AA2FF"),
-
+                    new[] {
+                        150, 300, 520, 820, 1200
+                    }, new[] {
+                        0.12f, 0.14f, 0.16f, 0.18f, 0.20f
+                    }, "#7AA2FF"),
                 CreateUpgrade("magazine", "Увеличенный магазин", UpgradeEffectType.MagazineSize, 1,
                     "Добавляет патроны в магазин. Меньше перезарядок — больше выстрелов в бою.",
-                    new[] { 130, 260, 430, 660, 980 }, new[] { 0.1f, 0.1f, 0.1f, 0.1f, 0.1f }, "#4FD08A"),
-
+                    new[] {
+                        130, 260, 430, 660, 980
+                    }, new[] {
+                        0.1f, 0.1f, 0.1f, 0.1f, 0.1f
+                    }, "#4FD08A"),
                 CreateUpgrade("reload", "Быстрая перезарядка", UpgradeEffectType.ReloadSpeed, 2,
                     "Сокращает время перезарядки оружия.",
-                    new[] { 140, 280, 460, 700, 1050 }, new[] { 0.1f, 0.1f, 0.1f, 0.1f, 0.1f }, "#FFC44D"),
-
+                    new[] {
+                        140, 280, 460, 700, 1050
+                    }, new[] {
+                        0.1f, 0.1f, 0.1f, 0.1f, 0.1f
+                    }, "#FFC44D"),
                 CreateUpgrade("combo", "Комбо-множитель", UpgradeEffectType.ComboMultiplier, 3,
                     "Повышает множитель очков за серию успешных попаданий.",
-                    new[] { 300, 620, 1050, 1650 }, new[] { 0.05f, 0.05f, 0.05f, 0.05f }, "#FF8A2A"),
-
+                    new[] {
+                        300, 620, 1050, 1650
+                    }, new[] {
+                        0.05f, 0.05f, 0.05f, 0.05f
+                    }, "#FF8A2A"),
                 CreateUpgrade("score", "Опытный стрелок", UpgradeEffectType.ScoreGain, 4,
                     "Увеличивает базовое количество очков за каждое попадание.",
-                    new[] { 200, 420, 700, 1050, 1500 }, new[] { 0.08f, 0.10f, 0.12f, 0.14f, 0.16f }, "#FFD166"),
-
+                    new[] {
+                        200, 420, 700, 1050, 1500
+                    }, new[] {
+                        0.08f, 0.10f, 0.12f, 0.14f, 0.16f
+                    }, "#FFD166"),
                 CreateUpgrade("slowmo", "Замедление мишеней", UpgradeEffectType.TargetSpeed, 5,
                     "Мишени движутся медленнее на всём уровне, включая бонус Slow Motion.",
-                    new[] { 260, 640, 1300 }, new[] { 0.1f, 0.1f, 0.1f }, "#5AC8FA"),
-
+                    new[] {
+                        260, 640, 1300
+                    }, new[] {
+                        0.1f, 0.1f, 0.1f
+                    }, "#5AC8FA"),
                 CreateUpgrade("extra_time", "Запас времени", UpgradeEffectType.LevelTime, 6,
                     "Добавляет секунды к длительности каждого уровня.",
-                    new[] { 220, 560, 1200 }, new[] { 0.5f, 0.5f, 0.5f }, "#FF9F6B")
+                    new[] {
+                        220, 560, 1200
+                    }, new[] {
+                        0.5f, 0.5f, 0.5f
+                    }, "#FF9F6B")
             };
 
             return SaveAll(upgrades, $"{ConfigRoot}/Upgrades");
         }
 
         private static UpgradeDefinition CreateUpgrade(string id, string name, UpgradeEffectType effect, int order,
-            string description, int[] costs, float[] values, string color)
-        {
-            var upgrade = ScriptableObject.CreateInstance<UpgradeDefinition>();
+            string description, int[] costs, float[] values, string color) {
+            UpgradeDefinition upgrade = ScriptableObject.CreateInstance<UpgradeDefinition>();
             upgrade.name = $"Upgrade_{id}";
             upgrade.id = id;
             upgrade.displayName = name;
@@ -272,30 +293,24 @@ namespace AimTrainer.EditorTools
 
         // ─── Бонусы ───────────────────────────────────────────────
 
-        private static BonusDefinition[] GenerateBonuses()
-        {
-            var bonuses = new[]
-            {
+        private static BonusDefinition[] GenerateBonuses() {
+            BonusDefinition[] bonuses = {
                 CreateBonus("double_score", "Double Score", BonusType.DoubleScore,
-                     8f, 2f, 0.25f, 1, "#FFC44D"),
-
+                    8f, 2f, 0.25f, 1, "#FFC44D"),
                 CreateBonus("slow_motion", "Slow Motion", BonusType.SlowMotion,
-                     8f, 2f, 0.35f, 1, "#5AC8FA"),
-
+                    8f, 2f, 0.35f, 1, "#5AC8FA"),
                 CreateBonus("precision", "Precision Bonus", BonusType.PrecisionBonus,
-                     6f, 0.25f, 0.5f, 1, "#B98CFF"),
-
+                    6f, 0.25f, 0.5f, 1, "#B98CFF"),
                 CreateBonus("extra_time", "Extra Time", BonusType.ExtraTime,
-                     0f, 5f, 0.65f, 1, "#4FD08A")
+                    0f, 5f, 0.65f, 1, "#4FD08A")
             };
 
             return SaveAll(bonuses, $"{ConfigRoot}/Bonuses");
         }
 
         private static BonusDefinition CreateBonus(string id, string name, BonusType type,
-            float duration, float magnitude, float unlockAfter, int activations, string color)
-        {
-            var bonus = ScriptableObject.CreateInstance<BonusDefinition>();
+            float duration, float magnitude, float unlockAfter, int activations, string color) {
+            BonusDefinition bonus = ScriptableObject.CreateInstance<BonusDefinition>();
             bonus.name = $"Bonus_{id}";
             bonus.id = id;
             bonus.displayName = name;
@@ -311,19 +326,17 @@ namespace AimTrainer.EditorTools
         // ─── Уровни ───────────────────────────────────────────────
 
         /// <summary>
-        /// Уровни строятся по общей формуле сложности: параметры плавно
-        /// ухудшаются от первого к двадцать пятому (раздел 11 ТЗ).
+        ///     Уровни строятся по общей формуле сложности: параметры плавно
+        ///     ухудшаются от первого к двадцать пятому (раздел 11 ТЗ).
         /// </summary>
-        private static LevelDefinition[] GenerateLevels()
-        {
-            var levels = new LevelDefinition[LevelCount];
+        private static LevelDefinition[] GenerateLevels() {
+            LevelDefinition[] levels = new LevelDefinition[LevelCount];
 
-            for (int i = 0; i < LevelCount; i++)
-            {
+            for (int i = 0; i < LevelCount; i++) {
                 int number = i + 1;
                 float difficulty = LevelCount > 1 ? i / (float)(LevelCount - 1) : 0f;
 
-                var level = ScriptableObject.CreateInstance<LevelDefinition>();
+                LevelDefinition level = ScriptableObject.CreateInstance<LevelDefinition>();
                 level.name = $"Level_{number:00}";
                 level.number = number;
                 level.title = LevelTitles[i];
@@ -367,16 +380,17 @@ namespace AimTrainer.EditorTools
             return SaveAll(levels, $"{ConfigRoot}/Levels");
         }
 
-        private static LevelZone ZoneFor(int index) => (LevelZone)Mathf.Clamp(index / 5, 0, 4);
+        private static LevelZone ZoneFor(int index) {
+            return (LevelZone)Mathf.Clamp(index / 5, 0, 4);
+        }
 
         /// <summary>Самостоятельное исчезновение нужно только исчезающим и комбинированным мишеням.</summary>
-        private static bool HasLifetime(LevelType type) =>
-            type is LevelType.Vanishing or LevelType.Combined;
+        private static bool HasLifetime(LevelType type) {
+            return type is LevelType.Vanishing or LevelType.Combined;
+        }
 
-        private static LevelType TypeFor(LevelZone zone)
-        {
-            switch (zone)
-            {
+        private static LevelType TypeFor(LevelZone zone) {
+            switch (zone) {
                 case LevelZone.Training: return LevelType.Static;
                 case LevelZone.Motion: return LevelType.Moving;
                 case LevelZone.Reaction: return LevelType.Vanishing;
@@ -385,19 +399,14 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>Траектории усложняются от уровня к уровню внутри зоны.</summary>
-        private static TargetMotionKind MotionFor(LevelZone zone, int index)
-        {
-            switch (zone)
-            {
+        private static TargetMotionKind MotionFor(LevelZone zone, int index) {
+            switch (zone) {
                 case LevelZone.Training:
                     return TargetMotionKind.None;
 
-                case LevelZone.Motion:
-                {
-                    TargetMotionKind[] motions =
-                    {
-                        TargetMotionKind.Linear, TargetMotionKind.Sine, TargetMotionKind.Orbit,
-                        TargetMotionKind.Bounce, TargetMotionKind.Chase
+                case LevelZone.Motion: {
+                    TargetMotionKind[] motions = {
+                        TargetMotionKind.Linear, TargetMotionKind.Sine, TargetMotionKind.Orbit, TargetMotionKind.Bounce, TargetMotionKind.Chase
                     };
                     return motions[Mathf.Clamp(index - 5, 0, motions.Length - 1)];
                 }
@@ -411,20 +420,19 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>Первые уровни зоны дают неограниченный боезапас, дальше он ограничен.</summary>
-        private static int ShotLimitFor(int index)
-        {
+        private static int ShotLimitFor(int index) {
             if (index % 5 < 2)
                 return 0;
 
-            int[] limits = { 32, 30, 26, 24, 20, 18, 16 };
+            int[] limits = {
+                32, 30, 26, 24, 20, 18, 16
+            };
             int step = Mathf.Min(limits.Length - 1, index / 5);
             return limits[step];
         }
 
-        private static void ApplyStageColors(LevelDefinition level)
-        {
-            switch (level.zone)
-            {
+        private static void ApplyStageColors(LevelDefinition level) {
+            switch (level.zone) {
                 case LevelZone.Training:
                     level.targetColor = UiTheme.Hex("#FF8A2A");
                     level.accentColor = UiTheme.Hex("#FFB066");
@@ -449,11 +457,10 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>
-        /// Пороги звёзд считаются по той же формуле, что и начисление очков,
-        /// поэтому звёзды достижимы честной игрой с любым оружием.
+        ///     Пороги звёзд считаются по той же формуле, что и начисление очков,
+        ///     поэтому звёзды достижимы честной игрой с любым оружием.
         /// </summary>
-        private static void ApplyStarThresholds(LevelDefinition level)
-        {
+        private static void ApplyStarThresholds(LevelDefinition level) {
             float hitValue = level.baseTargetScore
                              * ScoreManager.TypeFactorFor(level.type)
                              * ScoreManager.SizeFactorFor(level.targetSize)
@@ -468,11 +475,10 @@ namespace AimTrainer.EditorTools
         // ─── База данных ──────────────────────────────────────────
 
         private static void GenerateDatabase(WeaponDefinition[] weapons, UpgradeDefinition[] upgrades,
-            BonusDefinition[] bonuses, LevelDefinition[] levels)
-        {
+            BonusDefinition[] bonuses, LevelDefinition[] levels) {
             AssetDatabase.DeleteAsset($"{ConfigRoot}/GameDatabase.asset");
 
-            var database = ScriptableObject.CreateInstance<GameDatabase>();
+            GameDatabase database = ScriptableObject.CreateInstance<GameDatabase>();
             database.weapons = weapons;
             database.upgrades = upgrades;
             database.bonuses = bonuses;
@@ -485,28 +491,28 @@ namespace AimTrainer.EditorTools
         }
 
         /// <summary>
-        /// Создаёт пустой объект подключённых ассетов, если его ещё нет.
-        /// Пока ассеты не добавлены, все поля остаются пустыми и игра
-        /// использует сгенерированные замены.
+        ///     Создаёт пустой объект подключённых ассетов, если его ещё нет.
+        ///     Пока ассеты не добавлены, все поля остаются пустыми и игра
+        ///     использует сгенерированные замены.
         /// </summary>
-        private static void EnsureGameAssets()
-        {
+        private static void EnsureGameAssets() {
             const string path = "Assets/Resources/Config/GameAssets.asset";
 
-            if (UnityEditor.AssetDatabase.LoadAssetAtPath<GameAssets>(path) != null)
+            if (AssetDatabase.LoadAssetAtPath<GameAssets>(path) != null)
                 return;
 
-            var assets = ScriptableObject.CreateInstance<GameAssets>();
-            UnityEditor.AssetDatabase.CreateAsset(assets, path);
+            GameAssets assets = ScriptableObject.CreateInstance<GameAssets>();
+            AssetDatabase.CreateAsset(assets, path);
         }
 
         // ─── Общие помощники ──────────────────────────────────────
 
-        private static T[] SaveAll<T>(T[] assets, string folder) where T : ScriptableObject
-        {
+        private static T[] SaveAll<T>(T[] assets, string folder) where T : ScriptableObject {
             Directory.CreateDirectory(folder);
 
-            foreach (string guid in AssetDatabase.FindAssets("t:Object", new[] { folder }))
+            foreach (string guid in AssetDatabase.FindAssets("t:Object", new[] {
+                    folder
+                }))
                 AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(guid));
 
             for (int i = 0; i < assets.Length; i++)
@@ -515,8 +521,7 @@ namespace AimTrainer.EditorTools
             return assets;
         }
 
-        private static void EnsureFolders()
-        {
+        private static void EnsureFolders() {
             Directory.CreateDirectory(GeneratedSpriteFolder);
             AssetDatabase.Refresh();
         }

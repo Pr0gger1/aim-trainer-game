@@ -4,35 +4,39 @@ using TMPro;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace AimTrainer.Effects
-{
+namespace AimTrainer.Effects {
     /// <summary>
-    /// Единая точка показа визуальных эффектов (раздел 15 ТЗ).
-    /// Владеет пулами вспышек и всплывающих надписей, поэтому вызывающий
-    /// код работает с ними синхронно и без выделений.
+    ///     Единая точка показа визуальных эффектов (раздел 15 ТЗ).
+    ///     Владеет пулами вспышек и всплывающих надписей, поэтому вызывающий
+    ///     код работает с ними синхронно и без выделений.
     /// </summary>
-    public sealed class EffectsDirector : MonoBehaviour
-    {
+    public sealed class EffectsDirector : MonoBehaviour {
         private const string SparkSpritePath = "Sprites/Spark";
         private const string SparkTexturePath = "Sprites/SparkTexture";
         private const string FontResourcePath = "Fonts & Materials/LiberationSans SDF";
 
-        [SerializeField, Min(1)] private int spritePoolSize = 24;
-        [SerializeField, Min(1)] private int labelPoolSize = 16;
+        private static readonly Color HitColor = new Color(1f, 0.55f, 0.18f, 0.95f);
+        private static readonly Color CriticalColor = new Color(1f, 0.85f, 0.35f, 1f);
+        private static readonly Color MissColor = new Color(0.55f, 0.6f, 0.7f, 0.7f);
+        private static readonly Color ScoreColor = new Color(0.96f, 0.97f, 1f, 1f);
 
-        private readonly Stack<EffectSprite> _freeSprites = new();
-        private readonly Stack<FloatingLabel> _freeLabels = new();
+        [SerializeField] [Min(1)] private int spritePoolSize = 24;
+        [SerializeField] [Min(1)] private int labelPoolSize = 16;
+        private readonly Stack<FloatingLabel> _freeLabels = new Stack<FloatingLabel>();
+
+        private readonly Stack<EffectSprite> _freeSprites = new Stack<EffectSprite>();
+        private TMP_FontAsset _font;
+        private bool _initialized;
+        private Sprite _particleSprite;
 
         private Transform _root;
         private Sprite _sparkSprite;
-        private Sprite _particleSprite;
-        private TMP_FontAsset _font;
-        private bool _initialized;
 
-        private void Awake() => EnsureInitialized();
+        private void Awake() {
+            EnsureInitialized();
+        }
 
-        private void EnsureInitialized()
-        {
+        private void EnsureInitialized() {
             if (_initialized)
                 return;
 
@@ -59,27 +63,25 @@ namespace AimTrainer.Effects
         }
 
         /// <summary>Вспышка в точке попадания.</summary>
-        public void ShowHit(Vector3 position, bool critical)
-        {
+        public void ShowHit(Vector3 position, bool critical) {
             EnsureInitialized();
 
             if (_freeSprites.Count == 0)
                 return;
 
-            var sprite = _freeSprites.Pop();
+            EffectSprite sprite = _freeSprites.Pop();
             sprite.gameObject.SetActive(true);
             sprite.Play(position, critical ? CriticalColor : HitColor, critical ? 1.5f : 1f, ReleaseSprite);
         }
 
         /// <summary>Всплывающие очки над поражённой мишенью.</summary>
-        public void ShowScore(Vector3 position, int points, bool critical)
-        {
+        public void ShowScore(Vector3 position, int points, bool critical) {
             EnsureInitialized();
 
             if (_freeLabels.Count == 0 || points <= 0)
                 return;
 
-            var label = _freeLabels.Pop();
+            FloatingLabel label = _freeLabels.Pop();
             label.gameObject.SetActive(true);
 
             Vector3 offset = new Vector3(Random.Range(-0.15f, 0.15f), 0.25f, 0f);
@@ -87,40 +89,36 @@ namespace AimTrainer.Effects
         }
 
         /// <summary>Серый маркер промаха.</summary>
-        public void ShowMiss(Vector3 position)
-        {
+        public void ShowMiss(Vector3 position) {
             EnsureInitialized();
 
             if (_freeSprites.Count == 0)
                 return;
 
-            var sprite = _freeSprites.Pop();
+            EffectSprite sprite = _freeSprites.Pop();
             sprite.gameObject.SetActive(true);
             sprite.Play(position, MissColor, 0.7f, ReleaseSprite);
         }
 
-        private void ReleaseSprite(EffectSprite sprite)
-        {
+        private void ReleaseSprite(EffectSprite sprite) {
             sprite.Recycle();
             _freeSprites.Push(sprite);
         }
 
-        private void ReleaseLabel(FloatingLabel label)
-        {
+        private void ReleaseLabel(FloatingLabel label) {
             label.Recycle();
             _freeLabels.Push(label);
         }
 
-        private EffectSprite CreateSprite()
-        {
-            var host = new GameObject("HitFlash");
+        private EffectSprite CreateSprite() {
+            GameObject host = new GameObject("HitFlash");
             host.transform.SetParent(_root, false);
             host.SetActive(false);
 
             // EffectSprite требует SpriteRenderer через RequireComponent,
             // поэтому компонент уже есть и AddComponent вернул бы null.
-            var sprite = host.AddComponent<EffectSprite>();
-            var renderer = host.GetComponent<SpriteRenderer>();
+            EffectSprite sprite = host.AddComponent<EffectSprite>();
+            SpriteRenderer renderer = host.GetComponent<SpriteRenderer>();
 
             renderer.sprite = _particleSprite != null ? _particleSprite : _sparkSprite;
             renderer.sortingOrder = 5;
@@ -128,13 +126,12 @@ namespace AimTrainer.Effects
             return sprite;
         }
 
-        private FloatingLabel CreateLabel()
-        {
-            var host = new GameObject("ScorePopup");
+        private FloatingLabel CreateLabel() {
+            GameObject host = new GameObject("ScorePopup");
             host.transform.SetParent(_root, false);
             host.SetActive(false);
 
-            var label = host.AddComponent<TextMeshPro>();
+            TextMeshPro label = host.AddComponent<TextMeshPro>();
             label.font = _font;
             label.fontSize = 3.2f;
             label.fontStyle = FontStyles.Bold;
@@ -143,10 +140,5 @@ namespace AimTrainer.Effects
 
             return host.AddComponent<FloatingLabel>();
         }
-
-        private static readonly Color HitColor = new Color(1f, 0.55f, 0.18f, 0.95f);
-        private static readonly Color CriticalColor = new Color(1f, 0.85f, 0.35f, 1f);
-        private static readonly Color MissColor = new Color(0.55f, 0.6f, 0.7f, 0.7f);
-        private static readonly Color ScoreColor = new Color(0.96f, 0.97f, 1f, 1f);
     }
 }

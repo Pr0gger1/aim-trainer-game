@@ -8,44 +8,42 @@ using AimTrainer.Upgrades;
 using TMPro;
 using UnityEngine;
 
-namespace AimTrainer.UI.Controllers
-{
+namespace AimTrainer.UI.Controllers {
     /// <summary>
-    /// Экран улучшений (раздел 9 ТЗ).
-    /// Каждое улучшение имеет несколько уровней и растущую стоимость;
-    /// покупка списывает игровую валюту и сразу влияет на следующий уровень.
-    ///
-    /// Разметка строки задана декларативно через <see cref="UiKit"/>:
-    /// координаты заданы один раз и не требуют ручной правки якорей и пивотов.
+    ///     Экран улучшений (раздел 9 ТЗ).
+    ///     Каждое улучшение имеет несколько уровней и растущую стоимость;
+    ///     покупка списывает игровую валюту и сразу влияет на следующий уровень.
+    ///     Разметка строки задана декларативно через <see cref="UiKit" />:
+    ///     координаты заданы один раз и не требуют ручной правки якорей и пивотов.
     /// </summary>
-    public sealed class UpgradesController : MonoBehaviour
-    {
+    public sealed class UpgradesController : MonoBehaviour {
         private const float RowWidth = 1400f;
         private const float RowHeight = 190f;
 
         [SerializeField] private Transform content;
         [SerializeField] private TextMeshProUGUI creditsLabel;
+        private readonly List<RowWidgets> _rows = new List<RowWidgets>();
 
         private GameManager _game;
-        private readonly List<RowWidgets> _rows = new();
 
-        private void Start()
-        {
+        private void Start() {
             _game = GameManager.Ensure();
             Build();
         }
 
-        private void OnEnable() => ProgressManager.Changed += Refresh;
+        private void OnEnable() {
+            ProgressManager.Changed += Refresh;
+        }
 
-        private void OnDisable() => ProgressManager.Changed -= Refresh;
+        private void OnDisable() {
+            ProgressManager.Changed -= Refresh;
+        }
 
-        private void Build()
-        {
+        private void Build() {
             if (_game?.Database?.upgrades == null)
                 return;
 
-            foreach (UpgradeDefinition upgrade in _game.Database.upgrades)
-            {
+            foreach (UpgradeDefinition upgrade in _game.Database.upgrades) {
                 if (upgrade != null)
                     _rows.Add(BuildRow(upgrade));
             }
@@ -53,8 +51,7 @@ namespace AimTrainer.UI.Controllers
             Refresh();
         }
 
-        private RowWidgets BuildRow(UpgradeDefinition upgrade)
-        {
+        private RowWidgets BuildRow(UpgradeDefinition upgrade) {
             UiPanel row = UiKit.Row(content, upgrade.id, UiTheme.Surface, RowWidth, RowHeight);
 
             row.Stripe(upgrade.iconColor).At(UiEdge.MiddleLeft, 24).Size(6, 96);
@@ -83,8 +80,7 @@ namespace AimTrainer.UI.Controllers
                 .Font(UiTheme.FontCaption, UiTheme.TextDim)
                 .At(UiEdge.MiddleLeft, 1100, -40).Size(260, 28);
 
-            return new RowWidgets
-            {
+            return new RowWidgets {
                 Upgrade = upgrade,
                 Pips = pips,
                 Effect = effect,
@@ -93,8 +89,7 @@ namespace AimTrainer.UI.Controllers
             };
         }
 
-        private void Purchase(UpgradeDefinition upgrade)
-        {
+        private void Purchase(UpgradeDefinition upgrade) {
             bool purchased = UpgradeManager.TryPurchase(upgrade);
 
             if (purchased)
@@ -104,8 +99,7 @@ namespace AimTrainer.UI.Controllers
         }
 
         /// <summary>Обновляет состояние всех строк после покупки.</summary>
-        private void Refresh()
-        {
+        private void Refresh() {
             if (_game?.Database == null)
                 return;
 
@@ -116,8 +110,7 @@ namespace AimTrainer.UI.Controllers
                 creditsLabel.text = $"КРЕДИТЫ  {ProgressManager.Credits:N0}";
         }
 
-        private static void RefreshRow(RowWidgets row)
-        {
+        private static void RefreshRow(RowWidgets row) {
             int level = UpgradeManager.LevelOf(row.Upgrade);
             bool maxed = UpgradeManager.IsMaxed(row.Upgrade);
             int cost = maxed ? 0 : UpgradeManager.NextCost(row.Upgrade);
@@ -136,15 +129,13 @@ namespace AimTrainer.UI.Controllers
         }
 
         /// <summary>Человекочитаемое описание текущего эффекта улучшения.</summary>
-        private static string DescribeEffect(UpgradeDefinition upgrade, int level)
-        {
+        private static string DescribeEffect(UpgradeDefinition upgrade, int level) {
             if (level <= 0)
                 return "не куплено";
 
             float value = upgrade.ValueForLevel(level);
 
-            switch (upgrade.effect)
-            {
+            switch (upgrade.effect) {
                 case UpgradeEffectType.WeaponSpread:
                     return $"разброс −{Percent(value)}";
                 case UpgradeEffectType.MagazineSize:
@@ -164,15 +155,16 @@ namespace AimTrainer.UI.Controllers
             }
         }
 
-        private static string Percent(float value) => $"{value * 100f:0}%";
+        private static string Percent(float value) {
+            return $"{value * 100f:0}%";
+        }
 
-        private sealed class RowWidgets
-        {
-            public UpgradeDefinition Upgrade;
-            public UiPanel[] Pips;
-            public UiText Effect;
+        private sealed class RowWidgets {
             public UiButton Buy;
             public UiText Cost;
+            public UiText Effect;
+            public UiPanel[] Pips;
+            public UpgradeDefinition Upgrade;
         }
     }
 }

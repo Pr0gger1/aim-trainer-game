@@ -7,28 +7,16 @@ using AimTrainer.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace AimTrainer.Core
-{
+namespace AimTrainer.Core {
     /// <summary>
-    /// Управление основным состоянием игры (раздел 16 ТЗ).
-    /// Живёт между сценами, хранит базу данных, выбранные уровень и оружие
-    /// и последний результат попытки.
+    ///     Управление основным состоянием игры (раздел 16 ТЗ).
+    ///     Живёт между сценами, хранит базу данных, выбранные уровень и оружие
+    ///     и последний результат попытки.
     /// </summary>
-    public sealed class GameManager : MonoBehaviour
-    {
+    public sealed class GameManager : MonoBehaviour {
         private const string DatabaseResourcePath = "Config/GameDatabase";
 
         public static GameManager Instance { get; private set; }
-
-        /// <summary>Создаёт менеджер, если его ещё нет. Вызывается экранами при старте.</summary>
-        public static GameManager Ensure()
-        {
-            if (Instance != null)
-                return Instance;
-
-            var host = new GameObject(nameof(GameManager));
-            return host.AddComponent<GameManager>();
-        }
 
         public GameDatabase Database { get; private set; }
 
@@ -36,15 +24,10 @@ namespace AimTrainer.Core
         public WeaponDefinition SelectedWeapon { get; private set; }
         public LevelResult LastResult { get; private set; }
 
-        /// <summary>Событие завершения уровня: результат уже записан в прогресс.</summary>
-        public event Action<LevelResult> LevelCompleted;
-
         public int Credits => ProgressManager.Credits;
 
-        private void Awake()
-        {
-            if (Instance != null && Instance != this)
-            {
+        private void Awake() {
+            if (Instance != null && Instance != this) {
                 Destroy(gameObject);
                 return;
             }
@@ -55,35 +38,42 @@ namespace AimTrainer.Core
             Database = LoadDatabase();
             RestoreSelectionFromProgress();
 
-            if (!AudioManager.Exists)
-            {
-                var audioHost = new GameObject(nameof(AudioManager));
+            if (!AudioManager.Exists) {
+                GameObject audioHost = new GameObject(nameof(AudioManager));
                 audioHost.AddComponent<AudioManager>();
             }
 
-            if (!UIManager.Exists)
-            {
-                var uiHost = new GameObject(nameof(UIManager));
+            if (!UIManager.Exists) {
+                GameObject uiHost = new GameObject(nameof(UIManager));
                 uiHost.AddComponent<UIManager>();
             }
 
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
-        private void OnDestroy()
-        {
+        private void OnDestroy() {
             SceneManager.sceneLoaded -= OnSceneLoaded;
 
             if (Instance == this)
                 Instance = null;
         }
 
-        private static GameDatabase LoadDatabase()
-        {
-            var database = Resources.Load<GameDatabase>(DatabaseResourcePath);
+        /// <summary>Создаёт менеджер, если его ещё нет. Вызывается экранами при старте.</summary>
+        public static GameManager Ensure() {
+            if (Instance != null)
+                return Instance;
 
-            if (database == null)
-            {
+            GameObject host = new GameObject(nameof(GameManager));
+            return host.AddComponent<GameManager>();
+        }
+
+        /// <summary>Событие завершения уровня: результат уже записан в прогресс.</summary>
+        public event Action<LevelResult> LevelCompleted;
+
+        private static GameDatabase LoadDatabase() {
+            GameDatabase database = Resources.Load<GameDatabase>(DatabaseResourcePath);
+
+            if (database == null) {
                 Debug.LogError(
                     $"[GameManager] База данных не найдена по пути '{DatabaseResourcePath}'. " +
                     "Сгенерируйте контент через Tools > Aim Trainer > Rebuild Content.");
@@ -93,11 +83,10 @@ namespace AimTrainer.Core
         }
 
         /// <summary>
-        /// Восстанавливает оружие и уровень из сохранения.
-        /// Публичный метод: после сброса прогресса выбор нужно пересчитать заново.
+        ///     Восстанавливает оружие и уровень из сохранения.
+        ///     Публичный метод: после сброса прогресса выбор нужно пересчитать заново.
         /// </summary>
-        public void RestoreSelectionFromProgress()
-        {
+        public void RestoreSelectionFromProgress() {
             if (Database == null)
                 return;
 
@@ -109,8 +98,7 @@ namespace AimTrainer.Core
             SelectedLevel = Database.FindLevel(levelNumber) ?? Database.FindLevel(1);
         }
 
-        private WeaponDefinition FirstWeapon()
-        {
+        private WeaponDefinition FirstWeapon() {
             if (Database.weapons == null || Database.weapons.Length == 0)
                 return null;
 
@@ -119,8 +107,7 @@ namespace AimTrainer.Core
 
         // ─── Выбор контента ───────────────────────────────────────
 
-        public void SelectWeapon(WeaponDefinition weapon)
-        {
+        public void SelectWeapon(WeaponDefinition weapon) {
             if (weapon == null || weapon == SelectedWeapon)
                 return;
 
@@ -128,18 +115,16 @@ namespace AimTrainer.Core
             ProgressManager.SelectWeapon(weapon.id);
         }
 
-        public void SelectLevel(LevelDefinition level)
-        {
+        public void SelectLevel(LevelDefinition level) {
             if (level != null)
                 SelectedLevel = level;
         }
 
         /// <summary>
-        /// Проверяет, доступно ли оружие: первое открыто всегда,
-        /// остальные — при накопленной сумме очков.
+        ///     Проверяет, доступно ли оружие: первое открыто всегда,
+        ///     остальные — при накопленной сумме очков.
         /// </summary>
-        public bool IsWeaponUnlocked(WeaponDefinition weapon)
-        {
+        public bool IsWeaponUnlocked(WeaponDefinition weapon) {
             if (weapon == null || Database == null)
                 return false;
 
@@ -153,19 +138,17 @@ namespace AimTrainer.Core
         // ─── Результат уровня ─────────────────────────────────────
 
         /// <summary>
-        /// Записывает результат попытки и начисляет награду.
-        /// Политика наград задаётся базой данных, поэтому не дублируется здесь.
+        ///     Записывает результат попытки и начисляет награду.
+        ///     Политика наград задаётся базой данных, поэтому не дублируется здесь.
         /// </summary>
-        public LevelResult SubmitResult(LevelResult result)
-        {
+        public LevelResult SubmitResult(LevelResult result) {
             if (result == null)
                 return null;
 
             LastResult = result;
             result.creditsAwarded = CalculateReward(result);
 
-            if (Database != null)
-            {
+            if (Database != null) {
                 LevelOutcome outcome = ProgressManager.RecordResult(
                     Database.FindLevel(result.levelNumber),
                     result.score,
@@ -175,10 +158,9 @@ namespace AimTrainer.Core
                     result.bestCombo);
 
                 ProgressManager.AddCredits(result.creditsAwarded
-                                            + outcome.StarsGained * Database.creditsPerStar);
+                                           + outcome.StarsGained * Database.creditsPerStar);
             }
-            else
-            {
+            else {
                 ProgressManager.RecordResult(null, result.score, result.stars,
                     result.accuracy, result.elapsedSeconds, result.bestCombo);
             }
@@ -187,8 +169,7 @@ namespace AimTrainer.Core
             return result;
         }
 
-        private int CalculateReward(LevelResult result)
-        {
+        private int CalculateReward(LevelResult result) {
             if (Database == null || !result.passed)
                 return 0;
 
@@ -197,19 +178,16 @@ namespace AimTrainer.Core
 
         // ─── Навигация ───────────────────────────────────────────
 
-        public void LoadScene(string sceneName)
-        {
+        public void LoadScene(string sceneName) {
             if (string.IsNullOrEmpty(sceneName))
                 return;
 
-            if (!Application.CanStreamedLevelBeLoaded(sceneName))
-            {
+            if (!Application.CanStreamedLevelBeLoaded(sceneName)) {
                 Debug.LogError($"[GameManager] Сцена '{sceneName}' отсутствует в настройках сборки.");
                 return;
             }
 
-            if (!UIManager.Exists)
-            {
+            if (!UIManager.Exists) {
                 SceneManager.LoadScene(sceneName);
                 return;
             }
@@ -218,28 +196,46 @@ namespace AimTrainer.Core
         }
 
         /// <summary>Проявляет интерфейс загруженной сцены.</summary>
-        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode) {
             if (UIManager.Exists)
                 UIManager.Instance.StartFadeIn();
         }
 
-        public void GoToMainMenu() => LoadScene(SceneNames.MainMenu);
-        public void GoToLevelMap() => LoadScene(SceneNames.LevelMap);
-        public void GoToArsenal() => LoadScene(SceneNames.Arsenal);
-        public void GoToUpgrades() => LoadScene(SceneNames.Upgrades);
-        public void GoToSettings() => LoadScene(SceneNames.Settings);
+        public void GoToMainMenu() {
+            LoadScene(SceneNames.MainMenu);
+        }
 
-        public void StartSelectedLevel() => LoadScene(SceneNames.Game);
+        public void GoToLevelMap() {
+            LoadScene(SceneNames.LevelMap);
+        }
+
+        public void GoToArsenal() {
+            LoadScene(SceneNames.Arsenal);
+        }
+
+        public void GoToUpgrades() {
+            LoadScene(SceneNames.Upgrades);
+        }
+
+        public void GoToSettings() {
+            LoadScene(SceneNames.Settings);
+        }
+
+        public void StartSelectedLevel() {
+            LoadScene(SceneNames.Game);
+        }
 
         /// <summary>Показывает экран итогов последней попытки.</summary>
-        public void ShowResults() => LoadScene(SceneNames.Results);
+        public void ShowResults() {
+            LoadScene(SceneNames.Results);
+        }
 
         /// <summary>Перезапускает текущий уровень с начала попытки.</summary>
-        public void ReloadLevel() => LoadScene(SceneNames.Game);
+        public void ReloadLevel() {
+            LoadScene(SceneNames.Game);
+        }
 
-        public void QuitApplication()
-        {
+        public void QuitApplication() {
             ProgressManager.Save();
             Application.Quit();
         }

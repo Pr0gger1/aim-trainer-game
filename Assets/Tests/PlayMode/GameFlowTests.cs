@@ -1,35 +1,35 @@
 using System.Collections;
+using System.IO;
 using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Progress;
 using AimTrainer.Targets;
+using AimTrainer.UI;
 using AimTrainer.UI.Controllers;
+using AimTrainer.Weapons;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
-namespace AimTrainer.Tests.PlayMode
-{
+namespace AimTrainer.Tests.PlayMode {
     /// <summary>
-    /// Проверка игрового процесса в реальной сцене: загрузка экранов,
-    /// запуск попытки, появление мишеней и обновление интерфейса.
+    ///     Проверка игрового процесса в реальной сцене: загрузка экранов,
+    ///     запуск попытки, появление мишеней и обновление интерфейса.
     /// </summary>
-    public sealed class GameFlowTests
-    {
+    public sealed class GameFlowTests {
         private readonly byte[] _saveBackup = ReadSaveOrNull();
 
         [TearDown]
-        public void TearDown()
-        {
+        public void TearDown() {
             if (_saveBackup == null)
                 ProgressStore.Delete();
             else
-                System.IO.File.WriteAllBytes(ProgressManager.SavePath, _saveBackup);
+                File.WriteAllBytes(ProgressManager.SavePath, _saveBackup);
         }
 
-        private static GameManager StartGame()
-        {
+        private static GameManager StartGame() {
             GameManager game = GameManager.Ensure();
             Assert.IsNotNull(game.Database, "База данных не загрузилась.");
             return game;
@@ -38,34 +38,31 @@ namespace AimTrainer.Tests.PlayMode
         // ─── Экраны ───────────────────────────────────────────────
 
         [UnityTest]
-        public IEnumerator MainMenuScene_LoadsWithoutErrors()
-        {
+        public IEnumerator MainMenuScene_LoadsWithoutErrors() {
             yield return LoadScene(SceneNames.MainMenu);
 
-            Assert.IsTrue(UnityEngine.Object.FindFirstObjectByType<MainMenuController>() != null,
+            Assert.IsTrue(Object.FindFirstObjectByType<MainMenuController>() != null,
                 "Контроллер главного меню должен существовать в сцене.");
         }
 
         [UnityTest]
-        public IEnumerator LevelMapScene_BuildsCardForEveryLevel()
-        {
+        public IEnumerator LevelMapScene_BuildsCardForEveryLevel() {
             yield return LoadScene(SceneNames.LevelMap);
             yield return null;
 
-            var map = UnityEngine.Object.FindFirstObjectByType<LevelMapController>();
+            LevelMapController map = Object.FindFirstObjectByType<LevelMapController>();
             Assert.IsNotNull(map, "Карта уровней не найдена.");
 
-            int cards = map.GetComponentsInChildren<UnityEngine.UI.Image>(true).Length;
+            int cards = map.GetComponentsInChildren<Image>(true).Length;
             Assert.Greater(cards, 0, "Карта должна содержать карточки уровней.");
         }
 
         [UnityTest]
-        public IEnumerator ArsenalScene_ShowsAllWeapons()
-        {
+        public IEnumerator ArsenalScene_ShowsAllWeapons() {
             yield return LoadScene(SceneNames.Arsenal);
             yield return null;
 
-            var arsenal = UnityEngine.Object.FindFirstObjectByType<ArsenalController>();
+            ArsenalController arsenal = Object.FindFirstObjectByType<ArsenalController>();
             Assert.IsNotNull(arsenal);
 
             Transform content = FindChild(arsenal.transform, "Content");
@@ -76,12 +73,11 @@ namespace AimTrainer.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator UpgradesScene_ShowsAllUpgrades()
-        {
+        public IEnumerator UpgradesScene_ShowsAllUpgrades() {
             yield return LoadScene(SceneNames.Upgrades);
             yield return null;
 
-            var upgrades = UnityEngine.Object.FindFirstObjectByType<UpgradesController>();
+            UpgradesController upgrades = Object.FindFirstObjectByType<UpgradesController>();
             Assert.IsNotNull(upgrades);
 
             Transform content = FindChild(upgrades.transform, "Content");
@@ -92,26 +88,24 @@ namespace AimTrainer.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SettingsScene_LoadsWithoutErrors()
-        {
+        public IEnumerator SettingsScene_LoadsWithoutErrors() {
             yield return LoadScene(SceneNames.Settings);
             yield return null;
 
-            Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<SettingsController>());
+            Assert.IsNotNull(Object.FindFirstObjectByType<SettingsController>());
         }
 
         // ─── Игровая сцена ────────────────────────────────────────
 
         [UnityTest]
-        public IEnumerator GameScene_StartsAttemptAndSpawnsTargets()
-        {
+        public IEnumerator GameScene_StartsAttemptAndSpawnsTargets() {
             GameManager game = StartGame();
             game.SelectLevel(game.Database.FindLevel(1));
 
             yield return LoadScene(SceneNames.Game);
             yield return new WaitForSeconds(0.4f);
 
-            var level = UnityEngine.Object.FindFirstObjectByType<LevelManager>();
+            LevelManager level = Object.FindFirstObjectByType<LevelManager>();
             Assert.IsNotNull(level, "Менеджер уровня не найден в игровой сцене.");
             Assert.AreEqual(LevelState.Running, level.State, "Попытка должна запуститься.");
             Assert.Greater(level.Targets.SpawnedCount, 0, "Мишени должны появляться сразу после старта.");
@@ -119,8 +113,7 @@ namespace AimTrainer.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator GameScene_TargetsSpawnInsideConfiguredArea()
-        {
+        public IEnumerator GameScene_TargetsSpawnInsideConfiguredArea() {
             GameManager game = StartGame();
             LevelDefinition definition = game.Database.FindLevel(6);
             game.SelectLevel(definition);
@@ -128,29 +121,27 @@ namespace AimTrainer.Tests.PlayMode
             yield return LoadScene(SceneNames.Game);
             yield return new WaitForSeconds(0.4f);
 
-            var targets = UnityEngine.Object.FindFirstObjectByType<TargetManager>();
+            TargetManager targets = Object.FindFirstObjectByType<TargetManager>();
             Assert.IsNotNull(targets);
             Assert.Greater(targets.AliveCount, 0);
 
-            Bounds area = new(definition.spawnCenter, definition.spawnExtents * 2f);
+            Bounds area = new Bounds(definition.spawnCenter, definition.spawnExtents * 2f);
             Vector3 min = area.min - new Vector3(0.5f, 0.5f, 0.5f);
             Vector3 max = area.max + new Vector3(0.5f, 0.5f, 0.5f);
 
             Target[] spawned = targets.GetComponentsInChildren<Target>();
-            foreach (Target target in spawned)
-            {
+            foreach (Target target in spawned) {
                 Vector3 position = target.transform.position;
                 bool inside = position.x >= min.x && position.x <= max.x
-                              && position.y >= min.y && position.y <= max.y
-                              && position.z >= min.z && position.z <= max.z;
+                                                  && position.y >= min.y && position.y <= max.y
+                                                  && position.z >= min.z && position.z <= max.z;
 
                 Assert.IsTrue(inside, $"Мишень вне области появления: {position}.");
             }
         }
 
         [UnityTest]
-        public IEnumerator GameScene_TargetsUseGeneratedSpriteWithRings()
-        {
+        public IEnumerator GameScene_TargetsUseGeneratedSpriteWithRings() {
             GameManager game = StartGame();
             yield return StartLevel(game.Database.FindLevel(1));
 
@@ -159,21 +150,20 @@ namespace AimTrainer.Tests.PlayMode
             Assert.AreEqual("TargetDisc", TargetVisual.ActiveSpriteName,
                 "Используется не сгенерированная мишень, а запасная.");
 
-            var target = Object.FindFirstObjectByType<Target>().GetComponent<SpriteRenderer>();
+            SpriteRenderer target = Object.FindFirstObjectByType<Target>().GetComponent<SpriteRenderer>();
             Assert.IsNotNull(target, "У мишени должен быть SpriteRenderer.");
             Assert.AreEqual(TargetVisual.ActiveSpriteName, target.sprite.name);
         }
 
         [UnityTest]
-        public IEnumerator GameScene_TargetIsResolvedOnlyOnce()
-        {
+        public IEnumerator GameScene_TargetIsResolvedOnlyOnce() {
             GameManager game = StartGame();
             game.SelectLevel(game.Database.FindLevel(1));
 
             yield return LoadScene(SceneNames.Game);
             yield return new WaitForSeconds(0.4f);
 
-            var targets = UnityEngine.Object.FindFirstObjectByType<TargetManager>();
+            TargetManager targets = Object.FindFirstObjectByType<TargetManager>();
             Target target = targets.GetComponentInChildren<Target>();
 
             Assert.IsNotNull(target, "Нужна хотя бы одна мишень.");
@@ -182,20 +172,22 @@ namespace AimTrainer.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator GameScene_HudReceivesSnapshots()
-        {
+        public IEnumerator GameScene_HudReceivesSnapshots() {
             GameManager game = StartGame();
             game.SelectLevel(game.Database.FindLevel(1));
 
             yield return LoadScene(SceneNames.Game);
             yield return new WaitForSeconds(0.4f);
 
-            var hud = UnityEngine.Object.FindFirstObjectByType<HudController>();
+            HudController hud = Object.FindFirstObjectByType<HudController>();
             Assert.IsNotNull(hud, "HUD должен существовать в игровой сцене.");
 
             int updates = 0;
-            var level = UnityEngine.Object.FindFirstObjectByType<LevelManager>();
-            void Count(HudSnapshot _) => updates++;
+            LevelManager level = Object.FindFirstObjectByType<LevelManager>();
+
+            void Count(HudSnapshot _) {
+                updates++;
+            }
 
             level.Updated += Count;
             yield return new WaitForSeconds(0.3f);
@@ -205,15 +197,14 @@ namespace AimTrainer.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator PauseMenu_TogglesTimeScale()
-        {
+        public IEnumerator PauseMenu_TogglesTimeScale() {
             GameManager game = StartGame();
             game.SelectLevel(game.Database.FindLevel(1));
 
             yield return LoadScene(SceneNames.Game);
             yield return new WaitForSeconds(0.3f);
 
-            var pause = UnityEngine.Object.FindFirstObjectByType<PauseModeController>();
+            PauseModeController pause = Object.FindFirstObjectByType<PauseModeController>();
             Assert.IsNotNull(pause);
 
             pause.TogglePause();
@@ -226,21 +217,19 @@ namespace AimTrainer.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator GameScene_LimitedLevel_RestrictsShots()
-        {
+        public IEnumerator GameScene_LimitedLevel_RestrictsShots() {
             GameManager game = StartGame();
 
             // Уровни 6 и 7 в зоне движения не ограничивают боезапас.
             yield return StartLevel(game.Database.FindLevel(6));
 
-            var weapon = UnityEngine.Object.FindFirstObjectByType<Weapons.WeaponController>();
+            WeaponController weapon = Object.FindFirstObjectByType<WeaponController>();
             Assert.IsNotNull(weapon);
             Assert.IsTrue(weapon.HasUnlimitedShots, "У первых уровней зоны запас неограничен.");
         }
 
         [UnityTest]
-        public IEnumerator GameScene_LimitedLevel_ConsumesShotBudget()
-        {
+        public IEnumerator GameScene_LimitedLevel_ConsumesShotBudget() {
             GameManager game = StartGame();
 
             // Третий уровень зоны реакции имеет ограничение на выстрелы.
@@ -249,7 +238,7 @@ namespace AimTrainer.Tests.PlayMode
 
             yield return StartLevel(definition);
 
-            var weapon = UnityEngine.Object.FindFirstObjectByType<Weapons.WeaponController>();
+            WeaponController weapon = Object.FindFirstObjectByType<WeaponController>();
             Assert.IsNotNull(weapon);
             Assert.IsFalse(weapon.HasUnlimitedShots, "Лимит выстрелов уровня должен действовать.");
             Assert.AreEqual(definition.shotLimit, weapon.ShotsRemaining,
@@ -258,17 +247,16 @@ namespace AimTrainer.Tests.PlayMode
         }
 
         /// <summary>
-        /// Регрессия: выстрелы обязаны попадать в счётчик, иначе точность равна нулю
-        /// и уровень не засчитывается ни при каком количестве попаданий.
+        ///     Регрессия: выстрелы обязаны попадать в счётчик, иначе точность равна нулю
+        ///     и уровень не засчитывается ни при каком количестве попаданий.
         /// </summary>
         [UnityTest]
-        public IEnumerator GameScene_FiredShots_AreCountedForAccuracy()
-        {
+        public IEnumerator GameScene_FiredShots_AreCountedForAccuracy() {
             GameManager game = StartGame();
             yield return StartLevel(game.Database.FindLevel(1));
 
-            var level = UnityEngine.Object.FindFirstObjectByType<LevelManager>();
-            var weapon = UnityEngine.Object.FindFirstObjectByType<Weapons.WeaponController>();
+            LevelManager level = Object.FindFirstObjectByType<LevelManager>();
+            WeaponController weapon = Object.FindFirstObjectByType<WeaponController>();
 
             Assert.IsNotNull(level);
             Assert.IsNotNull(weapon);
@@ -284,19 +272,18 @@ namespace AimTrainer.Tests.PlayMode
         }
 
         /// <summary>
-        /// Сквозная проверка боя: наводим камеру на мишени и стреляем по-настоящему.
-        /// Проверяет всю цепочку — оружие, попадание, очки, звёзды и зачёт уровня.
+        ///     Сквозная проверка боя: наводим камеру на мишени и стреляем по-настоящему.
+        ///     Проверяет всю цепочку — оружие, попадание, очки, звёзды и зачёт уровня.
         /// </summary>
         [UnityTest]
-        public IEnumerator GameScene_HittingTargets_CountsLevel()
-        {
+        public IEnumerator GameScene_HittingTargets_CountsLevel() {
             GameManager game = StartGame();
             LevelDefinition definition = game.Database.FindLevel(1);
             yield return StartLevel(definition);
 
-            var level = UnityEngine.Object.FindFirstObjectByType<LevelManager>();
-            var weapon = UnityEngine.Object.FindFirstObjectByType<Weapons.WeaponController>();
-            var targets = UnityEngine.Object.FindFirstObjectByType<TargetManager>();
+            LevelManager level = Object.FindFirstObjectByType<LevelManager>();
+            WeaponController weapon = Object.FindFirstObjectByType<WeaponController>();
+            TargetManager targets = Object.FindFirstObjectByType<TargetManager>();
             Camera camera = Camera.main;
 
             Assert.IsNotNull(level);
@@ -304,11 +291,9 @@ namespace AimTrainer.Tests.PlayMode
             Assert.IsNotNull(camera);
 
             int guard = 0;
-            while (targets.ResolvedCount < definition.targetCount && guard++ < 400)
-            {
+            while (targets.ResolvedCount < definition.targetCount && guard++ < 400) {
                 Target target = FindAliveTarget(targets);
-                if (target == null)
-                {
+                if (target == null) {
                     // Мишень ещё не появилась: ждём следующего спавна.
                     yield return null;
                     continue;
@@ -337,10 +322,8 @@ namespace AimTrainer.Tests.PlayMode
                 $"точность {level.Result.accuracy:0.#}%.");
         }
 
-        private static Target FindAliveTarget(TargetManager targets)
-        {
-            foreach (Target target in targets.GetComponentsInChildren<Target>())
-            {
+        private static Target FindAliveTarget(TargetManager targets) {
+            foreach (Target target in targets.GetComponentsInChildren<Target>()) {
                 if (target != null && target.IsAlive)
                     return target;
             }
@@ -348,16 +331,16 @@ namespace AimTrainer.Tests.PlayMode
             return null;
         }
 
-        private static void AimAt(Camera camera, Vector3 point) =>
+        private static void AimAt(Camera camera, Vector3 point) {
             camera.transform.rotation = Quaternion.LookRotation((point - camera.transform.position).normalized);
+        }
 
         [UnityTest]
-        public IEnumerator GameScene_StaticLevel_TargetsDoNotExpire()
-        {
+        public IEnumerator GameScene_StaticLevel_TargetsDoNotExpire() {
             GameManager game = StartGame();
             yield return StartLevel(game.Database.FindLevel(1));
 
-            var targets = UnityEngine.Object.FindFirstObjectByType<TargetManager>();
+            TargetManager targets = Object.FindFirstObjectByType<TargetManager>();
             Assert.Greater(targets.AliveCount, 0, "Мишени должны появиться.");
 
             // Заведомо больше времени жизни, которое было настроено ошибочно.
@@ -369,13 +352,12 @@ namespace AimTrainer.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator UIManager_ExistsAndOwnsCursorState()
-        {
+        public IEnumerator UIManager_ExistsAndOwnsCursorState() {
             StartGame();
 
-            Assert.IsTrue(UI.UIManager.Exists, "Менеджер интерфейса должен существовать.");
+            Assert.IsTrue(UIManager.Exists, "Менеджер интерфейса должен существовать.");
 
-            UI.UIManager.SetCursorLocked(false);
+            UIManager.SetCursorLocked(false);
 
             Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "Курсор должен быть освобождён.");
             Assert.IsTrue(Cursor.visible);
@@ -386,8 +368,7 @@ namespace AimTrainer.Tests.PlayMode
         // ─── Экран результатов ────────────────────────────────────
 
         [UnityTest]
-        public IEnumerator ResultsScene_WithoutResult_ReturnsToLevelMap()
-        {
+        public IEnumerator ResultsScene_WithoutResult_ReturnsToLevelMap() {
             // LastResult ещё не задавался: результата попытки нет.
             StartGame();
 
@@ -396,8 +377,7 @@ namespace AimTrainer.Tests.PlayMode
             // Переход между сценами идёт через затемнение, поэтому ждём смены сцены.
             float deadline = Time.realtimeSinceStartup + 3f;
             while (SceneManager.GetActiveScene().name != SceneNames.LevelMap &&
-                   Time.realtimeSinceStartup < deadline)
-            {
+                   Time.realtimeSinceStartup < deadline) {
                 yield return null;
             }
 
@@ -407,16 +387,14 @@ namespace AimTrainer.Tests.PlayMode
 
         // ─── Помощники ────────────────────────────────────────────
 
-        private static IEnumerator LoadScene(string sceneName)
-        {
+        private static IEnumerator LoadScene(string sceneName) {
             SceneManager.LoadScene(sceneName);
             yield return null;
             yield return null;
         }
 
         /// <summary>Запускает игровую сцену с выбранным уровнем и ждёт её инициализации.</summary>
-        private static IEnumerator StartLevel(LevelDefinition level)
-        {
+        private static IEnumerator StartLevel(LevelDefinition level) {
             GameManager.Ensure().SelectLevel(level);
 
             SceneManager.LoadScene(SceneNames.Game);
@@ -425,10 +403,8 @@ namespace AimTrainer.Tests.PlayMode
         }
 
         /// <summary>Ищет потомка по имени на любой глубине: Transform.Find ищет только по прямым детям.</summary>
-        private static Transform FindChild(Transform root, string name)
-        {
-            for (int i = 0; i < root.childCount; i++)
-            {
+        private static Transform FindChild(Transform root, string name) {
+            for (int i = 0; i < root.childCount; i++) {
                 Transform child = root.GetChild(i);
                 if (child.name == name)
                     return child;
@@ -441,12 +417,10 @@ namespace AimTrainer.Tests.PlayMode
             return null;
         }
 
-        private static byte[] ReadSaveOrNull()
-        {
-            return System.IO.File.Exists(ProgressManager.SavePath)
-                ? System.IO.File.ReadAllBytes(ProgressManager.SavePath)
+        private static byte[] ReadSaveOrNull() {
+            return File.Exists(ProgressManager.SavePath)
+                ? File.ReadAllBytes(ProgressManager.SavePath)
                 : null;
         }
-
     }
 }

@@ -1,15 +1,13 @@
 using System;
 using UnityEngine;
 
-namespace AimTrainer.Scoring
-{
+namespace AimTrainer.Scoring {
     /// <summary>
-    /// Итог одной попытки прохождения уровня.
-    /// Передаётся между игровыми подсистемами, экран результатов и хранилищем прогресса.
+    ///     Итог одной попытки прохождения уровня.
+    ///     Передаётся между игровыми подсистемами, экран результатов и хранилищем прогресса.
     /// </summary>
     [Serializable]
-    public sealed class LevelResult
-    {
+    public sealed class LevelResult {
         public int levelNumber;
         public int score;
         public int hits;
@@ -25,10 +23,11 @@ namespace AimTrainer.Scoring
         /// <summary>Оставшееся время на момент завершения, сек.</summary>
         public float RemainingSeconds;
 
-        public string FormatTime() => FormatSeconds(elapsedSeconds);
+        public string FormatTime() {
+            return FormatSeconds(elapsedSeconds);
+        }
 
-        public static string FormatSeconds(float seconds)
-        {
+        public static string FormatSeconds(float seconds) {
             if (seconds < 0f) seconds = 0f;
 
             int total = Mathf.FloorToInt(seconds);

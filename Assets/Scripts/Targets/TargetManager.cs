@@ -1,41 +1,34 @@
 using System;
-using Random = UnityEngine.Random;
 using System.Collections.Generic;
 using AimTrainer.Data;
 using AimTrainer.Upgrades;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
-namespace AimTrainer.Targets
-{
+namespace AimTrainer.Targets {
     /// <summary>
-    /// Создание, движение и удаление мишеней (разделы 16 и 18 ТЗ).
-    /// Единый механизм появления: фиксированные позиции для статичных испытаний,
-    /// случайные — для остальных, с ограничением области и минимальной дистанции.
+    ///     Создание, движение и удаление мишеней (разделы 16 и 18 ТЗ).
+    ///     Единый механизм появления: фиксированные позиции для статичных испытаний,
+    ///     случайные — для остальных, с ограничением области и минимальной дистанции.
     /// </summary>
-    public sealed class TargetManager : MonoBehaviour
-    {
+    public sealed class TargetManager : MonoBehaviour {
         private const int PositionSearchAttempts = 16;
 
-        private readonly List<Target> _alive = new();
-
-        private LevelDefinition _level;
-        private UpgradeModifiers _upgrades;
+        private readonly List<Target> _alive = new List<Target>();
         private Bounds _area;
-        private Vector3[] _staticSlots = Array.Empty<Vector3>();
-        private int _staticSlotCursor;
-
-        private float _spawnTimer;
-        private float _motionTimeScale = 1f;
         private Transform _chaser;
 
         /// <summary>Порядковый номер следующей мишени, доступной для поражения.</summary>
         private int _expectedSequence;
+
+        private LevelDefinition _level;
+        private float _motionTimeScale = 1f;
         private bool _sequenceOrder;
 
-        public event Action<Target> TargetSpawned;
-        public event Action<Target> TargetHit;
-        public event Action<Target> TargetExpired;
-        public event Action AllTargetsResolved;
+        private float _spawnTimer;
+        private int _staticSlotCursor;
+        private Vector3[] _staticSlots = Array.Empty<Vector3>();
+        private UpgradeModifiers _upgrades;
 
         public int AliveCount => _alive.Count;
         public int SpawnedCount { get; private set; }
@@ -45,19 +38,35 @@ namespace AimTrainer.Targets
         public bool IsComplete => _level != null && ResolvedCount >= _level.targetCount;
 
         /// <summary>Коэффициент скорости движения мишеней (бонус Slow Motion).</summary>
-        public float MotionTimeScale
-        {
+        public float MotionTimeScale {
             get => _motionTimeScale;
-            set
-            {
+            set {
                 _motionTimeScale = Mathf.Max(0f, value);
                 ApplyMotionScale();
             }
         }
 
-/// <summary>Готовит менеджер к попытке и создаёт первую пачку мишеней.</summary>
-        public void Begin(LevelDefinition level, UpgradeModifiers upgrades, Transform chaser)
-        {
+        private void Update() {
+            if (_level == null)
+                return;
+
+            if (_spawnTimer > 0f)
+                _spawnTimer -= Time.deltaTime;
+
+            if (RemainingToSpawn <= 0 || _alive.Count >= _level.maxConcurrent || _spawnTimer > 0f)
+                return;
+
+            Spawn();
+            _spawnTimer = _level.spawnInterval;
+        }
+
+        public event Action<Target> TargetSpawned;
+        public event Action<Target> TargetHit;
+        public event Action<Target> TargetExpired;
+        public event Action AllTargetsResolved;
+
+        /// <summary>Готовит менеджер к попытке и создаёт первую пачку мишеней.</summary>
+        public void Begin(LevelDefinition level, UpgradeModifiers upgrades, Transform chaser) {
             Clear();
 
             _level = level;
@@ -76,26 +85,9 @@ namespace AimTrainer.Targets
             SpawnInitialBatch();
         }
 
-        private void Update()
-        {
-            if (_level == null)
-                return;
-
-            if (_spawnTimer > 0f)
-                _spawnTimer -= Time.deltaTime;
-
-            if (RemainingToSpawn <= 0 || _alive.Count >= _level.maxConcurrent || _spawnTimer > 0f)
-                return;
-
-            Spawn();
-            _spawnTimer = _level.spawnInterval;
-        }
-
         /// <summary>Убирает все мишени с поля, не вызывая событие завершения.</summary>
-        public void Clear()
-        {
-            for (int i = _alive.Count - 1; i >= 0; i--)
-            {
+        public void Clear() {
+            for (int i = _alive.Count - 1; i >= 0; i--) {
                 if (_alive[i] != null)
                     Destroy(_alive[i].gameObject);
             }
@@ -108,17 +100,14 @@ namespace AimTrainer.Targets
         }
 
         /// <summary>Вызывается мишенью, когда она поражена или исчезла.</summary>
-        public void NotifyResolved(Target target, bool wasHit)
-        {
+        public void NotifyResolved(Target target, bool wasHit) {
             _alive.Remove(target);
 
-            if (wasHit)
-            {
+            if (wasHit) {
                 TargetHit?.Invoke(target);
                 AdvanceExpectedSequence();
             }
-            else
-            {
+            else {
                 TargetExpired?.Invoke(target);
             }
 
@@ -130,8 +119,7 @@ namespace AimTrainer.Targets
 
         // ─── Создание ───────────────────────────────────────────
 
-        private void SpawnInitialBatch()
-        {
+        private void SpawnInitialBatch() {
             int batch = Mathf.Min(_level.maxConcurrent, _level.targetCount);
 
             for (int i = 0; i < batch; i++)
@@ -140,20 +128,19 @@ namespace AimTrainer.Targets
             _spawnTimer = _level.spawnInterval;
         }
 
-        private void Spawn()
-        {
+        private void Spawn() {
             if (_level == null || SpawnedCount >= _level.targetCount)
                 return;
 
-            var target = new GameObject($"Target_{SpawnedCount:00}");
+            GameObject target = new GameObject($"Target_{SpawnedCount:00}");
             target.transform.SetParent(transform, false);
 
             // Позиция мировой: PickPosition считает от точки опоры менеджера.
             target.transform.position = PickPosition();
 
-            var instance = target.AddComponent<Target>();
+            Target instance = target.AddComponent<Target>();
 
-            var motion = instance.GetComponent<TargetMotion>();
+            TargetMotion motion = instance.GetComponent<TargetMotion>();
             if (_chaser != null)
                 motion.SetChaser(_chaser);
 
@@ -172,14 +159,12 @@ namespace AimTrainer.Targets
             TargetSpawned?.Invoke(instance);
         }
 
-        private TargetSpawnSettings BuildSettings(int sequenceIndex)
-        {
+        private TargetSpawnSettings BuildSettings(int sequenceIndex) {
             TargetMotionKind motion = _level.motion;
             float lifetime = _level.targetLifetime;
 
             // Комбинированное испытание может совмещать неподвижные и исчезающие мишени.
-            if (_level.type == LevelType.Combined)
-            {
+            if (_level.type == LevelType.Combined) {
                 bool vanishing = sequenceIndex % 3 == 2;
                 if (vanishing && lifetime <= 0f)
                     lifetime = 2.5f;
@@ -202,8 +187,7 @@ namespace AimTrainer.Targets
                 transform.position);
         }
 
-        private Vector3 PickPosition()
-        {
+        private Vector3 PickPosition() {
             if (_staticSlots.Length > 0)
                 return _staticSlots[_staticSlotCursor++ % _staticSlots.Length];
 
@@ -213,13 +197,11 @@ namespace AimTrainer.Targets
             if (bestDistance >= _level.minTargetDistance)
                 return best;
 
-            for (int attempt = 1; attempt < PositionSearchAttempts; attempt++)
-            {
+            for (int attempt = 1; attempt < PositionSearchAttempts; attempt++) {
                 Vector3 candidate = RandomPosition();
                 float distance = DistanceToNearestAlive(candidate);
 
-                if (distance > bestDistance)
-                {
+                if (distance > bestDistance) {
                     best = candidate;
                     bestDistance = distance;
                 }
@@ -231,8 +213,7 @@ namespace AimTrainer.Targets
             return best;
         }
 
-        private Vector3 RandomPosition()
-        {
+        private Vector3 RandomPosition() {
             Vector3 extents = _area.extents;
             return transform.position + new Vector3(
                 Random.Range(-extents.x, extents.x),
@@ -240,13 +221,11 @@ namespace AimTrainer.Targets
                 Random.Range(-extents.z, extents.z));
         }
 
-        private float DistanceToNearestAlive(Vector3 position)
-        {
+        private float DistanceToNearestAlive(Vector3 position) {
             float nearest = float.MaxValue;
             float minimum = Mathf.Max(0.01f, _level.minTargetDistance);
 
-            for (int i = 0; i < _alive.Count; i++)
-            {
+            for (int i = 0; i < _alive.Count; i++) {
                 if (_alive[i] == null)
                     continue;
 
@@ -257,14 +236,13 @@ namespace AimTrainer.Targets
         }
 
         /// <summary>
-        /// Фиксированные позиции для статичных испытаний: равномерная сетка,
-        /// перемешанная случайным образом, чтобы порядок появления менялся от попытки к попытке.
+        ///     Фиксированные позиции для статичных испытаний: равномерная сетка,
+        ///     перемешанная случайным образом, чтобы порядок появления менялся от попытки к попытке.
         /// </summary>
-        private Vector3[] BuildStaticSlots()
-        {
+        private Vector3[] BuildStaticSlots() {
             int count = Mathf.Max(1, _level.targetCount);
 
-            var slots = new List<Vector3>(count);
+            List<Vector3> slots = new List<Vector3>(count);
             int columns = Mathf.CeilToInt(Mathf.Sqrt(count));
             int rows = Mathf.CeilToInt(count / (float)columns);
 
@@ -272,10 +250,8 @@ namespace AimTrainer.Targets
             float stepX = columns > 1 ? extents.x * 2f / (columns - 1) : 0f;
             float stepY = rows > 1 ? extents.y * 2f / (rows - 1) : 0f;
 
-            for (int row = 0; row < rows; row++)
-            {
-                for (int column = 0; column < columns; column++)
-                {
+            for (int row = 0; row < rows; row++) {
+                for (int column = 0; column < columns; column++) {
                     if (slots.Count >= count)
                         break;
 
@@ -289,9 +265,8 @@ namespace AimTrainer.Targets
             }
 
             // Перемешивание Fisher-Yates.
-            var random = new System.Random();
-            for (int i = slots.Count - 1; i > 0; i--)
-            {
+            System.Random random = new System.Random();
+            for (int i = slots.Count - 1; i > 0; i--) {
                 int j = random.Next(i + 1);
                 (slots[i], slots[j]) = (slots[j], slots[i]);
             }
@@ -301,24 +276,20 @@ namespace AimTrainer.Targets
 
         // ─── Режим «по порядку» ──────────────────────────────────
 
-        private void AdvanceExpectedSequence()
-        {
+        private void AdvanceExpectedSequence() {
             if (!_sequenceOrder)
                 return;
 
             _expectedSequence++;
 
-            for (int i = 0; i < _alive.Count; i++)
-            {
+            for (int i = 0; i < _alive.Count; i++) {
                 if (_alive[i] != null)
                     _alive[i].SetHittable(_alive[i].SequenceIndex == _expectedSequence);
             }
         }
 
-        private void ApplyMotionScale()
-        {
-            for (int i = 0; i < _alive.Count; i++)
-            {
+        private void ApplyMotionScale() {
+            for (int i = 0; i < _alive.Count; i++) {
                 if (_alive[i] != null)
                     _alive[i].MotionTimeScale = _motionTimeScale;
             }

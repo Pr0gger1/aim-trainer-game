@@ -1,28 +1,25 @@
-using System.Collections.Generic;
 using AimTrainer.Data;
 using AimTrainer.Scoring;
 using AimTrainer.Upgrades;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace AimTrainer.Tests.EditMode
-{
+namespace AimTrainer.Tests.EditMode {
     /// <summary>
-    /// Проверка проходимости: идеальная игра должна приносить звёзды на каждом уровне.
-    /// Пороги звёзд задаёт генератор, поэтому расхождение с начислением очков
-    /// делает уровень незачтённым — это и ловит тест.
+    ///     Проверка проходимости: идеальная игра должна приносить звёзды на каждом уровне.
+    ///     Пороги звёзд задаёт генератор, поэтому расхождение с начислением очков
+    ///     делает уровень незачтённым — это и ловит тест.
     /// </summary>
-    public sealed class StarThresholdTests
-    {
+    public sealed class StarThresholdTests {
         private GameDatabase _database;
 
         [SetUp]
-        public void Load() =>
+        public void Load() {
             _database = Resources.Load<GameDatabase>("Config/GameDatabase");
+        }
 
-        private WeaponDefinition Pistol()
-        {
-            var weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
+        private WeaponDefinition Pistol() {
+            WeaponDefinition weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
             weapon.id = "pistol";
             weapon.displayName = "Пистолет";
             weapon.magazineSize = 12;
@@ -34,12 +31,10 @@ namespace AimTrainer.Tests.EditMode
         }
 
         /// <summary>Идеальная попытка: все мишени поражены, промахов нет.</summary>
-        private static LevelResult PlayPerfectly(LevelDefinition level, WeaponDefinition weapon)
-        {
-            var score = new ScoreManager(level, weapon, UpgradeModifiers.None);
+        private static LevelResult PlayPerfectly(LevelDefinition level, WeaponDefinition weapon) {
+            ScoreManager score = new ScoreManager(level, weapon, UpgradeModifiers.None);
 
-            for (int i = 0; i < level.targetCount; i++)
-            {
+            for (int i = 0; i < level.targetCount; i++) {
                 score.RegisterShot();
                 score.RegisterHit();
             }
@@ -50,10 +45,8 @@ namespace AimTrainer.Tests.EditMode
         }
 
         [Test]
-        public void PerfectRun_EarnsThreeStarsOnEveryLevel()
-        {
-            foreach (LevelDefinition level in _database.SortedLevels)
-            {
+        public void PerfectRun_EarnsThreeStarsOnEveryLevel() {
+            foreach (LevelDefinition level in _database.SortedLevels) {
                 LevelResult result = PlayPerfectly(level, Pistol());
 
                 Assert.GreaterOrEqual(result.stars, 3,
@@ -63,15 +56,12 @@ namespace AimTrainer.Tests.EditMode
         }
 
         [Test]
-        public void PerfectRun_EarnsAtLeastOneStarWithEveryWeapon()
-        {
-            foreach (WeaponDefinition weapon in _database.weapons)
-            {
+        public void PerfectRun_EarnsAtLeastOneStarWithEveryWeapon() {
+            foreach (WeaponDefinition weapon in _database.weapons) {
                 if (weapon == null)
                     continue;
 
-                foreach (LevelDefinition level in _database.SortedLevels)
-                {
+                foreach (LevelDefinition level in _database.SortedLevels) {
                     LevelResult result = PlayPerfectly(level, weapon);
 
                     Assert.GreaterOrEqual(result.stars, 1,
@@ -82,8 +72,7 @@ namespace AimTrainer.Tests.EditMode
         }
 
         [Test]
-        public void LevelOne_PerfectRunDetails()
-        {
+        public void LevelOne_PerfectRunDetails() {
             LevelDefinition level = _database.FindLevel(1);
             LevelResult result = PlayPerfectly(level, Pistol());
 
@@ -94,19 +83,16 @@ namespace AimTrainer.Tests.EditMode
         }
 
         /// <summary>
-        /// Порог зачёта не должен превышать счёт за половину мишеней:
-        /// иначе уровень требует почти идеальной игры.
+        ///     Порог зачёта не должен превышать счёт за половину мишеней:
+        ///     иначе уровень требует почти идеальной игры.
         /// </summary>
         [Test]
-        public void FirstStar_IsReachableWithAboutHalfTheTargets()
-        {
-            foreach (LevelDefinition level in _database.SortedLevels)
-            {
+        public void FirstStar_IsReachableWithAboutHalfTheTargets() {
+            foreach (LevelDefinition level in _database.SortedLevels) {
                 int half = Mathf.Max(1, level.targetCount / 2);
 
-                var score = new ScoreManager(level, Pistol(), UpgradeModifiers.None);
-                for (int i = 0; i < half; i++)
-                {
+                ScoreManager score = new ScoreManager(level, Pistol(), UpgradeModifiers.None);
+                for (int i = 0; i < half; i++) {
                     score.RegisterShot();
                     score.RegisterHit();
                 }

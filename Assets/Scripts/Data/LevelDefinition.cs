@@ -1,72 +1,75 @@
 using UnityEngine;
 
-namespace AimTrainer.Data
-{
+namespace AimTrainer.Data {
     /// <summary>
-    /// Полная конфигурация одного уровня (раздел 17 ТЗ).
-    /// Все параметры испытания вынесены из кода в отдельный объект.
+    ///     Полная конфигурация одного уровня (раздел 17 ТЗ).
+    ///     Все параметры испытания вынесены из кода в отдельный объект.
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Level Definition", fileName = "Level_New")]
-    public class LevelDefinition : ScriptableObject
-    {
-        [Header("Идентификация")]
-        [Min(1)] public int number = 1;
+    public class LevelDefinition : ScriptableObject {
+        [Header("Идентификация")] [Min(1)] public int number = 1;
+
         public string title = "Испытание";
         public LevelType type = LevelType.Static;
         public LevelZone zone = LevelZone.Training;
 
-        [Header("Мишени")]
-        [Min(1)] public int targetCount = 10;
-        [Tooltip("Диаметр мишени в метрах.")]
-        [Min(0.05f)] public float targetSize = 0.8f;
-        [Tooltip("Время жизни мишени в секундах. 0 — мишень не исчезает сама.")]
-        [Min(0f)] public float targetLifetime;
-        [Tooltip("Интервал между появлениями новых мишеней.")]
-        [Min(0.05f)] public float spawnInterval = 0.6f;
-        [Tooltip("Сколько мишеней может одновременно находиться на поле.")]
-        [Min(1)] public int maxConcurrent = 3;
+        [Header("Мишени")] [Min(1)] public int targetCount = 10;
+
+        [Tooltip("Диаметр мишени в метрах.")] [Min(0.05f)]
+        public float targetSize = 0.8f;
+
+        [Tooltip("Время жизни мишени в секундах. 0 — мишень не исчезает сама.")] [Min(0f)]
+        public float targetLifetime;
+
+        [Tooltip("Интервал между появлениями новых мишеней.")] [Min(0.05f)]
+        public float spawnInterval = 0.6f;
+
+        [Tooltip("Сколько мишеней может одновременно находиться на поле.")] [Min(1)]
+        public int maxConcurrent = 3;
+
         [Tooltip("Поражать мишени строго в порядке их появления.")]
         public bool requireSequenceOrder;
 
-        [Header("Движение")]
-        public TargetMotionKind motion = TargetMotionKind.None;
+        [Header("Движение")] public TargetMotionKind motion = TargetMotionKind.None;
+
         [Min(0f)] public float moveSpeed = 2f;
-        [Tooltip("Амплитуда колебаний и радиус орбиты в метрах.")]
-        [Min(0f)] public float moveAmplitude = 2f;
+
+        [Tooltip("Амплитуда колебаний и радиус орбиты в метрах.")] [Min(0f)]
+        public float moveAmplitude = 2f;
+
         [Min(0f)] public float orbitRadius = 1.5f;
         [Range(0.1f, 8f)] public float orbitSpeed = 2f;
 
-        [Header("Условия прохождения")]
-        [Tooltip("Длительность испытания в секундах.")]
-        [Min(5f)] public float duration = 60f;
-        [Tooltip("Ограничение по количеству выстрелов. 0 — без ограничения.")]
-        [Min(0)] public int shotLimit;
-        [Tooltip("Минимальная точность для зачёта уровня, %.")]
-        [Range(0f, 100f)] public float minAccuracy = 40f;
+        [Header("Условия прохождения")] [Tooltip("Длительность испытания в секундах.")] [Min(5f)]
+        public float duration = 60f;
 
-        [Header("Очки")]
-        [Min(1)] public int baseTargetScore = 100;
+        [Tooltip("Ограничение по количеству выстрелов. 0 — без ограничения.")] [Min(0)]
+        public int shotLimit;
+
+        [Tooltip("Минимальная точность для зачёта уровня, %.")] [Range(0f, 100f)]
+        public float minAccuracy = 40f;
+
+        [Header("Очки")] [Min(1)] public int baseTargetScore = 100;
+
         [Min(1)] public int scoreOneStar = 500;
         [Min(1)] public int scoreTwoStars = 900;
         [Min(1)] public int scoreThreeStars = 1400;
 
-        [Header("Область появления")]
-        public Vector3 spawnCenter = new Vector3(0f, 1.7f, 6f);
-        public Vector3 spawnExtents = new Vector3(6f, 1.6f, 2.5f);
-        [Tooltip("Минимальная дистанция между двумя мишенями, м.")]
-        [Min(0f)] public float minTargetDistance = 1.2f;
+        [Header("Область появления")] public Vector3 spawnCenter = new Vector3(0f, 1.7f, 6f);
 
-        [Header("Оформление")]
-        public Color targetColor = new Color(0.95f, 0.35f, 0.2f, 1f);
+        public Vector3 spawnExtents = new Vector3(6f, 1.6f, 2.5f);
+
+        [Tooltip("Минимальная дистанция между двумя мишенями, м.")] [Min(0f)]
+        public float minTargetDistance = 1.2f;
+
+        [Header("Оформление")] public Color targetColor = new Color(0.95f, 0.35f, 0.2f, 1f);
+
         public Color accentColor = new Color(1f, 0.54f, 0.16f, 1f);
 
         /// <summary>Русское название типа испытания для карты и HUD.</summary>
-        public string TypeLabel
-        {
-            get
-            {
-                switch (type)
-                {
+        public string TypeLabel {
+            get {
+                switch (type) {
                     case LevelType.Static: return "Статические мишени";
                     case LevelType.Moving: return "Движущиеся мишени";
                     case LevelType.Vanishing: return "Исчезающие мишени";
@@ -75,12 +78,9 @@ namespace AimTrainer.Data
             }
         }
 
-        public string ZoneLabel
-        {
-            get
-            {
-                switch (zone)
-                {
+        public string ZoneLabel {
+            get {
+                switch (zone) {
                     case LevelZone.Training: return "Зона 1. Разминка";
                     case LevelZone.Motion: return "Зона 2. Движение";
                     case LevelZone.Reaction: return "Зона 3. Реакция";
@@ -91,11 +91,10 @@ namespace AimTrainer.Data
         }
 
         /// <summary>
-        /// Пороги звёзд должны возрастать. Значения выше не проверяются:
-        /// фактическую достижимость задаёт генератор уровней.
+        ///     Пороги звёзд должны возрастать. Значения выше не проверяются:
+        ///     фактическую достижимость задаёт генератор уровней.
         /// </summary>
-        public void SanitizeThresholds()
-        {
+        public void SanitizeThresholds() {
             scoreOneStar = Mathf.Max(1, Mathf.Min(scoreOneStar, scoreTwoStars));
             scoreTwoStars = Mathf.Max(scoreOneStar, Mathf.Min(scoreTwoStars, scoreThreeStars));
             scoreThreeStars = Mathf.Max(scoreTwoStars, scoreThreeStars);

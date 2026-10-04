@@ -2,31 +2,27 @@ using AimTrainer.Data;
 using AimTrainer.Upgrades;
 using UnityEngine;
 
-namespace AimTrainer.Scoring
-{
+namespace AimTrainer.Scoring {
     /// <summary>
-    /// Расчёт очков в ходе уровня и итоговой оценки попытки (раздел 8 ТЗ).
-    /// Не зависит от сцены: экземпляр создаётся уровнем и живёт одну попытку.
+    ///     Расчёт очков в ходе уровня и итоговой оценки попытки (раздел 8 ТЗ).
+    ///     Не зависит от сцены: экземпляр создаётся уровнем и живёт одну попытку.
     /// </summary>
-    public sealed class ScoreManager
-    {
+    public sealed class ScoreManager {
         private const float PointsPerRemainingSecond = 8f;
         private const float PointsPerAccuracyPercent = 3f;
 
         private readonly LevelDefinition _level;
-        private readonly WeaponDefinition _weapon;
         private readonly UpgradeModifiers _upgrades;
-        private readonly ComboTracker _combo = new();
+        private readonly WeaponDefinition _weapon;
 
-        public ScoreManager(LevelDefinition level, WeaponDefinition weapon, UpgradeModifiers upgrades)
-        {
+        public ScoreManager(LevelDefinition level, WeaponDefinition weapon, UpgradeModifiers upgrades) {
             _level = level;
             _weapon = weapon;
             _upgrades = upgrades;
-            _combo.ComboBonusPerStep = upgrades.ComboBonusPerStep;
+            Combo.ComboBonusPerStep = upgrades.ComboBonusPerStep;
         }
 
-        public ComboTracker Combo => _combo;
+        public ComboTracker Combo { get; } = new ComboTracker();
 
         public int Score { get; private set; }
         public int TimeBonus { get; private set; }
@@ -48,19 +44,17 @@ namespace AimTrainer.Scoring
         public int LastHitPoints { get; private set; }
 
         /// <summary>Регистрирует выстрел независимо от результата.</summary>
-        public void RegisterShot()
-        {
+        public void RegisterShot() {
             Shots++;
         }
 
         /// <summary>
-        /// Начисляет очки за попадание с учётом типа мишени, её размера,
-        /// оружия, улучшений, серии и активных бонусов.
+        ///     Начисляет очки за попадание с учётом типа мишени, её размера,
+        ///     оружия, улучшений, серии и активных бонусов.
         /// </summary>
-        public int RegisterHit()
-        {
+        public int RegisterHit() {
             Hits++;
-            _combo.RegisterHit();
+            Combo.RegisterHit();
 
             int points = Mathf.RoundToInt(
                 _level.baseTargetScore *
@@ -68,7 +62,7 @@ namespace AimTrainer.Scoring
                 TypeFactor() *
                 SizeFactor() *
                 _upgrades.ScoreMultiplier *
-                (_combo.Multiplier + ComboBonus) *
+                (Combo.Multiplier + ComboBonus) *
                 Mathf.Max(1f, BonusScoreMultiplier));
 
             Score += points;
@@ -77,18 +71,16 @@ namespace AimTrainer.Scoring
         }
 
         /// <summary>Промах обнуляет серию попаданий.</summary>
-        public void RegisterMiss()
-        {
+        public void RegisterMiss() {
             Misses++;
-            _combo.RegisterMiss();
+            Combo.RegisterMiss();
         }
 
         /// <summary>
-        /// Добавляет бонусы за оставшееся время и точность.
-        /// Вызывается один раз перед формированием результата.
+        ///     Добавляет бонусы за оставшееся время и точность.
+        ///     Вызывается один раз перед формированием результата.
         /// </summary>
-        public void ApplyCompletionBonuses(float remainingSeconds)
-        {
+        public void ApplyCompletionBonuses(float remainingSeconds) {
             float accuracy = Accuracy;
 
             TimeBonus = Mathf.RoundToInt(
@@ -99,13 +91,11 @@ namespace AimTrainer.Scoring
         }
 
         /// <summary>Формирует неизменяемый результат попытки.</summary>
-        public LevelResult BuildResult(float elapsedSeconds, float remainingSeconds)
-        {
+        public LevelResult BuildResult(float elapsedSeconds, float remainingSeconds) {
             float accuracy = Accuracy;
             int stars = StarEvaluator.Evaluate(_level, Score, accuracy);
 
-            return new LevelResult
-            {
+            return new LevelResult {
                 levelNumber = _level != null ? _level.number : 0,
                 score = Score,
                 hits = Hits,
@@ -114,7 +104,7 @@ namespace AimTrainer.Scoring
                 accuracy = accuracy,
                 elapsedSeconds = elapsedSeconds,
                 RemainingSeconds = Mathf.Max(0f, remainingSeconds),
-                bestCombo = _combo.Best,
+                bestCombo = Combo.Best,
                 stars = stars,
                 passed = stars > 0
             };
@@ -122,17 +112,17 @@ namespace AimTrainer.Scoring
 
         // ─── Факторы ─────────────────────────────────────────────
 
-        private float WeaponScoreFactor() => _weapon != null ? _weapon.scoreMultiplier : 1f;
+        private float WeaponScoreFactor() {
+            return _weapon != null ? _weapon.scoreMultiplier : 1f;
+        }
 
         // ─── Общие факторы начисления ─────────────────────────────
         // Объявлены статическими, чтобы генератор уровней рассчитывал пороги звёзд
         // по тем же правилам, что и сама игра.
 
         /// <summary>Более сложные типы испытаний дают больше очков за мишень.</summary>
-        public static float TypeFactorFor(LevelType type)
-        {
-            switch (type)
-            {
+        public static float TypeFactorFor(LevelType type) {
+            switch (type) {
                 case LevelType.Moving: return 1.15f;
                 case LevelType.Vanishing: return 1.30f;
                 case LevelType.Combined: return 1.50f;
@@ -141,8 +131,7 @@ namespace AimTrainer.Scoring
         }
 
         /// <summary>Чем меньше мишень, тем дороже попадание.</summary>
-        public static float SizeFactorFor(float targetSize)
-        {
+        public static float SizeFactorFor(float targetSize) {
             if (targetSize <= 0.01f)
                 return 1f;
 
@@ -150,8 +139,12 @@ namespace AimTrainer.Scoring
             return Mathf.Clamp(referenceSize / targetSize, 0.6f, 2.5f);
         }
 
-        private float TypeFactor() => _level == null ? 1f : TypeFactorFor(_level.type);
+        private float TypeFactor() {
+            return _level == null ? 1f : TypeFactorFor(_level.type);
+        }
 
-        private float SizeFactor() => SizeFactorFor(_level != null ? _level.targetSize : 0f);
+        private float SizeFactor() {
+            return SizeFactorFor(_level != null ? _level.targetSize : 0f);
+        }
     }
 }

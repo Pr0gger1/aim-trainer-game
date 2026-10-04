@@ -1,15 +1,14 @@
+using AimTrainer.Data;
 using UnityEngine;
 
-namespace AimTrainer.Targets
-{
+namespace AimTrainer.Targets {
     /// <summary>
-    /// Параметры одной создаваемой мишени.
-    /// Собираются менеджером из конфигурации уровня и передаются мишени без изменений.
+    ///     Параметры одной создаваемой мишени.
+    ///     Собираются менеджером из конфигурации уровня и передаются мишени без изменений.
     /// </summary>
-    public readonly struct TargetSpawnSettings
-    {
+    public readonly struct TargetSpawnSettings {
         public TargetSpawnSettings(
-            Data.TargetMotionKind motion,
+            TargetMotionKind motion,
             float motionSpeed,
             float motionAmplitude,
             float orbitRadius,
@@ -20,8 +19,7 @@ namespace AimTrainer.Targets
             Color color,
             Color accentColor,
             Bounds spawnArea,
-            Vector3 anchor)
-        {
+            Vector3 anchor) {
             Motion = motion;
             MotionSpeed = motionSpeed;
             MotionAmplitude = motionAmplitude;
@@ -36,7 +34,7 @@ namespace AimTrainer.Targets
             Anchor = anchor;
         }
 
-        public Data.TargetMotionKind Motion { get; }
+        public TargetMotionKind Motion { get; }
         public float MotionSpeed { get; }
         public float MotionAmplitude { get; }
         public float OrbitRadius { get; }

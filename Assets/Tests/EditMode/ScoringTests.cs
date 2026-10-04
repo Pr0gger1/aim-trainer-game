@@ -4,15 +4,12 @@ using AimTrainer.Upgrades;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace AimTrainer.Tests.EditMode
-{
+namespace AimTrainer.Tests.EditMode {
     /// <summary>Проверка игровых правил без запуска сцен.</summary>
-    public sealed class ScoringTests
-    {
+    public sealed class ScoringTests {
         private static LevelDefinition CreateLevel(LevelType type = LevelType.Static, int targetCount = 10,
-            float targetSize = 0.8f)
-        {
-            var level = ScriptableObject.CreateInstance<LevelDefinition>();
+            float targetSize = 0.8f) {
+            LevelDefinition level = ScriptableObject.CreateInstance<LevelDefinition>();
             level.number = 1;
             level.type = type;
             level.targetCount = targetCount;
@@ -25,9 +22,8 @@ namespace AimTrainer.Tests.EditMode
             return level;
         }
 
-        private static WeaponDefinition CreateWeapon(float scoreMultiplier = 1f)
-        {
-            var weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
+        private static WeaponDefinition CreateWeapon(float scoreMultiplier = 1f) {
+            WeaponDefinition weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
             weapon.id = "test";
             weapon.scoreMultiplier = scoreMultiplier;
             weapon.magazineSize = 12;
@@ -37,8 +33,7 @@ namespace AimTrainer.Tests.EditMode
         }
 
         [Test]
-        public void ComboMultiplier_GrowsWithStreak()
-        {
+        public void ComboMultiplier_GrowsWithStreak() {
             float atZero = ComboRules.MultiplierFor(0);
             float atThree = ComboRules.MultiplierFor(3);
             float atTen = ComboRules.MultiplierFor(10);
@@ -49,8 +44,7 @@ namespace AimTrainer.Tests.EditMode
         }
 
         [Test]
-        public void ComboMultiplier_BonusShiftsEveryStep()
-        {
+        public void ComboMultiplier_BonusShiftsEveryStep() {
             float withoutBonus = ComboRules.MultiplierFor(10);
             float withBonus = ComboRules.MultiplierFor(10, 0.2f);
 
@@ -58,15 +52,13 @@ namespace AimTrainer.Tests.EditMode
         }
 
         [Test]
-        public void Accuracy_IsHitsOverShots()
-        {
+        public void Accuracy_IsHitsOverShots() {
             ScoreManager score = new ScoreManager(CreateLevel(), CreateWeapon(), UpgradeModifiers.None);
 
             for (int i = 0; i < 3; i++)
                 score.RegisterShot();
 
-            for (int i = 0; i < 6; i++)
-            {
+            for (int i = 0; i < 6; i++) {
                 score.RegisterShot();
                 score.RegisterHit();
             }
@@ -78,8 +70,7 @@ namespace AimTrainer.Tests.EditMode
         }
 
         [Test]
-        public void Miss_BreaksCombo()
-        {
+        public void Miss_BreaksCombo() {
             ScoreManager score = new ScoreManager(CreateLevel(), CreateWeapon(), UpgradeModifiers.None);
 
             for (int i = 0; i < 5; i++)
@@ -93,8 +84,7 @@ namespace AimTrainer.Tests.EditMode
         }
 
         [Test]
-        public void Score_RisesWithComboAndBonuses()
-        {
+        public void Score_RisesWithComboAndBonuses() {
             ScoreManager score = new ScoreManager(CreateLevel(), CreateWeapon(), UpgradeModifiers.None);
 
             int firstHit = score.RegisterHit();
@@ -111,8 +101,7 @@ namespace AimTrainer.Tests.EditMode
         }
 
         [Test]
-        public void StarEvaluator_RequiresScoreAndAccuracy()
-        {
+        public void StarEvaluator_RequiresScoreAndAccuracy() {
             LevelDefinition level = CreateLevel();
 
             Assert.AreEqual(0, StarEvaluator.Evaluate(level, 400, 90f), "Мало очков — ноль звёзд.");
@@ -123,13 +112,11 @@ namespace AimTrainer.Tests.EditMode
         }
 
         [Test]
-        public void Result_ReportsStarsFromFinalScore()
-        {
+        public void Result_ReportsStarsFromFinalScore() {
             LevelDefinition level = CreateLevel();
             ScoreManager score = new ScoreManager(level, CreateWeapon(), UpgradeModifiers.None);
 
-            for (int i = 0; i < 20; i++)
-            {
+            for (int i = 0; i < 20; i++) {
                 score.RegisterShot();
                 score.RegisterHit();
             }
@@ -143,8 +130,7 @@ namespace AimTrainer.Tests.EditMode
         }
 
         [Test]
-        public void TypeFactor_MakesHarderTestsWorthMore()
-        {
+        public void TypeFactor_MakesHarderTestsWorthMore() {
             Assert.Greater(ScoreManager.TypeFactorFor(LevelType.Combined), ScoreManager.TypeFactorFor(LevelType.Static));
             Assert.Greater(ScoreManager.SizeFactorFor(0.3f), ScoreManager.SizeFactorFor(1f),
                 "Маленькая мишень должна стоить дороже.");
