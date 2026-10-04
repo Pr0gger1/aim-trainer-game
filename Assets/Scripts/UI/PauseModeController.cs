@@ -1,26 +1,36 @@
-using System;
+using AimTrainer.Audio;
+using AimTrainer.Core;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
-namespace UI
+namespace AimTrainer.UI
 {
-    public class PauseModeController : MonoBehaviour
+    /// <summary>
+    /// Меню паузы во время тренировки.
+    /// Останавливает время игры, скрывает курсор и HUD,
+    /// но оставляет сцену видимой, чтобы игрок не терял контекст.
+    /// </summary>
+    public sealed class PauseModeController : MonoBehaviour
     {
         [SerializeField] private GameObject pauseMenu;
         [SerializeField] private GameObject firstSelectedButton;
+        [SerializeField] private HudController hud;
 
-        private bool _isPaused = false;
+        private GameManager _game;
+        private bool _isPaused;
+
+        public bool IsPaused => _isPaused;
+
+        private void Awake()
+        {
+            _game = GameManager.Ensure();
+        }
 
         private void Update()
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 TogglePause();
-        }
-
-        private void Start()
-        {
-            ClosePauseMenu();
         }
 
         public void TogglePause()
@@ -39,11 +49,13 @@ namespace UI
                 pauseMenu.SetActive(true);
 
             Time.timeScale = 0f;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            UIManager.SetCursorLocked(false);
+            hud?.SetVisible(false);
 
             if (firstSelectedButton != null)
-                UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(firstSelectedButton);
+                EventSystem.current?.SetSelectedGameObject(firstSelectedButton);
+
+            AudioManager.Instance?.PlaySfx(Sfx.UiClick);
         }
 
         public void Continue()
@@ -54,21 +66,25 @@ namespace UI
                 pauseMenu.SetActive(false);
 
             Time.timeScale = 1f;
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            UIManager.SetCursorLocked(true);
+            hud?.SetVisible(true);
+
+            AudioManager.Instance?.PlaySfx(Sfx.UiClick);
         }
 
-        public void ClosePauseMenu()
+        /// <summary>Перезапускает текущий уровень с начала.</summary>
+        public void RestartLevel()
         {
-            Continue();
+            Time.timeScale = 1f;
+            _game.ReloadLevel();
         }
 
         public void ExitMenu()
         {
             Time.timeScale = 1f;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-            SceneManager.LoadScene("MainMenu");
+            UIManager.SetCursorLocked(false);
+
+            _game.GoToMainMenu();
         }
     }
 }

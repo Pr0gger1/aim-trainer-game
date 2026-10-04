@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace UI
+namespace AimTrainer.UI
 {
     public class MenuAnimator : MonoBehaviour
     {

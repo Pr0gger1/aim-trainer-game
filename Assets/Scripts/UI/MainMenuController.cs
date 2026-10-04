@@ -1,18 +1,47 @@
+using AimTrainer.Audio;
+using AimTrainer.Core;
+using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
-namespace UI
+namespace AimTrainer.UI
 {
-    public class MainMenuController: MonoBehaviour
+    /// <summary>
+    /// Главное меню (раздел 5.1 ТЗ).
+    /// Навигация между разделами задана в сцене постоянными слушателями,
+    /// поэтому в коде остаются запуск музыки и сводка по прогрессу.
+    /// </summary>
+    public sealed class MainMenuController : MonoBehaviour
     {
-        public void Play()
+        [SerializeField] private TextMeshProUGUI creditsLabel;
+        [SerializeField] private TextMeshProUGUI starsLabel;
+        [SerializeField] private TextMeshProUGUI weaponLabel;
+
+        private void Start()
         {
-            SceneManager.LoadScene("Game");
+            GameManager game = GameManager.Ensure();
+
+            if (AudioManager.Exists)
+                AudioManager.Instance.PlayMusic("MenuTheme");
+
+            RefreshSummary(game);
         }
 
-        public void Quit()
+        private void RefreshSummary(GameManager game)
         {
-            Application.Quit();
+            if (game?.Database == null)
+                return;
+
+            if (creditsLabel != null)
+                creditsLabel.text = $"КРЕДИТЫ  {game.Credits:N0}";
+
+            if (starsLabel != null)
+                starsLabel.text = $"ЗВЁЗДЫ  {game.Database.EarnedStars} / {game.Database.TotalStars}";
+
+            if (weaponLabel != null)
+            {
+                string name = game.SelectedWeapon != null ? game.SelectedWeapon.displayName.ToUpperInvariant() : "—";
+                weaponLabel.text = $"ОРУЖИЕ  {name}";
+            }
         }
     }
 }
