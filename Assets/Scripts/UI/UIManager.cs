@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using AimTrainer.Progress;
+using AimTrainer.UI.Components;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;

@@ -4,7 +4,7 @@ using AimTrainer.Weapons;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.UI
+namespace AimTrainer.UI.Controllers
 {
     /// <summary>
     /// Прицел в центре экрана (раздел 13 ТЗ).

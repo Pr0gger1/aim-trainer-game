@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
-namespace AimTrainer.UI
+namespace AimTrainer.UI.Controllers
 {
     /// <summary>
     /// Меню паузы во время тренировки.

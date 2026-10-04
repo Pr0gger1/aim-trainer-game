@@ -3,11 +3,12 @@ using AimTrainer.Audio;
 using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Progress;
+using AimTrainer.UI.Components;
 using AimTrainer.Upgrades;
 using TMPro;
 using UnityEngine;
 
-namespace AimTrainer.UI
+namespace AimTrainer.UI.Controllers
 {
     /// <summary>
     /// Экран улучшений (раздел 9 ТЗ).

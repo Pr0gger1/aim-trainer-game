@@ -2,11 +2,12 @@ using System.Collections.Generic;
 using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Progress;
+using AimTrainer.UI.Components;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.UI
+namespace AimTrainer.UI.Controllers
 {
     /// <summary>
     /// Карта уровней (раздел 5.2 ТЗ).

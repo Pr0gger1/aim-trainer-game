@@ -3,11 +3,12 @@ using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Progress;
 using AimTrainer.Scoring;
+using AimTrainer.UI.Components;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.UI
+namespace AimTrainer.UI.Controllers
 {
     /// <summary>
     /// Экран результатов уровня (раздел 13 ТЗ).

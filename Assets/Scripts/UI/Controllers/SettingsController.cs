@@ -1,10 +1,11 @@
 using AimTrainer.Audio;
 using AimTrainer.Core;
 using AimTrainer.Progress;
+using AimTrainer.UI.Components;
 using TMPro;
 using UnityEngine;
 
-namespace AimTrainer.UI
+namespace AimTrainer.UI.Controllers
 {
     /// <summary>
     /// Экран настроек (раздел 5.1 ТЗ).

@@ -6,6 +6,7 @@ using AimTrainer.Effects;
 using AimTrainer.Player;
 using AimTrainer.Targets;
 using AimTrainer.UI;
+using AimTrainer.UI.Controllers;
 using AimTrainer.Weapons;
 using TMPro;
 using UnityEditor;

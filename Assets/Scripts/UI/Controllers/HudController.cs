@@ -1,10 +1,11 @@
 using AimTrainer.Core;
 using AimTrainer.Scoring;
+using AimTrainer.UI.Components;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.UI
+namespace AimTrainer.UI.Controllers
 {
     /// <summary>
     /// Игровой интерфейс во время тренировки (раздел 13 ТЗ).

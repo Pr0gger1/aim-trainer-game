@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using AimTrainer.Core;
 using AimTrainer.UI;
+using AimTrainer.UI.Controllers;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;

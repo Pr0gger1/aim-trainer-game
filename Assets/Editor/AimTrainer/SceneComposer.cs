@@ -1,5 +1,6 @@
 using AimTrainer.Core;
 using AimTrainer.UI;
+using AimTrainer.UI.Components;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;

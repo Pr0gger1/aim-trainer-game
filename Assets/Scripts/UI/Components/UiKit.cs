@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-namespace AimTrainer.UI
+namespace AimTrainer.UI.Components
 {
     /// <summary>
     /// Точка привязки элемента. Позволяет описывать расположение словами,

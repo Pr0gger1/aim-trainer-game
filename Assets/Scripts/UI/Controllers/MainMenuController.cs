@@ -3,7 +3,7 @@ using AimTrainer.Core;
 using TMPro;
 using UnityEngine;
 
-namespace AimTrainer.UI
+namespace AimTrainer.UI.Controllers
 {
     /// <summary>
     /// Главное меню (раздел 5.1 ТЗ).

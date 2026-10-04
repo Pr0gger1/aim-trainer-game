@@ -3,6 +3,7 @@ using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Progress;
 using AimTrainer.Targets;
+using AimTrainer.UI.Controllers;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -41,7 +42,7 @@ namespace AimTrainer.Tests.PlayMode
         {
             yield return LoadScene(SceneNames.MainMenu);
 
-            Assert.IsTrue(UnityEngine.Object.FindFirstObjectByType<UI.MainMenuController>() != null,
+            Assert.IsTrue(UnityEngine.Object.FindFirstObjectByType<MainMenuController>() != null,
                 "Контроллер главного меню должен существовать в сцене.");
         }
 
@@ -51,7 +52,7 @@ namespace AimTrainer.Tests.PlayMode
             yield return LoadScene(SceneNames.LevelMap);
             yield return null;
 
-            var map = UnityEngine.Object.FindFirstObjectByType<UI.LevelMapController>();
+            var map = UnityEngine.Object.FindFirstObjectByType<LevelMapController>();
             Assert.IsNotNull(map, "Карта уровней не найдена.");
 
             int cards = map.GetComponentsInChildren<UnityEngine.UI.Image>(true).Length;
@@ -64,7 +65,7 @@ namespace AimTrainer.Tests.PlayMode
             yield return LoadScene(SceneNames.Arsenal);
             yield return null;
 
-            var arsenal = UnityEngine.Object.FindFirstObjectByType<UI.ArsenalController>();
+            var arsenal = UnityEngine.Object.FindFirstObjectByType<ArsenalController>();
             Assert.IsNotNull(arsenal);
 
             Transform content = FindChild(arsenal.transform, "Content");
@@ -80,7 +81,7 @@ namespace AimTrainer.Tests.PlayMode
             yield return LoadScene(SceneNames.Upgrades);
             yield return null;
 
-            var upgrades = UnityEngine.Object.FindFirstObjectByType<UI.UpgradesController>();
+            var upgrades = UnityEngine.Object.FindFirstObjectByType<UpgradesController>();
             Assert.IsNotNull(upgrades);
 
             Transform content = FindChild(upgrades.transform, "Content");
@@ -96,7 +97,7 @@ namespace AimTrainer.Tests.PlayMode
             yield return LoadScene(SceneNames.Settings);
             yield return null;
 
-            Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<UI.SettingsController>());
+            Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<SettingsController>());
         }
 
         // ─── Игровая сцена ────────────────────────────────────────
@@ -189,7 +190,7 @@ namespace AimTrainer.Tests.PlayMode
             yield return LoadScene(SceneNames.Game);
             yield return new WaitForSeconds(0.4f);
 
-            var hud = UnityEngine.Object.FindFirstObjectByType<UI.HudController>();
+            var hud = UnityEngine.Object.FindFirstObjectByType<HudController>();
             Assert.IsNotNull(hud, "HUD должен существовать в игровой сцене.");
 
             int updates = 0;
@@ -212,7 +213,7 @@ namespace AimTrainer.Tests.PlayMode
             yield return LoadScene(SceneNames.Game);
             yield return new WaitForSeconds(0.3f);
 
-            var pause = UnityEngine.Object.FindFirstObjectByType<UI.PauseModeController>();
+            var pause = UnityEngine.Object.FindFirstObjectByType<PauseModeController>();
             Assert.IsNotNull(pause);
 
             pause.TogglePause();
