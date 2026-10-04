@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ae5f5b3c9b86f9e489b5e3db59714e8, type: 3}
+  m_Name: Level_12
+  m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.LevelDefinition
+  number: 12
+  title: "\u0418\u0441\u0447\u0435\u0437\u0430\u044E\u0449\u0438\u0439"
+  type: 3
+  zone: 2
+  targetCount: 14
+  targetSize: 0.69
+  targetLifetime: 1.9
+  spawnInterval: 0.85
+  maxConcurrent: 4
+  requireSequenceOrder: 0
+  motion: 1
+  moveSpeed: 3.8
+  moveAmplitude: 2.4
+  orbitRadius: 1.8
+  orbitSpeed: 2.2
+  duration: 55
+  shotLimit: 0
+  minAccuracy: 39
+  baseTargetScore: 100
+  scoreOneStar: 1266
+  scoreTwoStars: 2152
+  scoreThreeStars: 3007
+  spawnCenter: {x: 0, y: 1.8, z: 7}
+  spawnExtents: {x: 7, y: 1.7, z: 1.2}
+  minTargetDistance: 1.8
+  targetColor: {r: 1, g: 0.3529412, b: 0.3529412, a: 1}
+  accentColor: {r: 1, g: 0.6117647, b: 0.6117647, a: 1}

@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a328cf6e443349bc8003132caf2e0ff, type: 3}
+  m_Name: GameDatabase
+  m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.GameDatabase
+  weapons:
+  - {fileID: 11400000, guid: dbd71ece8bd467d99a8f9bc28a058301, type: 2}
+  - {fileID: 11400000, guid: b2d187fe2a793244394234f463b28819, type: 2}
+  - {fileID: 11400000, guid: 94d7c3bf5115ff98a807df0de2020da2, type: 2}
+  - {fileID: 11400000, guid: 86b06a5ce96380b779fd7d79a66d9e39, type: 2}
+  levels:
+  - {fileID: 11400000, guid: e47099bda7f16402ab43deee038abe8f, type: 2}
+  - {fileID: 11400000, guid: bb51e157456457513a634be26aedf67e, type: 2}
+  - {fileID: 11400000, guid: 7485d680ab73fe52d814275dc03b17d4, type: 2}
+  - {fileID: 11400000, guid: 90ad8954b4a0739b2be3f7fd6f16a6a0, type: 2}
+  - {fileID: 11400000, guid: f7b6209fcb09442f298af22b9d712ab1, type: 2}
+  - {fileID: 11400000, guid: 0e23702d7e16885a7a41efc5ed4dac41, type: 2}
+  - {fileID: 11400000, guid: 28e5aacd3231d713aa17f46f82b7287b, type: 2}
+  - {fileID: 11400000, guid: 7677fc0339924424181968bad37b3be6, type: 2}
+  - {fileID: 11400000, guid: 8f7b2d16fd68b10fd9aa5761b617c033, type: 2}
+  - {fileID: 11400000, guid: c06eb7428b2648e98985bc86c84fd2f7, type: 2}
+  - {fileID: 11400000, guid: 4c7e81c8a3ed98c0d994a6d238aa36ec, type: 2}
+  - {fileID: 11400000, guid: f12ffc307f47a6e7f9457295a1561941, type: 2}
+  - {fileID: 11400000, guid: 2ae261637f42da36c9ce782d9225ec05, type: 2}
+  - {fileID: 11400000, guid: f50034723a39c79a58446d48bec63857, type: 2}
+  - {fileID: 11400000, guid: 5493d58d36652229895cb9ab8812527b, type: 2}
+  - {fileID: 11400000, guid: 31f7f02934c57b8d48e9c093ad444d18, type: 2}
+  - {fileID: 11400000, guid: afb91cfcc89044fa489b24e6b76afc96, type: 2}
+  - {fileID: 11400000, guid: ec114b028ada6f5b0b893c6806686991, type: 2}
+  - {fileID: 11400000, guid: 0570a38bdbbaf4e259c4ee4762966738, type: 2}
+  - {fileID: 11400000, guid: eb6f09be769d79240bcf828336103074, type: 2}
+  - {fileID: 11400000, guid: 8df0d6203603a1e158cc3efc82d74fd8, type: 2}
+  - {fileID: 11400000, guid: 3aa85db135470dc22ac59a6378da2126, type: 2}
+  - {fileID: 11400000, guid: d7db9d854cf845799a5ccebf9246625e, type: 2}
+  - {fileID: 11400000, guid: 359b95526dd08d762a6c83e763067c43, type: 2}
+  - {fileID: 11400000, guid: 194244fe7f26d60808e8b0b0885ebf5e, type: 2}
+  upgrades:
+  - {fileID: 11400000, guid: 505f3bdf9b5e7a6e8a660a6601123cd0, type: 2}
+  - {fileID: 11400000, guid: 11e7f53b5ade74887809e9a96d555ccf, type: 2}
+  - {fileID: 11400000, guid: 61d52bce72220d11a9170f66438efa9a, type: 2}
+  - {fileID: 11400000, guid: 41b6cbe5f00880416bb7b74e11da8d24, type: 2}
+  - {fileID: 11400000, guid: 85acc2765ff467344b6ea8e54759d10b, type: 2}
+  - {fileID: 11400000, guid: 0641ff5256eda25ad85f8b2717fd55c2, type: 2}
+  - {fileID: 11400000, guid: 57fb261a28320c33faeef7baa6f314b5, type: 2}
+  bonuses:
+  - {fileID: 11400000, guid: 70d28b5c7a5a9f78fa12377a71b27c78, type: 2}
+  - {fileID: 11400000, guid: b4f6098bd95f468559582b2db454ebdc, type: 2}
+  - {fileID: 11400000, guid: ad2a9ecfddd4a9ae1841713979e774aa, type: 2}
+  - {fileID: 11400000, guid: ac19d2a882ff286aba27ed257c9f69f1, type: 2}
+  starsPerLevel: 3
+  creditsPerStar: 60
+  creditsForRecord: 40

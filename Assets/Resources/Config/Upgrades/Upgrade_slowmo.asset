@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94cba2f4b547dd21d90cc0ce6a7f2096, type: 3}
+  m_Name: Upgrade_slowmo
+  m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.UpgradeDefinition
+  id: slowmo
+  displayName: "\u0417\u0430\u043C\u0435\u0434\u043B\u0435\u043D\u0438\u0435 \u043C\u0438\u0448\u0435\u043D\u0435\u0439"
+  description: "\u041C\u0438\u0448\u0435\u043D\u0438 \u0434\u0432\u0438\u0436\u0443\u0442\u0441\u044F \u043C\u0435\u0434\u043B\u0435\u043D\u043D\u0435\u0435 \u043D\u0430 \u0432\u0441\u0451\u043C \u0443\u0440\u043E\u0432\u043D\u0435, \u0432\u043A\u043B\u044E\u0447\u0430\u044F \u0431\u043E\u043D\u0443\u0441 Slow Motion."
+  effect: 5
+  order: 5
+  maxLevel: 3
+  costs: 040100008002000014050000i
+  values:
+  - 0.1
+  - 0.1
+  - 0.1
+  iconColor: {r: 0.3529412, g: 0.78431374, b: 0.98039216, a: 1}
