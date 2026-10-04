@@ -1,0 +1,226 @@
+using System.Collections;
+using System.Collections.Generic;
+using AimTrainer.Data;
+using UnityEngine;
+
+namespace AimTrainer.Weapons
+{
+    /// <summary>
+    /// Модель оружия перед камерой: показывает переданный префаб, держит его
+    /// в кадре, отдаёт назад при выстреле и воспроизводит вспышку у дула.
+    ///
+    /// Модели разных исходных файлов приводятся к общему видимому размеру,
+    /// поэтому пистолет и снайперская винтовка выглядят соразмерно.
+    /// </summary>
+    public sealed class WeaponViewModel : MonoBehaviour
+    {
+        /// <summary>Наибольший габарит модели в метрах.</summary>
+        private const float TargetSize = 0.42f;
+
+        private const int FlashPoolSize = 4;
+        private const float FlashDuration = 0.045f;
+        private const float ReloadDrop = 0.12f;
+
+        [SerializeField] private Camera viewCamera;
+
+        private readonly List<Transform> _flashes = new();
+
+        private Transform _holder;
+        private Transform _model;
+        private Transform _muzzle;
+        private GameObject _flashPrefab;
+
+        private Vector3 _restPosition;
+        private float _modelLength;
+        private float _kick;
+        private float _kickback;
+        private float _reloadAmount;
+        private float _flashTimer;
+        private bool _isReloading;
+
+        private void Awake()
+        {
+            viewCamera ??= GetComponent<Camera>() ?? Camera.main;
+
+            var holder = new GameObject("WeaponHolder");
+            _holder = holder.transform;
+            _holder.SetParent(viewCamera != null ? viewCamera.transform : transform, false);
+        }
+
+        // ─── Показ модели ─────────────────────────────────────────
+
+        /// <summary>Показывает модель оружия. Смена мгновенная: между попытками это незаметно.</summary>
+        public void Show(WeaponDefinition weapon)
+        {
+            ClearModel();
+
+            _flashPrefab = weapon != null ? weapon.muzzleFlashPrefab : null;
+
+            if (weapon == null || weapon.viewPrefab == null)
+                return;
+
+            GameObject instance = Instantiate(weapon.viewPrefab, _holder);
+            instance.name = $"{weapon.id}_view";
+            _model = instance.transform;
+
+            // У модели в руках не должно быть физики: коллайдер перед камерой
+            // перехватил бы луч и превращал каждый выстрел в промах.
+            foreach (Collider collider in instance.GetComponentsInChildren<Collider>(true))
+                Destroy(collider.gameObject);
+
+            _modelLength = FitModel(weapon);
+            _restPosition = _model.localPosition;
+
+            _kick = 0f;
+            _reloadAmount = 0f;
+            _isReloading = false;
+            _kickback = weapon.viewKickback;
+
+            CreateMuzzlePoint();
+        }
+
+        /// <summary>Скрывает модель, не уничтожая её.</summary>
+        public void Hide() => _holder.gameObject.SetActive(false);
+
+        public void Unhide() => _holder.gameObject.SetActive(true);
+
+        private void ClearModel()
+        {
+            if (_holder == null)
+                return;
+
+            for (int i = _holder.childCount - 1; i >= 0; i--)
+                Destroy(_holder.GetChild(i).gameObject);
+
+            _model = null;
+            _muzzle = null;
+        }
+
+        /// <summary>
+        /// Приводит модель к общему размеру и ставит её в заданную позицию.
+        /// Возвращает длину модели для расчёта отдачи.
+        /// </summary>
+        private float FitModel(WeaponDefinition weapon)
+        {
+            _model.localPosition = Vector3.zero;
+            _model.localRotation = Quaternion.identity;
+            _model.localScale = Vector3.one;
+
+            float longest = LongestSide(MeasureBounds(_model));
+            if (longest > 0.0001f)
+                _model.localScale = Vector3.one * (TargetSize / longest * weapon.viewScale);
+
+            Bounds bounds = MeasureBounds(_model);
+
+            // Смещение задаётся относительно центра модели, а не её края,
+            // иначе при смене оружия оно «прыгало» бы в кадре.
+            _model.localPosition = weapon.viewPosition - bounds.center;
+            _model.localRotation = Quaternion.Euler(weapon.viewRotation);
+
+            return LongestSide(bounds);
+        }
+
+        private void CreateMuzzlePoint()
+        {
+            var point = new GameObject("MuzzlePoint");
+            _muzzle = point.transform;
+            _muzzle.SetParent(_model, false);
+            _muzzle.localPosition = _model.forward * (_modelLength * 0.5f);
+        }
+
+        private static Bounds MeasureBounds(Transform model)
+        {
+            Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+                return new Bounds(Vector3.zero, Vector3.one);
+
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                bounds.Encapsulate(renderers[i].bounds);
+
+            return bounds;
+        }
+
+        private static float LongestSide(Bounds bounds) =>
+            Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+
+        // ─── Реакции на стрельбу и перезарядку ────────────────────
+
+        /// <summary>Отдача назад и короткая вспышка у дула.</summary>
+        public void PlayShot()
+        {
+            _kick = _kickback;
+            PlayFlash();
+        }
+
+        public void PlayReload() => _isReloading = true;
+
+        public void StopReload() => _isReloading = false;
+
+        // ─── Кадр ─────────────────────────────────────────────────
+
+        private void Update()
+        {
+            if (_model == null)
+                return;
+
+            _kick = Mathf.MoveTowards(_kick, 0f, Time.deltaTime * 4f);
+            _reloadAmount = Mathf.MoveTowards(_reloadAmount, _isReloading ? 1f : 0f, Time.deltaTime * 5f);
+
+            _model.localPosition = _restPosition
+                                   - _model.forward * (_kick * _modelLength)
+                                   + Vector3.down * (_reloadAmount * ReloadDrop);
+
+            UpdateFlash();
+        }
+
+        // ─── Вспышка ──────────────────────────────────────────────
+
+        private void PlayFlash()
+        {
+            if (_muzzle == null || _flashPrefab == null)
+                return;
+
+            Transform flash = RentFlash();
+            if (flash == null)
+                return;
+
+            flash.gameObject.SetActive(true);
+            flash.localPosition = Vector3.zero;
+            flash.localRotation = Random.rotation;
+            flash.localScale = Vector3.one * Random.Range(0.08f, 0.12f);
+
+            _flashTimer = FlashDuration;
+        }
+
+        private Transform RentFlash()
+        {
+            foreach (Transform flash in _flashes)
+            {
+                if (!flash.gameObject.activeSelf)
+                    return flash;
+            }
+
+            if (_flashes.Count >= FlashPoolSize)
+                return _flashes[0];
+
+            var instance = Instantiate(_flashPrefab, _muzzle);
+            instance.name = "MuzzleFlash";
+            _flashes.Add(instance.transform);
+            return instance.transform;
+        }
+
+        private void UpdateFlash()
+        {
+            if (_flashTimer <= 0f)
+                return;
+
+            _flashTimer -= Time.deltaTime;
+            if (_flashTimer > 0f)
+                return;
+
+            foreach (Transform flash in _flashes)
+                flash.gameObject.SetActive(false);
+        }
+    }
+}
