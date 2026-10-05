@@ -97,6 +97,29 @@ namespace AimTrainer.Tests.EditMode {
         }
 
         [Test]
+        public void TrainingLevels_HaveWhiteTargets() {
+            // Спрайт мишени белый, и окрашивание тренировочной зоны тоже белое:
+            // иначе цвет просто заливал кольца и мишень читалась как оранжевый круг.
+            foreach (LevelDefinition level in _database.levels.Where(l => l.zone == LevelZone.Training)) {
+                Assert.AreEqual(1f, level.targetColor.r, 0.02f,
+                    $"Уровень «{level.title}»: мишень должна оставаться белой по каналу R.");
+                Assert.AreEqual(1f, level.targetColor.g, 0.02f,
+                    $"Уровень «{level.title}»: мишень должна оставаться белой по каналу G.");
+                Assert.AreEqual(1f, level.targetColor.b, 0.02f,
+                    $"Уровень «{level.title}»: мишень должна оставаться белой по каналу B.");
+            }
+        }
+
+        [Test]
+        public void OtherZones_KeepColoredTargets() {
+            // Остальные зоны различаются цветом, иначе игрок не видит тип испытания.
+            foreach (LevelDefinition level in _database.levels.Where(l => l.zone != LevelZone.Training)) {
+                Assert.Less(level.targetColor.grayscale, 0.9f,
+                    $"Уровень «{level.title}»: мишень должна оставаться цветной, а не белой.");
+            }
+        }
+
+        [Test]
         public void Weapons_AreBalanced() {
             foreach (WeaponDefinition weapon in _database.weapons) {
                 Assert.Greater(weapon.magazineSize, 0);

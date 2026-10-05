@@ -1,8 +1,8 @@
-using Editor.AimTrainer;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using AimTrainer.UI;
+using Editor.AimTrainer;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;

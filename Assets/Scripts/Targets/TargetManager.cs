@@ -14,6 +14,9 @@ namespace AimTrainer.Targets {
     public sealed class TargetManager : MonoBehaviour {
         private const int PositionSearchAttempts = 16;
 
+        /// <summary>Путь префаба мишени в Resources. Создаётся генератором контента.</summary>
+        public const string PrefabResourcePath = "Prefabs/Target";
+
         private readonly List<Target> _alive = new List<Target>();
         private Bounds _area;
         private Transform _chaser;
@@ -21,6 +24,7 @@ namespace AimTrainer.Targets {
         /// <summary>Порядковый номер следующей мишени, доступной для поражения.</summary>
         private int _expectedSequence;
 
+        private GameObject _targetPrefab;
         private LevelDefinition _level;
         private float _motionTimeScale = 1f;
         private bool _sequenceOrder;
@@ -78,6 +82,14 @@ namespace AimTrainer.Targets {
             if (_level == null)
                 return;
 
+            _targetPrefab = Resources.Load<GameObject>(PrefabResourcePath);
+
+            if (_targetPrefab == null) {
+                Debug.LogError($"[TargetManager] Не найден префаб мишени по пути '{PrefabResourcePath}'. " +
+                               "Запустите Tools > Aim Trainer > Generate Content.");
+                return;
+            }
+
             _area = new Bounds(_level.spawnCenter, _level.spawnExtents * 2f);
             _staticSlots = _level.motion == TargetMotionKind.None ? BuildStaticSlots() : Array.Empty<Vector3>();
             _staticSlotCursor = 0;
@@ -129,16 +141,19 @@ namespace AimTrainer.Targets {
         }
 
         private void Spawn() {
-            if (_level == null || SpawnedCount >= _level.targetCount)
+            // Без префаба спавнить нечего: Instantiate(null) бросил бы исключение
+            // на каждом кадре, поэтому уровень просто останется пустым и честно
+            // уйдёт по таймеру, а причина будет видна в консоли.
+            if (_level == null || _targetPrefab == null || SpawnedCount >= _level.targetCount)
                 return;
 
-            GameObject target = new GameObject($"Target_{SpawnedCount:00}");
-            target.transform.SetParent(transform, false);
+            GameObject target = Instantiate(_targetPrefab, transform);
+            target.name = $"Target_{SpawnedCount:00}";
 
             // Позиция мировой: PickPosition считает от точки опоры менеджера.
             target.transform.position = PickPosition();
 
-            Target instance = target.AddComponent<Target>();
+            Target instance = target.GetComponent<Target>();
 
             TargetMotion motion = instance.GetComponent<TargetMotion>();
             if (_chaser != null)

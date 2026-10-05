@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using AimTrainer.Data;
 using AimTrainer.Scoring;
+using AimTrainer.Targets;
 using AimTrainer.UI;
 using UnityEditor;
 using UnityEngine;
@@ -17,6 +18,15 @@ namespace Editor.AimTrainer {
 
         /// <summary>Папка со сгенерированными спрайтами. Путь используется и в тестах.</summary>
         public const string GeneratedSpriteFolder = "Assets/Resources/Sprites";
+
+        /// <summary>Папка со сгенерированными префабами.</summary>
+        public const string GeneratedPrefabFolder = "Assets/Resources/Prefabs";
+
+        /// <summary>Путь префаба мишени. Читается из кода, поэтому проверяется тестом.</summary>
+        public const string TargetPrefabPath = GeneratedPrefabFolder + "/Target.prefab";
+
+        /// <summary>Путь того же префаба для Resources.Load.</summary>
+        public const string TargetPrefabResourcePath = "Prefabs/Target";
 
         private const int LevelCount = 25;
         private const int ReferenceCombo = 10;
@@ -54,6 +64,7 @@ namespace Editor.AimTrainer {
             EnsureFolders();
 
             GenerateSprites();
+            GenerateTargetPrefab();
             WeaponDefinition[] weapons = GenerateWeapons();
             UpgradeDefinition[] upgrades = GenerateUpgrades();
             BonusDefinition[] bonuses = GenerateBonuses();
@@ -173,6 +184,36 @@ namespace Editor.AimTrainer {
             }
         }
 
+        // ─── Префаб мишени ────────────────────────────────────────
+
+        /// <summary>
+        ///     Мишень собирается как префаб, а не в коде спавна. Состав объекта
+        ///     (коллайдер, движение, отрисовка) задаётся RequireComponent на самом
+        ///     Target, поэтому префаб достаточно дополнить спрайтом и сортировкой.
+        /// </summary>
+        private static void GenerateTargetPrefab() {
+            Directory.CreateDirectory(GeneratedPrefabFolder);
+
+            var host = new GameObject("Target");
+
+            try {
+                // Порядок важен: Target тянет за собой остальные компоненты через
+                // RequireComponent, а спрайт нужен всем, кто на него смотрит.
+                host.AddComponent<SpriteRenderer>();
+                host.AddComponent<Target>();
+
+                SpriteRenderer renderer = host.GetComponent<SpriteRenderer>();
+                renderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(
+                    $"{GeneratedSpriteFolder}/TargetDisc.png");
+                renderer.sortingOrder = 1;
+
+                PrefabUtility.SaveAsPrefabAsset(host, TargetPrefabPath);
+            }
+            finally {
+                Object.DestroyImmediate(host);
+            }
+        }
+
         // ─── Оружие ───────────────────────────────────────────────
 
         private static WeaponDefinition[] GenerateWeapons() {
@@ -197,6 +238,7 @@ namespace Editor.AimTrainer {
         private static WeaponDefinition CreateWeapon(string id, string name, string description, int order,
             int unlockScore, float fireInterval, bool automatic, int magazine, float reload, float spread,
             int pellets, float recoil, float scoreMultiplier, string tint) {
+          
             WeaponDefinition weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
             weapon.name = $"Weapon_{id}";
             weapon.id = id;
@@ -214,6 +256,7 @@ namespace Editor.AimTrainer {
             weapon.scoreMultiplier = scoreMultiplier;
             weapon.crosshairSpread = Mathf.Clamp(spread / 20f, 0.02f, 0.35f);
             weapon.tint = UiTheme.Hex(tint);
+            
             return weapon;
         }
 
@@ -434,8 +477,11 @@ namespace Editor.AimTrainer {
         private static void ApplyStageColors(LevelDefinition level) {
             switch (level.zone) {
                 case LevelZone.Training:
-                    level.targetColor = UiTheme.Hex("#FF8A2A");
-                    level.accentColor = UiTheme.Hex("#FFB066");
+                    // Спрайт мишени сам по себе белый с тёмными кольцами, поэтому
+                    // зона тренировки красится в белый: иначе оранжевый перекрашивал
+                    // мишень целиком и кольца теряли контраст.
+                    level.targetColor = UiTheme.Hex("#FFFFFF");
+                    level.accentColor = UiTheme.Hex("#D9D9D9");
                     break;
                 case LevelZone.Motion:
                     level.targetColor = UiTheme.Hex("#4FD08A");
@@ -523,6 +569,7 @@ namespace Editor.AimTrainer {
 
         private static void EnsureFolders() {
             Directory.CreateDirectory(GeneratedSpriteFolder);
+            Directory.CreateDirectory(GeneratedPrefabFolder);
             AssetDatabase.Refresh();
         }
     }
