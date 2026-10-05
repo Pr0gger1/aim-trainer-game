@@ -1,0 +1,218 @@
+@startuml 07-controllers
+'=====================================================================
+' Контроллеры экранов. Ни один не создаётся кодом в рантайме:
+' меню-экраны AddComponent-ятся композиторами при сборке сцены,
+' игровые — вручную расставлены в Game.unity.
+'=====================================================================
+
+title Контроллеры экранов
+
+!theme plain
+hide empty members
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #4C566A
+skinparam defaultFontSize 13
+
+package "Меню (композиторы)" #E8F0FE {
+
+class MainMenuController <<MonoBehaviour>> {
+  - TMP creditsLabel / starsLabel / weaponLabel
+  --
+  - Start()
+  - RefreshSummary(GameManager)
+}
+
+class LevelMapController <<MonoBehaviour>> {
+  - const ZoneWidth = 1444
+  - Transform content
+  - TMP summaryLabel / creditsLabel
+  --
+  - Start()
+  - Build() / GroupByZone() / BuildZone()
+  - BuildCard() / BuildStars()
+  - CardColor() / MakeVerticalLayout()
+  - OnLevelSelected(LevelDefinition)
+  - RefreshSummary()
+}
+
+class ArsenalController <<MonoBehaviour>> {
+  - const CardWidth = 1400
+  - const CardHeight = 220
+  - static UiGrid StatGrid
+  - Transform content
+  - TMP levelLabel / totalScoreLabel
+  - Button startButton
+  - GameObject startHint
+  - class CardWidgets
+  --
+  - Start() / - Build() / - BuildCard()
+  - OrderedWeapons() / BackgroundFor()
+  - TitleFor() / DescriptionFor() / StatsFor()
+  - Select() / RefreshSelection()
+}
+
+class UpgradesController <<MonoBehaviour>> {
+  - const RowWidth = 1400
+  - const RowHeight = 190
+  - Transform content
+  - TMP creditsLabel
+  - class RowWidgets
+  --
+  - Start() / - OnEnable() / - OnDisable()
+  - Build() / - BuildRow() / - Purchase()
+  - Refresh() / RefreshRow()
+  - DescribeEffect() / Percent()
+}
+
+class SettingsController <<MonoBehaviour>> {
+  - Transform content
+  - TMP creditsLabel / savePathLabel
+  --
+  - Start() / - OnEnable() / - OnDisable()
+  - Build()
+  - ApplyAudioVolumes()
+  - ResetProgress()
+  - MakeVerticalLayout()
+}
+
+class ResultsController <<MonoBehaviour>> {
+  - const StarsPerResult = 3
+  - 16 TMP-полей + RectTransform starsContainer
+  - Button nextLevelButton
+  - LevelResult _result
+  --
+  - Start() 'null-результат → карта'
+  - Fill() / BuildRecordNote() / BuildBestTimeNote()
+  - BuildStars() / SetupNextLevel()
+  - static Set(TMP, string)
+}
+
+class StarReveal <<MonoBehaviour>> {
+  + Play(int index, bool filled)
+  - Animate()
+}
+}
+
+package "Игра (вручную в Game.unity)" #FFF4E5 {
+
+class HudController <<MonoBehaviour>> {
+  - const MaxVisibleBonuses = 4
+  - LevelManager level
+  - CrosshairController crosshair
+  - 9 TMP + 2 Image
+  - Transform bonusContainer
+  - UiText[] _bonusLabels
+  - CanvasGroup[] _groups
+  --
+  - Awake() / - OnEnable() / - OnDisable()
+  + SetVisible(bool)
+  - OnSnapshot(HudSnapshot)
+  - CreateBonusLabels()
+  - UpdateCombo() / UpdateAmmo() / UpdateBonuses()
+}
+
+class CrosshairController <<MonoBehaviour>> {
+  - LevelManager level
+  - RectTransform crosshair
+  - Image[] segments
+  - float kickAmount = 14 / kickRecovery = 9
+  - float _baseScale / _kick
+  --
+  - Awake() 'CrosshairScale один раз'
+  - Update() / - OnEnable() / - OnDisable()
+  + SetVisible(bool)
+  - OnShotFired()
+  - UpdateColor()
+}
+
+class PauseModeController <<MonoBehaviour>> {
+  - GameObject pauseMenu
+  - GameObject firstSelectedButton
+  - HudController hud
+  --
+  + bool IsPaused
+  - Awake() / - Update() 'Escape'
+  + TogglePause() / Continue()
+  + RestartLevel() / ExitMenu()
+  - Pause()
+}
+}
+
+package "Сервисы" #F3E8FF {
+class GameManager <<MonoBehaviour>>
+class ProgressManager <<static>>
+class LevelManager <<MonoBehaviour>>
+class AudioManager <<MonoBehaviour>>
+class UiPanel
+class Loc <<static>>
+class Theme <<static>>
+class UpgradeManager <<static>>
+class UiFeedback
+}
+
+' ---------------- связи ----------------
+MainMenuController --> GameManager : "Ensure() в Start"
+MainMenuController --> ProgressManager : Credits
+MainMenuController --> AudioManager : "PlayMusic MenuTheme"
+LevelMapController --> GameManager : "SelectLevel + GoToArsenal"
+LevelMapController --> ProgressManager : "IsUnlocked, StarsFor"
+ArsenalController --> GameManager : "SelectWeapon, IsWeaponUnlocked"
+UpgradesController --> GameManager
+UpgradesController --> ProgressManager : "event Changed"
+UpgradesController --> UpgradeManager : "TryPurchase"
+SettingsController --> ProgressManager : "event Changed + SavePath"
+SettingsController --> AudioManager : "ApplyVolumes"
+ResultsController --> GameManager : "LastResult, FindLevel"
+ResultsController --> ProgressManager : "BestScoreFor, BestTimeFor"
+ResultsController --> UiPanel : "звёзды через UiKit"
+ResultsController ..> StarReveal : "AddComponent"
+
+LevelMapController ..> UiPanel
+ArsenalController ..> UiPanel
+UpgradesController ..> UiPanel
+SettingsController ..> UiPanel
+HudController ..> UiPanel : "CreateBonusLabels"
+ArsenalController ..> UiFeedback : "AddComponent вручную"
+LevelMapController ..> UiFeedback : "AddComponent вручную"
+
+HudController --> LevelManager : "event Updated"
+HudController --> HudSnapshot
+HudController --> CrosshairController : "SetVisible"
+CrosshairController --> LevelManager : "event ShotFired"
+CrosshairController --> ProgressManager : "CrosshairScale (разово)"
+PauseModeController --> HudController : "SetVisible"
+PauseModeController --> GameManager : "ReloadLevel / GoToMainMenu"
+PauseModeController --> AudioManager : "Sfx.UiClick"
+PauseModeController --> Time : "timeScale 0 / 1"
+
+note bottom of HudController
+  Единственный подписчик
+  LevelManager.Updated.
+  OnEnable раньше первого
+  снапшота: Awake
+  HudController выполняется
+  до Start LevelManager.
+end note
+
+note bottom of CrosshairController
+  CrosshairScale читается
+  один раз в Awake и на
+  Changed не подписан —
+  слайдер в настройках
+  требует перезагрузки
+  сцены. ShowFps, наоборот,
+  читается каждый кадр.
+end note
+
+legend right
+  <b>Правило</b>
+  Ни один контроллер
+  не создаётся кодом.
+  Меню — композиторами при
+  сборке сцен, игра —
+  вручную в Game.unity.
+endlegend
+
+@enduml

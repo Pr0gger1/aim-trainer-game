@@ -1,0 +1,280 @@
+@startuml 02-data
+'=====================================================================
+' Слой данных. ScriptableObject живёт в Assets/ как .asset,
+' Serializable-классы уезжают в JsonUtility.
+'=====================================================================
+
+title Слой данных — описание контента и сохранение прогресса
+
+!theme plain
+hide empty members
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #4C566A
+skinparam defaultFontSize 13
+skinparam classAttributeIconSize 0
+
+package "ScriptableObject" #FFE8E8 {
+
+class LevelDefinition <<SO>> {
+  + [Header Идентификация] int number = 1
+  + string title
+  + LevelType type
+  + LevelZone zone
+  --
+  + [Header Мишени] int targetCount = 10
+  + float targetSize = 0.8
+  + float targetLifetime
+  + float spawnInterval = 0.6
+  + int maxConcurrent = 3
+  + bool requireSequenceOrder
+  --
+  + [Header Движение] TargetMotionKind motion
+  + float moveSpeed / moveAmplitude
+  + float orbitRadius / orbitSpeed
+  --
+  + [Header Условия] float duration = 60
+  + int shotLimit
+  + float minAccuracy = 40
+  --
+  + [Header Очки] int baseTargetScore = 100
+  + int scoreOneStar / TwoStar / ThreeStar
+  --
+  + [Header Область] Vector3 spawnCenter / spawnExtents
+  + float minTargetDistance
+  --
+  + [Header Оформление] Color targetColor / accentColor
+  --
+  + string TypeLabel
+  + string ZoneLabel
+  + SanitizeThresholds()
+}
+
+class WeaponDefinition <<SO>> {
+  + string id / displayName / description
+  + int order / unlockScore
+  + Color tint
+  --
+  + float fireInterval / bool automatic
+  --
+  + int magazineSize / float reloadTime
+  --
+  + float spreadDegrees / int pellets
+  + float recoilDegrees
+  --
+  + float scoreMultiplier
+  + float crosshairSpread
+  --
+  + GameObject viewPrefab
+  + GameObject muzzleFlashPrefab
+  + Vector3 viewPosition / viewRotation
+  + float viewScale / viewKickback
+  --
+  + string FireRateLabel / SpreadLabel
+}
+
+class UpgradeDefinition <<SO>> {
+  + string id / displayName / description
+  + UpgradeEffectType effect
+  + int order
+  --
+  + int maxLevel
+  + int[] costs
+  + float[] values
+  --
+  + Color iconColor
+  --
+  + int EffectiveMaxLevel
+  + CostForLevel(int) int
+  + ValueForLevel(int) float
+  + NextCost(int, int) int
+}
+
+class BonusDefinition <<SO>> {
+  + string id / displayName
+  + BonusType type
+  + float duration
+  + float magnitude
+  + int maxActivationsPerLevel
+  + float unlockAfterFraction
+  + Color color
+}
+
+class GameDatabase <<SO>> {
+  + WeaponDefinition[] weapons
+  + LevelDefinition[] levels
+  + UpgradeDefinition[] upgrades
+  + BonusDefinition[] bonuses
+  --
+  + int starsPerLevel = 3
+  + int creditsPerStar = 60
+  + int creditsForRecord = 40
+  --
+  + LevelDefinition[] SortedLevels
+  + int LevelCount / TotalStars
+  + int EarnedStars / TotalScore
+  + FindLevel(int) LevelDefinition
+  + FindWeapon(string) WeaponDefinition
+  + AllBonuses() BonusDefinition[]
+  + FirstLockedLevelNumber() int
+  --
+  + OnValidate() 'editor only'
+  - LevelDefinition[] _sortedLevels
+}
+
+class GameAssets <<SO>> {
+  + Material floor/wall/cover/accentMaterial
+  --
+  + Sprite targetSprite
+  + Texture2D[] particleTextures
+  + Sprite[] crosshairSprites
+  --
+  + AudioClip[] shotSounds
+  + AudioClip[] impactSounds
+  + AudioClip[] uiSounds
+  + AudioClip[] completeSounds
+  --
+  + AudioClip gameMusic
+  --
+  + bool HasExternalAssets
+}
+}
+
+package "Serializable · JsonUtility" #E3F9E5 {
+class ProgressData {
+  + int version = 1
+  + int credits
+  + string selectedWeaponId = "pistol"
+  + List<LevelRecord> levels
+  + List<UpgradeRecord> upgrades
+  --
+  + float masterVolume / sfxVolume / musicVolume
+  + float mouseSensitivity / crosshairScale
+  + bool invertPitch / showFps
+  --
+  + Sanitize()
+}
+
+class LevelRecord {
+  + int levelNumber
+  + int stars / bestScore / bestCombo
+  + bool completed
+  + float bestAccuracy / bestTime
+  + int attempts
+}
+
+class UpgradeRecord {
+  + string id
+  + int level
+}
+}
+
+class LevelResult <<Serializable>> {
+  + int levelNumber / score
+  + int hits / misses / shots
+  + float accuracy / elapsedSeconds
+  + int bestCombo / stars
+  + bool passed
+  + int creditsAwarded
+  + float RemainingSeconds
+  --
+  + FormatTime() string
+  + static FormatSeconds(float) string
+}
+note left of LevelResult
+  Единственная мутируемая
+  «неизменяемая» структура:
+  creditsAwarded пишет
+  GameManager.SubmitResult
+  уже после BuildResult
+end note
+
+package "Enums" #F3E8FF {
+enum LevelType {
+  Static = 1
+  Moving = 2
+  Vanishing = 3
+  Combined = 4
+}
+enum LevelZone {
+  Training = 0
+  Motion
+  Reaction
+  Combined
+  Master
+}
+enum TargetMotionKind {
+  None = 0
+  Linear
+  Bounce
+  Orbit
+  Sine
+  Chase
+}
+enum BonusType {
+  SlowMotion = 0
+  DoubleScore
+  ExtraTime
+  PrecisionBonus
+}
+enum UpgradeEffectType {
+  WeaponSpread = 0
+  MagazineSize
+  ReloadSpeed
+  ComboMultiplier
+  ScoreGain
+  TargetSpeed
+  LevelTime
+}
+}
+
+' ---------------- связи ----------------
+GameDatabase "1" *-- "many" LevelDefinition
+GameDatabase "1" *-- "many" WeaponDefinition
+GameDatabase "1" *-- "many" UpgradeDefinition
+GameDatabase "1" *-- "many" BonusDefinition
+
+LevelDefinition --> LevelType
+LevelDefinition --> LevelZone
+LevelDefinition --> TargetMotionKind
+BonusDefinition --> BonusType
+UpgradeDefinition --> UpgradeEffectType
+
+ProgressData "1" *-- "many" LevelRecord
+ProgressData "1" *-- "many" UpgradeRecord
+
+' ---------------- пути на диске ----------------
+note top of GameDatabase
+  Resources.Load("Config/GameDatabase")
+  Assets/Resources/Config/GameDatabase.asset
+end note
+note top of GameAssets
+  Resources.Load("Config/GameAssets")
+  Assets/Resources/Config/GameAssets.asset
+end note
+note top of ProgressData
+  persistentDataPath/
+  aimtrainer_progress.json
+end note
+note bottom of LevelDefinition
+  Assets/Resources/Levels/Level_NN.asset
+end note
+note bottom of WeaponDefinition
+  pistol / rifle / shotgun / sniper
+  .asset — id используется
+  AssetCatalog.WeaponModelKeys
+end note
+
+legend right
+  <b>Разделение</b>
+  SO — контент, живёт в проекте.
+  Serializable — состояние игрока,
+  уезжает в JSON.
+
+  <b>Нюанс</b>
+  LevelType начинается с 1,
+  чтобы 0 был невалидным.
+endlegend
+
+@enduml

@@ -1,0 +1,385 @@
+@startuml 05-gameplay
+'=====================================================================
+' Игровые подсистемы. Оружие, мишени, очки, бонусы, эффекты, игрок.
+'=====================================================================
+
+title Игровые подсистемы — оружие, мишени, очки, бонусы, эффекты
+
+!theme plain
+hide empty members
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #4C566A
+skinparam defaultFontSize 13
+
+package "Оружие" #FFE8E8 {
+
+class WeaponController <<MonoBehaviour>> {
+  - Camera aimCamera
+  - UpgradeModifiers _upgrades
+  - float _bloom / _cooldown / _reloadTimer
+  - int _magazineSize / _shotsRemaining
+  --
+  + WeaponDefinition Weapon
+  + int AmmoInMagazine / MagazineSize
+  + int ShotsRemaining
+  + bool HasUnlimitedShots / IsOutOfAmmo
+  + bool IsReloading
+  + float ReloadProgress
+  --
+  + event Action ShotFired
+  + event Action<Target, Vector3> TargetHit
+  + event Action<Vector3> Missed
+  + event Action AmmoChanged
+  + event Action ReloadStarted / ReloadFinished
+  + event Action<float> RecoilRequested
+  --
+  - Awake() / - Update()
+  + Configure(WeaponDefinition, UpgradeModifiers, int)
+  + SetCamera(Camera)
+  + TryFire() bool
+  + CanFire() bool
+  + TryReload() bool
+  - Fire() / SpreadRays() / CompleteReload()
+  - AddBloom() / ApplySpread()
+}
+
+class WeaponViewModel <<MonoBehaviour>> {
+  - Camera viewCamera
+  - GameObject _flashPrefab
+  - Transform _holder / _model / _muzzle
+  - List<Transform> _flashes
+  --
+  + Show(WeaponDefinition)
+  + Hide() / Unhide()
+  + PlayShot() / PlayReload() / StopReload()
+  - Awake() / - Update()
+  - FitModel() / CreateMuzzlePoint()
+  - StripColliders()
+}
+}
+
+package "Мишени" #E3F9E5 {
+
+class TargetManager <<MonoBehaviour>> {
+  + const PrefabResourcePath = "Prefabs/Target"
+  + const PositionSearchAttempts = 16
+  --
+  - List<Target> _alive
+  - Bounds _area
+  - Transform _chaser
+  - LevelDefinition _level
+  - UpgradeModifiers _upgrades
+  --
+  + int AliveCount / SpawnedCount
+  + int ResolvedCount / TotalCount
+  + int RemainingToSpawn
+  + bool IsComplete
+  + float MotionTimeScale
+  --
+  + event Action<Target> TargetSpawned / TargetHit
+  + event Action<Target> TargetExpired
+  + event Action AllTargetsResolved
+  --
+  - Update()
+  + Begin(LevelDefinition, UpgradeModifiers, Transform)
+  + Clear()
+  + NotifyResolved(Target, bool wasHit)
+  - Spawn() / SpawnInitialBatch()
+  - PickPosition() / RandomPosition()
+  - BuildStaticSlots() / BuildSettings(int)
+  - AdvanceExpectedSequence()
+}
+
+class Target <<MonoBehaviour>> {
+  + [RequireComponent] SphereCollider
+  + [RequireComponent] TargetMotion
+  + [RequireComponent] TargetVisual
+  --
+  - TargetManager _manager
+  - TargetMotion _motion
+  - TargetVisual _visual
+  - float radius / _lifetime / _remaining
+  - bool _hittable / _reported
+  - float _motionTimeScale
+  --
+  + TargetState State
+  + int SequenceIndex
+  + float Radius
+  + bool IsAlive
+  + float MotionTimeScale
+  --
+  - Update()
+  + Initialize(TargetManager, TargetSpawnSettings)
+  + TryHit() bool
+  + Expire()
+  + SetHittable(bool)
+}
+
+class TargetMotion <<MonoBehaviour>> {
+  + [RequireComponent] Target
+  - float speedScale
+  --
+  - Bounds _area
+  - Transform _chaser
+  - TargetMotionKind _kind
+  --
+  + Configure(kind, speed, amp, orbitR, orbitS, Bounds, anchor)
+  + Tick(float) float
+  + SetSpeedScale(float)
+  + SetChaser(Transform)
+}
+
+class TargetVisual <<MonoBehaviour>> {
+  + [RequireComponent] Target / SpriteRenderer
+  + const SpriteResourcePath = "Sprites/TargetDisc"
+  --
+  - bool billboard
+  - static Sprite _sharedSprite / _fallbackSprite
+  - static bool _sharedApplied
+  - MaterialPropertyBlock _propertyBlock 'не используется'
+  --
+  + static string ActiveSpriteName
+  + Apply(Color)
+  + SetFade(float)
+  + SetLocked(bool)
+  + PlayAppear() / PlayHit() / PlayExpire()
+  - Awake() / - LateUpdate()
+  - CreateFallbackSprite()
+}
+
+class TargetSpawnSettings <<readonly struct>> {
+  + TargetMotionKind Motion
+  + float MotionSpeed / MotionAmplitude
+  + float OrbitRadius / OrbitSpeed
+  + float Size / Lifetime
+  + int SequenceIndex
+  + Color Color
+  + Color AccentColor 'не читается'
+  + Bounds SpawnArea
+  + Vector3 Anchor
+}
+}
+
+package "Очки" #FFF4E5 {
+class ScoreManager <<class>> {
+  - const PointsPerRemainingSecond = 8
+  - const PointsPerAccuracyPercent = 3
+  --
+  - LevelDefinition _level
+  - UpgradeModifiers _upgrades
+  - WeaponDefinition _weapon
+  --
+  + ComboTracker Combo
+  --
+  + int Score / TimeBonus / AccuracyBonus
+  + int Hits / Misses / Shots
+  + float Accuracy
+  + int LastHitPoints
+  + float BonusScoreMultiplier
+  + float ComboBonus
+  --
+  + RegisterShot()
+  + RegisterHit() int
+  + RegisterMiss()
+  + ApplyCompletionBonuses(float)
+  + BuildResult(float, float) LevelResult
+  --
+  + static TypeFactorFor(LevelType) float
+  + static SizeFactorFor(float) float
+}
+
+class ComboTracker <<class>> {
+  + int Current / Best
+  + float ComboBonusPerStep
+  + float Multiplier
+  --
+  + RegisterHit() / RegisterMiss() / Reset()
+}
+
+class ComboRules <<static>> {
+  + static int MaxStreak = 30
+  + static MultiplierFor(int, float) float
+  + static NextThreshold(int) int
+}
+
+class StarEvaluator <<static>> {
+  + static Evaluate(LevelDefinition, int, float) int
+  + static Label(int) string
+}
+}
+
+package "Бонусы" #F3E8FF {
+class BonusManager <<MonoBehaviour>> {
+  - Dictionary<string,int> _activations
+  - List<ActiveBonus> _active
+  - List<ActiveBonusInfo> _view
+  - BonusDefinition[] _definitions
+  - float _levelDuration
+  --
+  + float ScoreMultiplier = 1
+  + float TargetSpeedMultiplier = 1
+  + float ComboBonus
+  + bool HasActiveBonus
+  --
+  + event Action<BonusDefinition> BonusActivated
+  + event Action<BonusDefinition> BonusEnded
+  + event Action<float> ExtraTimeRequested
+  --
+  + Begin(LevelDefinition, GameDatabase, UpgradeModifiers)
+  + Tick(float elapsed, float dt)
+  + Clear()
+  + GetActiveBonuses() IReadOnlyList
+  - TriggerDueBonuses(float) / TryTrigger()
+  - RecalculateModifiers()
+}
+
+class ActiveBonusInfo <<readonly struct>> {
+  + string Label
+  + Color Color
+  + float Remaining / Total
+  + float RemainingFraction
+}
+
+class ActiveBonus <<class>> {
+  + BonusDefinition Definition
+  + float Remaining
+}
+}
+
+package "Эффекты" #E8F0FE {
+class EffectsDirector <<MonoBehaviour>> {
+  - int spritePoolSize = 24
+  - int labelPoolSize = 16
+  - Stack<EffectSprite> _freeSprites
+  - Stack<FloatingLabel> _freeLabels
+  - Transform _root
+  --
+  - Awake()
+  + ShowHit(Vector3, bool)
+  + ShowScore(Vector3, int, bool)
+  + ShowMiss(Vector3)
+  - EnsureInitialized() / CreateSprite() / CreateLabel()
+  - ReleaseSprite() / ReleaseLabel()
+}
+
+class EffectSprite <<MonoBehaviour>> {
+  + [RequireComponent] SpriteRenderer
+  - float duration / startScale / endScale
+  --
+  + Play(Vector3, Color, float, Action<EffectSprite>)
+  + Recycle()
+  - Animate()
+}
+
+class FloatingLabel <<MonoBehaviour>> {
+  - TextMeshPro _label
+  - float riseDistance / duration
+  --
+  + Play(Vector3, Vector3, string, Color, Action<FloatingLabel>)
+  + Recycle()
+  - Animate()
+}
+}
+
+package "Игрок" #EFEFEF {
+class FirstPersonController <<MonoBehaviour>> {
+  + CharacterController controller
+  + Transform playerCamera
+  + [SerializeField] Animator animator
+  --
+  - float _pitch / _recoilPitch / _verticalVelocity
+  - bool _lookEnabled
+  - static int MoveAxis 'Blend'
+  --
+  + float MouseSensitivity
+  + AddRecoil(float)
+  + SetLookEnabled(bool)
+  + LockCursor()
+  --
+  - Start() / - Update()
+  - ResolveAnimator() / HandleLook()
+  - HandleMovement() / UpdateAnimator()
+}
+
+class ProceduralWalk <<MonoBehaviour>> <<dead code>> {
+  + [RequireComponent] Animator
+  - Transform 20 костей + 20 покоящихся поз
+  --
+  - Awake() 'выключает Animator'
+  - LateUpdate()
+  - OnDisable() 'RestorePose'
+  --
+  note right
+    Не подключён ни к одной
+    сцене и ни к одному
+    префабу. При подключении
+    отключит Animator и
+    станет конкурировать
+    с Blend Tree из
+    FirstPersonController.
+  end note
+}
+}
+
+' ---------------- связи ----------------
+WeaponController --> WeaponDefinition : "Configure"
+WeaponController --> UpgradeModifiers : "MagazineFor / ReloadFor"
+WeaponController ..> Target : "GetComponentInParent → TryHit"
+WeaponViewModel --> WeaponDefinition : "viewPrefab, muzzleFlashPrefab"
+WeaponViewModel ..> Target : "срезает коллайдеры"
+
+TargetManager o-- Target : "Instantiate Resources"
+TargetManager ..> TargetSpawnSettings : "BuildSettings()"
+TargetManager --> LevelDefinition : "spawnCenter и прочее"
+TargetManager --> UpgradeModifiers : "TargetSpeedMultiplier"
+TargetManager --> Target : "NotifyResolved ←"
+Target --> TargetManager : "NotifyResolved()"
+Target *-- TargetMotion
+Target *-- TargetVisual
+Target o-- SphereCollider : radius = size/2
+Target ..> TargetSpawnSettings : "Initialize()"
+TargetMotion --> TargetMotionKind : "switch по 6 видам"
+TargetVisual --> GameAssetsAccess : "targetSprite"
+TargetVisual --> Theme : "White, WithAlpha"
+BonusManager o-- BonusDefinition : "database.AllBonuses()"
+BonusManager o-- ActiveBonus : "мутируемый список"
+BonusManager ..> ActiveBonusInfo : "пересобирает общий буфер"
+BonusManager --> LevelDefinition : duration
+BonusManager --> UpgradeModifiers : LevelTimeBonus, TargetSpeed
+ScoreManager o-- ComboTracker
+ScoreManager --> LevelDefinition : baseTargetScore, type, targetSize
+ScoreManager --> WeaponDefinition : scoreMultiplier
+ScoreManager --> UpgradeModifiers : ScoreMultiplier
+ScoreManager ..> StarEvaluator : "Evaluate()"
+ScoreManager ..> LevelResult : "BuildResult()"
+ComboTracker --> ComboRules
+EffectsDirector o-- EffectSprite : "AddComponent, 24 шт"
+EffectsDirector o-- FloatingLabel : "AddComponent, 16 шт"
+EffectsDirector --> GameAssetsAccess : ParticleOrFallback
+EffectsDirector --> Theme : Hit/Critical/Miss/Score
+EffectSprite *-- SpriteRenderer
+FloatingLabel *-- TextMeshPro
+FirstPersonController --> ProgressManager : "настройки мыши"
+FirstPersonController --> UiManager : "SetCursorLocked"
+FirstPersonController o-- CharacterController
+FirstPersonController ..> Animator : "ResolveAnimator"
+ProceduralWalk ..> Animator : "отключает"
+ProceduralWalk ..> FirstPersonController : "конфликт"
+
+legend right
+  <b>Направление</b>
+  TargetManager → Target:
+  вниз по иерархии.
+  Target → TargetManager:
+  единственный аплифт
+  в проекте.
+
+  <b>Разрушает объект</b>
+  TargetVisual (в корутине).
+  Менеджеры только ведут
+  состояние и списки.
+endlegend
+
+@enduml

@@ -1,0 +1,114 @@
+@startuml 09-seq-boot
+'=====================================================================
+' Загрузка игры: от входа в сцену до первого кадра уровня.
+'=====================================================================
+
+title Последовательность: старт игры
+
+!theme plain
+hide empty members
+skinparam shadowing false
+skinparam sequenceArrowThickness 1
+skinparam defaultFontSize 12
+
+actor "Игрок" as P
+participant "GameManager" as GM
+participant "ProgressStore" as PS
+participant "ProgressManager" as PM
+participant "AudioManager" as AM
+participant "UiManager" as UM
+participant "LevelManager" as LM
+participant "UpgradeManager" as UPG
+participant "ScoreManager" as SM
+participant "WeaponController" as WC
+participant "TargetManager" as TMgr
+participant "BonusManager" as BM
+participant "WeaponViewModel" as WM
+participant "FirstPersonController" as PL
+participant "HudController" as HC
+
+== Сцена загружается ==
+
+P -> GM : вход в любую сцену
+GM -> GM : "Instance != null\nи != this?"
+GM -> GM : Destroy(gameObject)
+GM -> GM : Instance = this\nDontDestroyOnLoad
+GM -> GM : "Resources.Load\nGameDatabase"
+
+GM -> PM : RestoreSelectionFromProgress
+PM -> PS : Load()
+PS -> PS : "ReadAllText\nFromJson\nSanitize"
+PS --> PM : ProgressData
+PM --> GM : SelectedWeaponId\nIsUnlocked(levelN)
+GM -> GM : "Database.FindWeapon\nDatabase.FindLevel"
+
+GM -> AM : Exists?
+AM -> AM : "AddComponent\nDDOL + 12 голосов"
+AM -> PM : MasterVolume / Sfx / Music
+AM -> AM : ApplyVolumes()
+
+GM -> UM : Exists?
+UM -> UM : AddComponent
+UM -> UM : "ComposeOverlay:\nCanvas + Fade + Fps"
+UM -> PM : ShowFps
+
+GM -> GM : "SceneManager.sceneLoaded\n+= OnSceneLoaded"
+
+== Game.unity ==
+
+LM -> GM : Ensure()
+GM --> LM : "Instance (уже есть)"
+
+LM -> LM : BeginAttempt()
+LM -> GM : SelectedLevel / SelectedWeapon
+LM -> UPG : "ComputeModifiers\n(database)"
+UPG -> PM : "UpgradeLevel(id) ×N"
+PM --> UPG : уровни
+UPG -> UPG : "fold 7 аккумуляторов"
+UPG --> LM : UpgradeModifiers
+
+LM -> SM : "new ScoreManager\n(level, weapon, mods)"
+SM -> SM : "Combo.ComboBonusPerStep\n= mods.ComboBonusPerStep"
+
+LM -> WC : SetCamera(playerCamera)
+LM -> WC : "Configure(weapon, mods, shotLimit)"
+LM -> WC : "-= += 6 подписок"
+note right of WC
+  ShotFired / TargetHit / Missed
+  RecoilRequested
+  ReloadStarted / ReloadFinished
+end note
+
+LM -> BM : "Begin(level, database, mods)"
+BM -> BM : RecalculateModifiers()
+
+LM -> TMgr : "Begin(level, mods, player.transform)"
+TMgr -> TMgr : Clear() 'Destroy без событий'
+TMgr -> TMgr : "Resources.Load\nPrefabs/Target"
+TMgr -> TMgr : "Bounds(spawnCenter,\nspawnExtents*2)"
+TMgr -> TMgr : BuildStaticSlots() 'если motion==None'
+TMgr -> TMgr : SpawnInitialBatch()
+
+LM -> LM : "TimeRemaining = duration\n+ LevelTimeBonus"
+LM -> LM : "State = Running"
+LM -> WM : Show(SelectedWeapon)
+LM -> PL : LockCursor()
+LM -> AM : "PlayMusic GameTheme"
+LM -> HC : "PushSnapshot()\n→ event Updated"
+
+note over LM, HC
+  HudController.Awake выполняется
+  раньше LevelManager.Start,
+  поэтому первый кадр
+  не теряется.
+end note
+
+== Каждый кадр ==
+
+LM -> LM : Update()
+LM -> BM : "Tick(elapsed, dt)"
+LM -> LM : "SyncBonuses()\nScore.Mods, targets.MotionTimeScale"
+LM -> LM : ShouldFinishAttempt()
+LM -> HC : "PushSnapshot()\n→ event Updated"
+
+@enduml

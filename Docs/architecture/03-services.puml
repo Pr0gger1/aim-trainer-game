@@ -1,0 +1,198 @@
+@startuml 03-services
+'=====================================================================
+' Статические сервисы. У всех нет состояния сцены:
+' они переживают смену сцены и не хранят GameObject.
+'=====================================================================
+
+title Статические сервисы — прогресс, улучшения, оценки
+
+!theme plain
+hide empty members
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #4C566A
+skinparam defaultFontSize 13
+
+package "Прогресс" #FFF4E5 {
+
+class ProgressManager <<static>> {
+  + static ProgressData Data
+  + static int Credits
+  + static string SelectedWeaponId
+  --
+  + static float MasterVolume / SfxVolume / MusicVolume
+  + static float MouseSensitivity / CrosshairScale
+  + static bool InvertPitch / ShowFps
+  --
+  + static event Action Changed
+  --
+  + static Save()
+  + static ResetAll()
+  --
+  + static IsUnlocked(LevelDefinition) bool
+  + static GetRecord(int) LevelRecord
+  + static IsCompleted(int) bool
+  + static StarsFor(int) int
+  + static BestScoreFor(int) int
+  + static BestTimeFor(int) float
+  + static RecordResult(...) LevelOutcome
+  --
+  + static AddCredits(int)
+  + static TrySpendCredits(int) bool
+  + static UpgradeLevel(string) int
+  + static SetUpgradeLevel(string, int)
+  + static SelectWeapon(string)
+  --
+  - static ProgressData _data
+  - static NotifyChanged()
+}
+
+class ProgressStore <<static>> {
+  + static string SavePath
+  + static bool Exists
+  --
+  + static Load() ProgressData
+  + static Save(ProgressData)
+  + static Delete()
+}
+
+class LevelOutcome <<struct>> {
+  + LevelRecord Record
+  + int StarsGained
+  + bool NewBestScore
+}
+}
+
+package "Улучшения" #E3F9E5 {
+
+class UpgradeManager <<static>> {
+  + static ComputeModifiers(GameDatabase) UpgradeModifiers
+  + static LevelOf(UpgradeDefinition) int
+  + static IsMaxed(UpgradeDefinition) bool
+  + static NextCost(UpgradeDefinition) int
+  + static TryPurchase(UpgradeDefinition) bool
+}
+
+class UpgradeModifiers <<readonly struct>> {
+  + float SpreadMultiplier = 1
+  + int BonusMagazine = 0
+  + float ReloadMultiplier = 1
+  + float ComboBonusPerStep = 0
+  + float ScoreMultiplier = 1
+  + float TargetSpeedMultiplier = 1
+  + float LevelTimeBonus = 0
+  --
+  + static UpgradeModifiers None
+  + MagazineFor(int) int
+  + ReloadFor(float) float
+}
+note left of UpgradeModifiers
+  Единственный
+  readonly struct:
+  иммутабельный снимок
+  всех купленных
+  улучшений на момент
+  старта уровня.
+end note
+}
+
+package "Оценка попытки" #FFE8E8 {
+class StarEvaluator <<static>> {
+  + static Evaluate(LevelDefinition, int, float) int
+  + static Label(int) string
+}
+
+class ComboRules <<static>> {
+  + static int MaxStreak = 30
+  + static MultiplierFor(int, float) float
+  + static NextThreshold(int) int
+}
+
+class ComboTracker <<class>> {
+  + int Current / Best
+  + float ComboBonusPerStep
+  + float Multiplier
+  --
+  + RegisterHit()
+  + RegisterMiss()
+  + Reset()
+}
+}
+
+package "Внешние ассеты" #F3E8FF {
+class GameAssetsAccess <<static>> {
+  + static GameAssets Current
+  + static void Invalidate()
+  + static Pick<T>(T[]) T
+  + static TargetSpriteOrFallback(Sprite) Sprite
+  + static ParticleOrFallback(Texture2D) Texture2D
+}
+
+class Theme <<static>> {
+  + static Color 40+ цветов
+  + static int FontTitle/Heading/Body/Caption
+  --
+  + static TMP_FontAsset Font
+  + static Hex(string) Color
+  + static WithAlpha(Color, float) Color
+}
+
+class Loc <<static>> {
+  + static Language Current
+  + static T(key) string
+  + static F(key, args) string
+  + static SetLanguage(Language)
+  --
+  + static class Common
+  + static class MainMenu
+  + static class Hud / Results / Settings
+  + static class LevelType / Weapon / Upgrade / Bonus
+  + static class LevelTitle
+}
+}
+
+package "Навигация" #E8F0FE {
+class SceneNames <<static>> {
+  + const MainMenu
+  + const LevelMap
+  + const Arsenal
+  + const Upgrades
+  + const Settings
+  + const Game
+  + const Results
+}
+}
+
+' ---------------- связи ----------------
+ProgressManager "1" --> "many" ProgressStore : "IO"
+ProgressManager --> ProgressData : "лениво"
+ProgressStore --> ProgressData : "FromJson / ToJson"
+ProgressManager ..> LevelOutcome : "возвращает"
+ProgressManager ..> LevelRecord : "GetRecord создаёт"
+
+UpgradeManager --> UpgradeDefinition : "читает"
+UpgradeManager --> ProgressManager : "уровни"
+UpgradeManager --> GameDatabase : "upgrades[]"
+UpgradeManager ..> UpgradeModifiers : "создаёт"
+
+ComboTracker --> ComboRules : "MultiplierFor"
+StarEvaluator --> LevelDefinition : "пороги"
+
+GameAssetsAccess --> GameAssets : "Resources.Load"
+
+legend right
+  <b>Побочные эффекты</b>
+  ProgressManager.NotifyChanged
+  <b>пишет файл на каждый сеттер</b>
+  и сразу стреляет Changed.
+  Покупка улучшения = 2 записи.
+
+  <b>UpgradeManager</b>
+  7 аккумуляторов → 1
+  иммутабельный struct,
+  который инжектится в
+  4 подсистемы при старте.
+endlegend
+
+@enduml

@@ -1,0 +1,208 @@
+@startuml 04-core
+'=====================================================================
+' Ядро. GameManager живёт через все сцены (DontDestroyOnLoad),
+' LevelManager — оркестратор одной попытки.
+'=====================================================================
+
+title Ядро — GameManager и LevelManager
+
+!theme plain
+hide empty members
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #4C566A
+skinparam defaultFontSize 13
+
+class GameManager <<MonoBehaviour>> {
+  - const DatabaseResourcePath = "Config/GameDatabase"
+  --
+  + static GameManager Instance
+  + static GameManager Ensure()
+  --
+  + GameDatabase Database
+  + LevelDefinition SelectedLevel
+  + WeaponDefinition SelectedWeapon
+  + LevelResult LastResult
+  + int Credits
+  --
+  + event Action<LevelResult> LevelCompleted
+  --
+  - Awake() 'singleton + DDOL'
+  - OnDestroy()
+  - OnSceneLoaded()
+  - LoadDatabase()
+  --
+  + RestoreSelectionFromProgress()
+  + SelectWeapon(WeaponDefinition)
+  + SelectLevel(LevelDefinition)
+  + IsWeaponUnlocked(WeaponDefinition) bool
+  + SubmitResult(LevelResult) LevelResult
+  --
+  + LoadScene(string)
+  + GoToMainMenu() / GoToLevelMap()
+  + GoToArsenal() / GoToUpgrades() / GoToSettings()
+  + StartSelectedLevel() / ShowResults()
+  + ReloadLevel() / QuitApplication()
+}
+
+class LevelManager <<MonoBehaviour>> {
+  - TargetManager targets
+  - WeaponController weapon
+  - BonusManager bonuses
+  - FirstPersonController player
+  - Camera playerCamera
+  - EffectsDirector effects
+  - [FormerlySerializedAs] WeaponViewModel viewModel
+  --
+  - GameManager _game
+  - UpgradeModifiers _upgrades
+  --
+  + LevelState State
+  + LevelDefinition Level
+  + ScoreManager Score
+  + LevelResult Result
+  + WeaponController Weapon
+  + BonusManager Bonuses
+  + TargetManager Targets
+  + float TimeRemaining / Elapsed
+  --
+  + event Action<LevelResult> Finished
+  + event Action<HudSnapshot> Updated
+  --
+  - Start() / - Update() / - OnDisable()
+  - BeginAttempt() / FinishAttempt()
+  - ConfigureWeapon() / ConfigureBonuses() / StartTargets()
+  - SyncBonuses() / PushSnapshot()
+  - OnShotFired() / OnTargetHit() / OnMissed()
+  - OnRecoilRequested() / AddBonusTime()
+  - ShouldFinishAttempt()
+  - Unsubscribe()
+  --
+  + AbandonAttempt()
+  + LockCursor()
+}
+
+class HudSnapshot <<readonly struct>> {
+  + LevelDefinition Level
+  --
+  + int Score / Hits / Misses / Shots
+  + float TimeRemaining / Accuracy
+  + int Combo
+  + float ComboMultiplier
+  + WeaponDefinition Weapon
+  --
+  + int MagazineSize / AmmoInMagazine / ShotsRemaining
+  + bool UnlimitedShots / IsReloading
+  + float ReloadProgress
+  --
+  + IReadOnlyList<ActiveBonusInfo> Bonuses
+  --
+  + string LevelTitle
+  + string LevelSubtitle
+}
+
+class AudioManager <<MonoBehaviour>> {
+  - Dictionary<Sfx,string> ClipNames
+  - Dictionary<Sfx,AudioClip> Cache
+  - List<AudioSource> _voices
+  --
+  + static AudioManager Instance
+  + static bool Exists
+  --
+  - Awake() 'пул из 12 голосов + DDOL'
+  - CreateVoices() / ResolveClip()
+  --
+  + PlaySfx(Sfx, float, float)
+  + PlayMusic(string, float)
+  + StopMusic(float)
+  + ApplyVolumes()
+  + static Sfx ShotSoundFor(string)
+}
+
+class UiManager <<MonoBehaviour>> {
+  - Image _fade
+  - TMP_FontAsset _fpsLabel
+  --
+  + static UiManager Instance
+  + static bool Exists
+  + static bool IsTransitioning
+  --
+  - Awake() 'ComposeOverlay'
+  - Update() 'FPS'
+  --
+  + static SetCursorLocked(bool)
+  + StartFadeIn(float)
+  + TransitionTo(Action, float)
+}
+
+enum LevelState {
+  Idle
+  Running
+  Finished
+}
+
+' ---------------- связи ----------------
+GameManager o-- GameDatabase : "Resources.Load"
+GameManager --> LevelDefinition : "Selected"
+GameManager --> WeaponDefinition : "Selected"
+GameManager --> LevelResult : "Last / Submit"
+GameManager --> ProgressManager
+GameManager --> SceneNames
+GameManager ..> AudioManager : "создаёт в Awake"
+GameManager ..> UiManager : "создаёт в Awake"
+GameManager ..> LevelDefinition : "FindLevel"
+
+LevelManager o-- TargetManager : "[SerializeField]"
+LevelManager o-- WeaponController : "[SerializeField]"
+LevelManager o-- BonusManager : "[SerializeField]"
+LevelManager o-- FirstPersonController : "[SerializeField]"
+LevelManager o-- EffectsDirector : "[SerializeField]"
+LevelManager o-- WeaponViewModel : "[SerializeField]"
+LevelManager o-- Camera : playerCamera
+LevelManager *-- ScoreManager : "new, 1 на попытку"
+LevelManager --> LevelState : State
+LevelManager ..> HudSnapshot : "PushSnapshot каждый кадр"
+LevelManager --> GameManager : "Ensure()"
+LevelManager --> UpgradeManager : "ComputeModifiers"
+LevelManager --> UpgradeModifiers : "хранит"
+LevelManager --> LevelDefinition : Level
+LevelManager --> AudioManager : "PlayMusic / PlaySfx"
+LevelManager ..> UiManager : "SetCursorLocked"
+
+class HudController <<MonoBehaviour>> {
+  - LevelManager level
+  + OnSnapshot(HudSnapshot)
+  + SetVisible(bool)
+}
+
+LevelManager --> HudController : "event Updated (HudSnapshot)"
+
+note right of LevelManager
+  <b>Единственная точка сборки</b>
+  В LevelManager.Start собираются
+  все подписки между подсистемами.
+  WeaponController не знает
+  про ScoreManager, Target —
+  про Effects. Всё связывает
+  LevelManager и разбирает
+  в OnDisable.
+end note
+
+note left of GameManager
+  <b>Singleton</b>
+  Дубликат в новой сцене
+  уничтожается в Awake.
+  Instance переживает
+  смену сцены.
+end note
+
+legend right
+  <b>События LevelManager</b>
+  Updated — каждый кадр,
+  несёт HudController.
+  <b>Finished</b> — подписчиков
+  в проекте нет.
+endlegend
+
+@enduml

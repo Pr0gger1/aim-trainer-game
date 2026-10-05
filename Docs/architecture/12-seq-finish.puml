@@ -1,0 +1,115 @@
+@startuml 12-seq-finish
+'=====================================================================
+' Завершение попытки и переход между сценами.
+'=====================================================================
+
+title Последовательность: финиш уровня и переход между сценами
+
+!theme plain
+hide empty members
+skinparam shadowing false
+skinparam sequenceArrowThickness 1
+skinparam defaultFontSize 12
+
+participant "LevelManager" as LM
+participant "ScoreManager" as SM
+participant "StarEvaluator" as SE
+participant "TargetManager" as TMgr
+participant "AudioManager" as AM
+participant "GameManager" as GM
+participant "ProgressManager" as PM
+participant "ProgressStore" as PS
+participant "UiManager" as UM
+participant "ResultsController" as RC
+
+== Проверка условий ==
+
+loop каждый кадр
+  LM -> LM : ShouldFinishAttempt()
+  note right of LM
+    Время вышло
+    <b>или</b>
+    лимит выстрелов исчерпан
+    <b>или</b>
+    все мишени разрешены
+    <b>или</b>
+    AbandonAttempt()
+  end note
+end
+
+== Завершение ==
+
+LM -> LM : "FinishAttempt()\nState = Finished\n(защита от повтора)"
+LM -> SM : "ApplyCompletionBonuses(TimeRemaining)"
+SM -> SM : "TimeBonus = остаток × 8\n× точность/100\n× WeaponFactor"
+SM -> SM : "AccuracyBonus = точность × 3"
+LM -> SM : "BuildResult(Elapsed, TimeRemaining)"
+SM -> SE : "Evaluate(level, Score, Accuracy)"
+SE --> SM : "stars 0..3\nточность — жёсткий порог"
+SM --> LM : "LevelResult"
+
+== Награда и сохранение ==
+
+LM -> GM : SubmitResult(result)
+GM -> GM : "LastResult = result"
+GM -> GM : "CalculateReward()\nscore × 0.02 + creditsForRecord\n0 если !passed"
+GM -> PM : "RecordResult(level, ...)"
+PM -> PM : "attempts++\ncompleted |= stars > 0\nbestScore/BestTime = max"
+PM -> PS : Save(data)
+PS -> PS : "Sanitize → .tmp →\ndelete → File.Move"
+PM --> GM : LevelOutcome
+GM -> PM : "AddCredits(reward\n+ StarsGained × creditsPerStar)"
+PM -> PS : Save(data) 'второй раз'
+PM -> GM : "event Changed"
+GM --> GM : "event LevelCompleted"
+
+== Уборка ==
+
+LM -> TMgr : Clear()
+LM -> LM : LockCursor()
+LM -> AM : "PlaySfx(LevelComplete\nили LevelFailed)"
+LM -> LM : "event Finished"
+
+== Переход ==
+
+LM -> GM : ShowResults()
+GM -> UM : "CanStreamedLevelBeLoaded?"
+GM -> UM : "TransitionTo(() => LoadScene)"
+UM -> UM : "_isTransitioning = true"
+UM -> UM : "RampAlpha(1)\nunscaledDeltaTime"
+
+note right of UM
+  TransitionTo выходит рано,
+  если IsTransitioning уже true —
+  это защита от двойного
+  клика по кнопке.
+end note
+
+UM -> UM : "Time.timeScale = 1\nснятие паузы перед загрузкой"
+UM -> UM : SetCursorLocked(false)
+UM -> UM : loadScene()
+UM -> UM : "_isTransitioning = false"
+
+GM -> GM : "sceneLoaded → OnSceneLoaded"
+GM -> UM : StartFadeIn()
+UM -> UM : "RampAlpha(0)"
+
+== Экран результатов ==
+
+RC -> GM : "LastResult"
+alt результат null
+  RC -> GM : "GoToLevelMap()"
+  note right of RC
+    Экран результатов
+    нельзя открыть холодным
+    запуском: сначала
+    обязателен SubmitResult.
+  end note
+else результат есть
+  RC -> AM : "PlayMusic(MenuTheme)"
+  RC -> SE : "Label(stars)"
+  RC -> PM : "BestScoreFor / BestTimeFor"
+  RC -> RC : Fill(), BuildStars(), SetupNextLevel()
+end
+
+@enduml

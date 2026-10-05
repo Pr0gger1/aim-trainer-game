@@ -1,0 +1,126 @@
+@startuml 11-seq-target
+'=====================================================================
+' Жизненный цикл мишени: спавн → появление → жизнь → смерть.
+'=====================================================================
+
+title Последовательность: жизненный цикл мишени
+
+!theme plain
+hide empty members
+skinparam shadowing false
+skinparam sequenceArrowThickness 1
+skinparam defaultFontSize 12
+
+participant "TargetManager" as TMgr
+participant "Target" as T
+participant "TargetMotion" as TM
+participant "TargetVisual" as TV
+participant "LevelManager" as LM
+participant "ScoreManager" as SM
+participant "AudioManager" as AM
+
+== Спавн ==
+
+TMgr -> TMgr : "Update(): _spawnTimer\nRemainingToSpawn > 0\n_alive.Count < maxConcurrent"
+TMgr -> TMgr : Spawn()
+TMgr -> TMgr : "PickPosition()"
+note right of TMgr
+  motion == None →
+  статические слоты
+  (сетка + shuffle)
+  motion != None →
+  random внутри Bounds
+  с отбраковкой
+  по minTargetDistance
+  (16 попыток)
+end note
+
+TMgr -> TMgr : "Instantiate(Prefabs/Target)"
+TMgr -> TM : "GetComponent<Target>()"
+TMgr -> TM : "SetChaser(player.transform)"
+TMgr -> TM : "MotionTimeScale = бонус"
+TMgr -> TM : "Initialize(this, settings)"
+
+TM -> T : "radius = Size * 0.5\nв SphereCollider"
+TM -> T : "localScale = 0"
+TM -> TM : "Configure(kind, speed, amp,\norbitR, orbitS, area, anchor)"
+TM -> TV : "Apply(color)"
+TM -> TV : "PlayAppear()"
+
+alt requireSequenceOrder
+  TM -> T : "SetHittable(SequenceIndex == expected)"
+end
+
+TMgr -> TMgr : "SpawnedCount++\n_alive.Add(target)"
+TMgr --> LM : "event TargetSpawned"
+LM -> AM : "PlaySfx(Sfx.TargetSpawn)"
+
+== Появление (0.14 с) ==
+
+loop каждый кадр
+  T -> T : "_spawnAge += dt"
+  T -> T : "localScale = EaseOutBack(p)\nперелёт 1.7"
+  T -> TM : "Tick(dt * MotionTimeScale)"
+  TM -> TM : "switch по 6 видам:\nLinear / Bounce / Orbit\nSine / Chase"
+  TM -> T : "transform.position"
+end
+T -> T : "State = Alive\nlocalScale = 1"
+
+== Жизнь ==
+
+loop каждый кадр
+  alt lifetime > 0
+    T -> T : "_remaining -= dt"
+    alt осталось <= 0.6 с
+      T -> TV : "SetFade(1 - remaining/min)"
+      note right of TV
+        Мигание перед
+        исчезновением
+      end note
+    end
+    alt время вышло
+      T -> T : "Expire()"
+    end
+  else lifetime == 0
+    note right of T
+      Живёт до поражения —
+      так ведут себя
+      Static и Moving.
+    end note
+  end
+end
+
+== Смерть ==
+
+alt поражена
+  T -> TV : "PlayHit()\n0.12 с"
+  T -> TM : "enabled = false"
+  T -> T : "State = Resolved\n_reported = true"
+  T -> TMgr : "NotifyResolved(target, true)"
+  TMgr -> TMgr : "_alive.Remove"
+  TMgr --> TMgr : "event TargetHit"
+  TMgr -> TMgr : "AdvanceExpectedSequence()\nпересчёт SetHittable у всех"
+else истекло время
+  T -> TV : "PlayExpire()\n0.1 с"
+  T -> TM : "enabled = false"
+  T -> T : "State = Resolved"
+  T -> TMgr : "NotifyResolved(target, false)"
+  TMgr -> TMgr : "_alive.Remove"
+  TMgr --> TMgr : "event TargetExpired"
+  TMgr --> LM : "event TargetExpired"
+  LM -> SM : "RegisterMiss()\nпропавшая мишень\nбьёт по точности"
+end
+
+TMgr -> TMgr : "ResolvedCount++"
+TMgr --> TMgr : "AllTargetsResolved\nпри ResolvedCount >= targetCount"
+
+TV -> TV : "Destroy(gameObject)"
+
+note over TMgr
+  Clear() уничтожает всех живых
+  БЕЗ событий завершения —
+  иначе прерванный уровень
+  засчитался бы как пройденный.
+end note
+
+@enduml

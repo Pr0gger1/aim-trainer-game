@@ -1,0 +1,155 @@
+@startuml 08-scene-objects
+'=====================================================================
+' Что физически лежит на объектах сцены Assets/Scenes/Game.unity
+' и в префабе Resources/Prefabs/Target.prefab.
+'=====================================================================
+
+title Раскладка объектов сцены
+
+!theme plain
+hide empty members
+skinparam shadowing false
+skinparam linetype ortho
+skinparam ArrowColor #4C566A
+skinparam defaultFontSize 12
+
+package "Персистентные объекты" #F3E8FF {
+  object "GameManager" as GM {
+    GameManager
+  }
+  object "AudioManager" as AM {
+    AudioManager
+  }
+  object "UiManager" as UM {
+    UiManager
+  }
+  object "UiOverlay\n(дочерний)" as UO {
+    Canvas
+    CanvasScaler
+    GraphicRaycaster
+  }
+  object "Fade" as FADE {
+    Image raycastTarget=false
+  }
+  object "Fps" as FPS {
+    TextMeshProUGUI
+  }
+}
+
+package "Сцена игры" #E8F0FE {
+  object "Systems" as SYS {
+    LevelManager
+    TargetManager
+    WeaponController
+    BonusManager
+    EffectsDirector
+  }
+  object "Player" as PL {
+    FirstPersonController
+    CharacterController
+  }
+  object "Man_1\n(вложенный префаб)" as MAN {
+    Animator
+    SkinnedMeshRenderer
+  }
+  object "PlayerCamera" as CAM {
+    Camera
+    WeaponViewModel
+    CrosshairController
+  }
+  object "WeaponHolder\n(дочерний)" as WH {
+    модель оружия
+    MuzzlePoint
+    вспышки (пул 4)
+  }
+  object "HUD" as HUD {
+    HudController
+    PauseModeController
+  }
+  object "pauseMenu" as PM {
+    Button × 3
+    LevelActionButton × 3
+  }
+}
+
+package "Префаб" #FFF4E5 {
+  object "Target.prefab" as TGT {
+    Target
+    TargetMotion
+    TargetVisual
+    SpriteRenderer
+    SphereCollider
+  }
+}
+
+' ---------------- персистентные ----------------
+GM ..> AM : "создаёт в Awake"
+GM ..> UM : "создаёт в Awake"
+UM *-- UO : "ComposeOverlay"
+UO *-- FADE
+UO *-- FPS
+UM ..> Time : unscaledDeltaTime
+
+' ---------------- сцена ----------------
+SYS *-- PL
+SYS o-- CAM : "playerCamera в LevelManager"
+PL *-- CAM : "playerCamera"
+PL o-- MAN : "Animator в Man_1"
+CAM o-- MAN : "камера внутри модели"
+CAM *-- WH : "WeaponHolder"
+
+PL --> GM : "Ensure()"
+SYS --> GM : "Ensure()"
+HUD --> SYS : "LevelManager (ссылка)"
+HUD --> CAM : "CrosshairController"
+
+WH ..> TGT : "одинаковая структура,\nцелая префаба"
+
+note top of SYS
+  TargetManager стоит в точке
+  (0, 1.8, 7) — от неё
+  считаются все спавны.
+end note
+
+note right of PL
+  Animator ссылается на
+  <b>инстанс</b> Man_1,
+  а не на ассет префаба,
+  и Culling Mode = AlwaysAnimate.
+  ResolveAnimator это проверяет.
+end note
+
+note bottom of CAM
+  WeaponViewModel срезает
+  все коллайдеры с модели
+  в руках: иначе она
+  перехватит луч и каждый
+  выстрел станет промахом.
+end note
+
+note bottom of TGT
+  Префаб живёт только здесь.
+  Ни в одной сцене
+  Target не размещён.
+  Создаётся
+  Resources.Load + Instantiate.
+end note
+
+note left of PM
+  LevelActionButton ищет
+  PauseModeController
+  по типу, а не по ссылке.
+end note
+
+legend right
+  <b>Сцена</b>
+  Game.unity собирается
+  руками и намеренно:
+  композитор GameSceneComposer
+  удалён.
+
+  Меню и результаты,
+  наоборот, генерируются.
+endlegend
+
+@enduml

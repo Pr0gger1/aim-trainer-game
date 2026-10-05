@@ -1,0 +1,213 @@
+@startuml 01-layers
+'=====================================================================
+' Слои проекта Aim Trainer и правило зависимостей.
+' Зависимости идут только ВНИЗ. Единственный аплифт —
+' Target -> TargetManager (NotifyResolved) и UI -> Core.
+'=====================================================================
+
+title Слои Aim Trainer. Стрелки — зависимости, сверху вниз
+
+!theme plain
+hide empty members
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam ArrowColor #4C566A
+skinparam defaultFontSize 13
+
+package "L5 · UI" #E8F0FE {
+  class UiManager <<MonoBehaviour>> {
+    + static Instance / Exists / IsTransitioning
+    + static SetCursorLocked(bool)
+    + TransitionTo(Action, float)
+  }
+  class "*Controller" <<MonoBehaviour>> {
+    MainMenuController
+    LevelMapController
+    ArsenalController
+    UpgradesController
+    SettingsController
+    ResultsController
+    HudController
+    CrosshairController
+    PauseModeController
+  }
+  class "UI-строители" {
+    UiNode<TSelf>
+    UiPanel
+    UiText
+    UiButton
+    UiSlider
+    UiToggle
+    UiKit
+    UiGrid
+    UiLayoutProbe
+  }
+}
+
+package "L4 · CORE" #E3F9E5 {
+  class GameManager <<MonoBehaviour>> {
+    + static Instance / Ensure()
+    + Database / SelectedLevel / SelectedWeapon
+    + SubmitResult() / LoadScene() / StartSelectedLevel()
+  }
+  class AudioManager <<MonoBehaviour>> {
+    + static Instance / Exists
+    + PlaySfx() / PlayMusic() / ApplyVolumes()
+  }
+  class LevelManager <<MonoBehaviour>> {
+    + State / Level / Score / Result
+    + event Updated / Finished
+  }
+  class HudSnapshot <<readonly struct>>
+}
+
+package "L3 · ПОДСИСТЕМЫ" #FFF4E5 {
+  class TargetManager <<MonoBehaviour>>
+  class WeaponController <<MonoBehaviour>>
+  class BonusManager <<MonoBehaviour>>
+  class EffectsDirector <<MonoBehaviour>>
+  class ScoreManager <<class>>
+  class ComboTracker <<class>>
+  class UpgradeModifiers <<readonly struct>>
+  class "Entity-классы" <<MonoBehaviour>> {
+    Target
+    TargetMotion
+    TargetVisual
+    EffectSprite
+    FloatingLabel
+    WeaponViewModel
+  }
+}
+
+package "L2 · СЕРВИСЫ (static)" #F3E8FF {
+  class ProgressManager <<static>>
+  class ProgressStore <<static>>
+  class UpgradeManager <<static>>
+  class StarEvaluator <<static>>
+  class ComboRules <<static>>
+  class GameAssetsAccess <<static>>
+  class Theme <<static>>
+  class Loc <<static>>
+  class SceneNames <<static>>
+  class UiKit <<static>>
+  class UiLayoutProbe <<static>>
+}
+
+package "L1 · ДАННЫЕ" #FFE8E8 {
+  class GameDatabase <<ScriptableObject>>
+  class GameAssets <<ScriptableObject>>
+  class LevelDefinition <<ScriptableObject>>
+  class WeaponDefinition <<ScriptableObject>>
+  class UpgradeDefinition <<ScriptableObject>>
+  class BonusDefinition <<ScriptableObject>>
+  class ProgressData <<Serializable>>
+  class LevelRecord <<Serializable>>
+  class UpgradeRecord <<Serializable>>
+  class LevelResult <<Serializable>>
+  class "Enums" <<enum>> {
+    LevelType / LevelZone
+    TargetMotionKind / BonusType
+    UpgradeEffectType / TargetState
+    LevelState / MenuDestination / Sfx
+  }
+}
+
+package "L0 · EDITOR (не в рантайме)" #EFEFEF {
+  class ContentGenerator
+  class SceneComposer
+  class MenuSceneComposer
+  class ResultsSceneComposer
+  class AssetCatalog
+  class LayoutAudit
+}
+
+' ---------------- зависимости ----------------
+UiManager --> GameManager
+"*Controller" --> GameManager
+"*Controller" --> ProgressManager
+"*Controller" --> "UI-строители"
+"*Controller" --> Theme
+"*Controller" --> Loc
+"UI-строители" --> UiKit
+"UI-строители" --> Theme
+"UI-строители" --> Loc
+
+LevelManager --> GameManager
+LevelManager --> HudSnapshot
+LevelManager --> UpgradeManager
+LevelManager --> UpgradeModifiers
+LevelManager --> LevelDefinition
+LevelManager --> TargetManager
+LevelManager --> WeaponController
+LevelManager --> BonusManager
+LevelManager --> EffectsDirector
+LevelManager --> "Entity-классы"
+LevelManager --> ScoreManager
+
+GameManager --> GameDatabase
+GameManager --> LevelDefinition
+GameManager --> LevelResult
+GameManager --> ProgressManager
+GameManager --> SceneNames
+GameManager ..> UiManager : создаёт
+GameManager ..> AudioManager : создаёт
+
+TargetManager --> LevelDefinition
+TargetManager --> TargetManager : Resources.Load "Prefabs/Target"
+TargetManager --> UpgradeModifiers
+WeaponController --> WeaponDefinition
+WeaponController --> UpgradeModifiers
+WeaponController ..> Target : GetComponentInParent
+BonusManager --> BonusDefinition
+BonusManager --> UpgradeModifiers
+ScoreManager --> LevelDefinition
+ScoreManager --> WeaponDefinition
+ScoreManager --> UpgradeModifiers
+ScoreManager --> ComboTracker
+ScoreManager ..> StarEvaluator
+ScoreManager ..> LevelResult
+EffectsDirector --> "Entity-классы"
+EffectsDirector --> Theme
+
+"Entity-классы" --> Theme
+"Entity-классы" ..> TargetManager : "единственный аплифт"
+
+ProgressManager --> ProgressStore
+ProgressManager --> ProgressData
+ProgressStore --> ProgressData
+ProgressData --> LevelRecord
+ProgressData --> UpgradeRecord
+UpgradeManager --> UpgradeDefinition
+UpgradeManager --> ProgressManager
+UpgradeManager ..> UpgradeModifiers
+ComboTracker --> ComboRules
+StarEvaluator --> LevelDefinition
+GameAssetsAccess --> GameAssets
+
+GameDatabase --> LevelDefinition
+GameDatabase --> WeaponDefinition
+GameDatabase --> UpgradeDefinition
+GameDatabase --> BonusDefinition
+
+' ---------------- редактор ----------------
+ContentGenerator ..> GameDatabase : "создаёт .asset"
+ContentGenerator ..> GameAssets : "создаёт .asset"
+SceneComposer ..> GameManager : "ставит на объект"
+SceneComposer ..> UiManager : "создаёт канвас"
+MenuSceneComposer ..> "*Controller" : "AddComponent"
+ResultsSceneComposer ..> "*Controller" : "AddComponent"
+AssetCatalog ..> WeaponDefinition : "Connect Imported Assets"
+LayoutAudit ..> UiLayoutProbe
+
+legend right
+  <b>Правило</b>
+  Ссылка на данные (L1) разрешена всем.
+  Ссылка вверх — нет.
+  Единственные исключения:
+  <b>Target</b> → TargetManager (NotifyResolved)
+  <b>UI</b> → GameManager (Ensure)
+  <b>Editor</b> → всё (генерация)
+endlegend
+
+@enduml
