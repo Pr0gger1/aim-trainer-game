@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace AimTrainer.Data {
     /// <summary>
-    ///     Корневой конфигурационный объект игры: ссылки на все данные (раздел 16 ТЗ).
+    ///     Корневой конфигурационный объект игры: ссылки на все данные.
     ///     Позволяет расширять игру, добавляя ассеты и не трогая код.
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Game Database", fileName = "GameDatabase")]

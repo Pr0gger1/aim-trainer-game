@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace AimTrainer.Scoring {
     /// <summary>
-    ///     Расчёт оценки уровня звёздами (раздел 5.2 ТЗ):
+    ///     Расчёт оценки уровня звёздами:
     ///     одна звезда — уровень пройден, две — повышенный результат, три — максимальный.
     /// </summary>
     public static class StarEvaluator {

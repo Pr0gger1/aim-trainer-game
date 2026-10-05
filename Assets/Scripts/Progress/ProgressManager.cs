@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AimTrainer.Data;
+using AimTrainer.Scoring;
 using UnityEngine;
 
 namespace AimTrainer.Progress {
@@ -18,7 +19,7 @@ namespace AimTrainer.Progress {
     }
 
     /// <summary>
-    ///     Единая точка доступа к прогрессу игрока (раздел 12 ТЗ).
+    ///     Единая точка доступа к прогрессу игрока.
     ///     Загружает данные лениво, чтобы работоть до появления любой сцены,
     ///     и уведомляет подписчиков о каждом изменении.
     /// </summary>

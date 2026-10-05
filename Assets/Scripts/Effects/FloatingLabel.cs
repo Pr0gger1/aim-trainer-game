@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace AimTrainer.Effects {
     /// <summary>
-    ///     Всплывающее значение очков в точке попадания (раздел 15 ТЗ).
+    ///     Всплывающее значение очков в точке попадания.
     ///     Текст поднимается вверх и растворяется, не перекрывая прицел.
     /// </summary>
     public sealed class FloatingLabel : MonoBehaviour {

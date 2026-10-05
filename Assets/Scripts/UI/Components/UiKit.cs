@@ -1,3 +1,4 @@
+using AimTrainer.Core;
 using System;
 using TMPro;
 using UnityEngine;
@@ -58,7 +59,7 @@ namespace AimTrainer.UI.Components {
             RectTransform rect = NewRect(parent, name);
 
             TextMeshProUGUI label = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            label.font = UiTheme.Font;
+            label.font = Theme.Font;
             label.raycastTarget = false;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.alignment = TextAlignmentOptions.Left;
@@ -106,11 +107,11 @@ namespace AimTrainer.UI.Components {
         /// <summary>Единая палитра состояний кнопок.</summary>
         public static void ApplyButtonColors(Button button) {
             ColorBlock colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1f);
-            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
-            colors.selectedColor = Color.white;
-            colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 1f);
+            colors.normalColor = Theme.White;
+            colors.highlightedColor = Theme.ButtonTintHighlighted;
+            colors.pressedColor = Theme.ButtonTintPressed;
+            colors.selectedColor = Theme.White;
+            colors.disabledColor = Theme.ButtonTintDisabled;
             colors.fadeDuration = 0.1f;
             button.colors = colors;
         }

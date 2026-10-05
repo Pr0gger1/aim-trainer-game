@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
-    ///     Экран результатов уровня (раздел 13 ТЗ).
+    ///     Экран результатов уровня.
     ///     Показывает итоговый счёт, точность, время, попадания, промахи,
     ///     оценку звёздами и полученную награду.
     /// </summary>
@@ -55,13 +55,15 @@ namespace AimTrainer.UI.Controllers {
             bool passed = _result.passed;
 
             if (titleLabel != null) {
-                titleLabel.text = passed ? "ИСПЫТАНИЕ ПРОЙДЕНО" : "ИСПЫТАНИЕ НЕ ЗАЧТЕНО";
-                titleLabel.color = passed ? UiTheme.Positive : UiTheme.Negative;
+                titleLabel.text = passed ? Localization.T(Localization.Results.Passed) : Localization.T(Localization.Results.Failed);
+                titleLabel.color = passed ? Theme.Positive : Theme.Negative;
             }
 
             if (levelLabel != null && _game.SelectedLevel != null) {
                 levelLabel.text =
-                    $"УРОВЕНЬ {_result.levelNumber}  ·  {_game.SelectedLevel.TypeLabel.ToUpperInvariant()}";
+                    Localization.F(Localization.Results.LevelLine,
+                        _result.levelNumber,
+                        _game.SelectedLevel.TypeLabel.ToUpperInvariant());
             }
 
             if (verdictLabel != null)
@@ -77,8 +79,8 @@ namespace AimTrainer.UI.Controllers {
             Set(comboLabel, _result.bestCombo.ToString());
 
             if (rewardLabel != null) {
-                rewardLabel.text = $"НАГРАДА  +{_result.creditsAwarded:N0}";
-                rewardLabel.color = _result.creditsAwarded > 0 ? UiTheme.Positive : UiTheme.TextDim;
+                rewardLabel.text = Localization.F(Localization.Results.Reward, $"{_result.creditsAwarded:N0}");
+                rewardLabel.color = _result.creditsAwarded > 0 ? Theme.Positive : Theme.TextDim;
             }
 
             if (recordLabel != null)
@@ -98,22 +100,24 @@ namespace AimTrainer.UI.Controllers {
             if (_result.stars <= 0) {
                 bool accuracyFailed = _result.accuracy < level.minAccuracy;
                 string reason = accuracyFailed
-                    ? $"точность ниже требуемых {level.minAccuracy:0}%"
-                    : $"нужно {level.scoreOneStar:N0} очков";
+                    ? Localization.F(Localization.Results.ReasonAccuracy, $"{level.minAccuracy:0}")
+                    : Localization.F(Localization.Results.ReasonScore, $"{level.scoreOneStar:N0}");
 
-                return $"Не зачтено: {reason}. Порог зачёта — {level.scoreOneStar:N0} очков.";
+                return Localization.F(Localization.Results.NotCounted, reason, $"{level.scoreOneStar:N0}");
             }
 
             if (_result.score >= best)
-                return $"НОВЫЙ РЕКОРД  {_result.score:N0}";
+                return Localization.F(Localization.Results.NewRecord, $"{_result.score:N0}");
 
-            return $"Рекорд уровня  {best:N0}";
+            return Localization.F(Localization.Results.BestScore, $"{best:N0}");
         }
 
         /// <summary>Показывает лучшее время уровня, если оно уже зафиксировано.</summary>
         private string BuildBestTimeNote() {
             float best = ProgressManager.BestTimeFor(_result.levelNumber);
-            return best > 0f ? $"   ·   Лучшее время  {LevelResult.FormatSeconds(best)}" : string.Empty;
+            return best > 0f
+                ? Localization.F(Localization.Results.BestTime, LevelResult.FormatSeconds(best))
+                : string.Empty;
         }
 
         private void BuildStars() {
@@ -129,7 +133,7 @@ namespace AimTrainer.UI.Controllers {
                 bool filled = i < _result.stars;
 
                 UiText star = UiKit.Label(starsContainer, $"Star{i}", "★")
-                    .Font(76, filled ? UiTheme.Hex("#1A1408") : UiTheme.Hex("#2A3345"))
+                    .Font(76, filled ? Theme.OnAccent : Theme.StarEmpty)
                     .Bold().Align(TextAlignmentOptions.Center)
                     .At(UiEdge.Center, (i - 1) * spacing).Size(96, 96);
 
@@ -147,7 +151,7 @@ namespace AimTrainer.UI.Controllers {
 
             nextLevelButton.interactable = available;
             if (nextLevelCaption != null)
-                nextLevelCaption.text = available ? "СЛЕДУЮЩИЙ УРОВЕНЬ" : "УРОВНИ ЗАКРЫТЫ";
+                nextLevelCaption.text = available ? Localization.T(Localization.Common.Next) : Localization.T(Localization.Common.LevelsLocked);
         }
 
         private static void Set(TextMeshProUGUI label, string value) {

@@ -1,15 +1,16 @@
+using AimTrainer.Core;
 using UnityEngine;
 
 namespace AimTrainer.Data {
     /// <summary>
-    ///     Описание улучшения с несколькими уровнями развития (раздел 9 ТЗ).
+    ///     Описание улучшения с несколькими уровнями развития.
     ///     Стоимость последующих уровней растёт — прогрессия получается постепенной.
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Upgrade Definition", fileName = "Upgrade_New")]
     public class UpgradeDefinition : ScriptableObject {
         [Header("Идентификация")] public string id = "upgrade";
 
-        public string displayName = "Улучшение";
+        public string displayName = Localization.Hud.GenericUpgrade;
         [TextArea(2, 4)] public string description;
         public UpgradeEffectType effect = UpgradeEffectType.WeaponSpread;
         public int order;
@@ -26,7 +27,7 @@ namespace AimTrainer.Data {
             0.15f, 0.3f, 0.45f, 0.6f, 0.75f
         };
 
-        [Header("Оформление")] public Color iconColor = new Color(1f, 0.54f, 0.16f, 1f);
+        [Header("Оформление")] public Color iconColor = Theme.UpgradeIcon;
 
         /// <summary>Количество значащих уровней ограничено длиной массивов.</summary>
         public int EffectiveMaxLevel => Mathf.Clamp(Mathf.Min(maxLevel, Mathf.Min(costs?.Length ?? 0, values?.Length ?? 0)), 0, 99);

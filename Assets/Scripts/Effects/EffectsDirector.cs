@@ -1,3 +1,4 @@
+using AimTrainer.Core;
 using System.Collections.Generic;
 using AimTrainer.Data;
 using TMPro;
@@ -6,7 +7,7 @@ using Random = UnityEngine.Random;
 
 namespace AimTrainer.Effects {
     /// <summary>
-    ///     Единая точка показа визуальных эффектов (раздел 15 ТЗ).
+    ///     Единая точка показа визуальных эффектов.
     ///     Владеет пулами вспышек и всплывающих надписей, поэтому вызывающий
     ///     код работает с ними синхронно и без выделений.
     /// </summary>
@@ -15,10 +16,10 @@ namespace AimTrainer.Effects {
         private const string SparkTexturePath = "Sprites/SparkTexture";
         private const string FontResourcePath = "Fonts & Materials/LiberationSans SDF";
 
-        private static readonly Color HitColor = new Color(1f, 0.55f, 0.18f, 0.95f);
-        private static readonly Color CriticalColor = new Color(1f, 0.85f, 0.35f, 1f);
-        private static readonly Color MissColor = new Color(0.55f, 0.6f, 0.7f, 0.7f);
-        private static readonly Color ScoreColor = new Color(0.96f, 0.97f, 1f, 1f);
+        private static readonly Color HitColor = Theme.Hit;
+        private static readonly Color CriticalColor = Theme.CriticalHit;
+        private static readonly Color MissColor = Theme.Miss;
+        private static readonly Color ScoreColor = Theme.Score;
 
         [SerializeField] [Min(1)] private int spritePoolSize = 24;
         [SerializeField] [Min(1)] private int labelPoolSize = 16;

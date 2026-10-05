@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
-    ///     Главное меню (раздел 5.1 ТЗ).
+    ///     Главное меню.
     ///     Навигация между разделами задана в сцене постоянными слушателями,
     ///     поэтому в коде остаются запуск музыки и сводка по прогрессу.
     /// </summary>
@@ -28,14 +28,17 @@ namespace AimTrainer.UI.Controllers {
                 return;
 
             if (creditsLabel != null)
-                creditsLabel.text = $"КРЕДИТЫ  {game.Credits:N0}";
+                creditsLabel.text = Localization.F(Localization.Common.Credits, $"{game.Credits:N0}");
 
             if (starsLabel != null)
-                starsLabel.text = $"ЗВЁЗДЫ  {game.Database.EarnedStars} / {game.Database.TotalStars}";
+                starsLabel.text = Localization.F(Localization.Common.Stars, game.Database.EarnedStars, game.Database.TotalStars);
 
             if (weaponLabel != null) {
-                string name = game.SelectedWeapon != null ? game.SelectedWeapon.displayName.ToUpperInvariant() : "—";
-                weaponLabel.text = $"ОРУЖИЕ  {name}";
+                string name = game.SelectedWeapon != null
+                    ? Localization.T(game.SelectedWeapon.displayName).ToUpperInvariant()
+                    : "—";
+                
+                weaponLabel.text = Localization.F(Localization.MainMenu.Weapon, name);
             }
         }
     }

@@ -1,3 +1,4 @@
+using AimTrainer.Core;
 using System;
 using UnityEngine;
 using UnityEngine.Events;
@@ -68,22 +69,22 @@ namespace AimTrainer.UI.Components {
         /// </summary>
         public UiSlider SliderRow(string caption, float value, float minimum, float maximum,
             Action<float> onChanged, Action onApplied = null) {
-            UiPanel row = Row(caption, UiTheme.Surface, SettingsRowWidth, SettingsRowHeight);
+            UiPanel row = Row(caption, Theme.Surface, SettingsRowWidth, SettingsRowHeight);
 
             row.Text("Caption", caption)
-                .Font(UiTheme.FontBody, UiTheme.TextMain)
+                .Font(Theme.FontBody, Theme.TextMain)
                 .At(UiEdge.MiddleLeft, 28).Size(600, 32);
 
-            UiPanel track = row.Panel("Track", UiTheme.WithAlpha(UiTheme.Accent, 0.25f));
+            UiPanel track = row.Panel("Track", Theme.WithAlpha(Theme.Accent, 0.25f));
             track.Rect.GetComponent<Image>().type = Image.Type.Sliced;
             track.At(UiEdge.MiddleRight, -260).Size(520, 10);
 
-            UiPanel fill = track.Panel("Fill", UiTheme.Accent);
+            UiPanel fill = track.Panel("Fill", Theme.Accent);
             fill.Rect.GetComponent<Image>().type = Image.Type.Filled;
             fill.Rect.GetComponent<Image>().fillMethod = Image.FillMethod.Horizontal;
             fill.At(UiEdge.StretchAll).Size(0f, 0f);
 
-            UiPanel handle = track.Panel("Handle", UiTheme.TextMain);
+            UiPanel handle = track.Panel("Handle", Theme.TextMain);
             handle.Size(14, 30);
 
             Slider slider = row.GameObject.AddComponent<Slider>();
@@ -103,17 +104,17 @@ namespace AimTrainer.UI.Components {
 
         /// <summary>Строка настройки с переключателем.</summary>
         public UiToggle ToggleRow(string caption, bool value, Action<bool> onChanged) {
-            UiPanel row = Row(caption, UiTheme.Surface, SettingsRowWidth, SettingsRowHeight);
+            UiPanel row = Row(caption, Theme.Surface, SettingsRowWidth, SettingsRowHeight);
 
             row.Text("Caption", caption)
-                .Font(UiTheme.FontBody, UiTheme.TextMain)
+                .Font(Theme.FontBody, Theme.TextMain)
                 .At(UiEdge.MiddleLeft, 28).Size(600, 32);
 
-            UiPanel box = row.Panel("Box", UiTheme.ButtonDisabled);
+            UiPanel box = row.Panel("Box", Theme.ButtonDisabled);
             box.Size(58, 30);
             box.At(UiEdge.MiddleRight, -20);
 
-            UiPanel knob = box.Panel("Knob", UiTheme.Accent);
+            UiPanel knob = box.Panel("Knob", Theme.Accent);
             knob.Size(24, 24);
             knob.At(UiEdge.Center);
 
@@ -132,10 +133,10 @@ namespace AimTrainer.UI.Components {
 
         /// <summary>Кнопка в отдельной строке: сброс прогресса и подобные действия.</summary>
         public UiButton ActionRow(string name, string caption, Color color, UnityAction onClick) {
-            UiPanel row = Row(name, UiTheme.Surface, SettingsRowWidth, SettingsRowHeight);
+            UiPanel row = Row(name, Theme.Surface, SettingsRowWidth, SettingsRowHeight);
 
             row.Text("Caption", name)
-                .Font(UiTheme.FontBody, UiTheme.TextMain)
+                .Font(Theme.FontBody, Theme.TextMain)
                 .At(UiEdge.MiddleLeft, 28).Size(600, 32);
 
             return row.Button("Action", caption, color, onClick)

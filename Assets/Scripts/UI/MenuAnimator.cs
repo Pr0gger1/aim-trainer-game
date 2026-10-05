@@ -31,11 +31,12 @@ namespace AimTrainer.UI {
             if (subtitle != null)
                 subtitle.anchoredPosition = _subtitleBase + new Vector2(0f, Mathf.Cos(_elapsed * 1.1f) * 4f);
 
-            if (accentLine != null) {
-                Color c = accentLine.color;
-                c.a = 0.7f + Mathf.Sin(_elapsed * 1.8f) * 0.3f;
-                accentLine.color = c;
-            }
+            if (accentLine == null)
+                return;
+            
+            Color c = accentLine.color;
+            c.a = 0.7f + Mathf.Sin(_elapsed * 1.8f) * 0.3f;
+            accentLine.color = c;
         }
     }
 }

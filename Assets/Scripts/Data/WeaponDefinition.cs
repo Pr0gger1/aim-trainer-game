@@ -1,22 +1,23 @@
+using AimTrainer.Core;
 using UnityEngine;
 
 namespace AimTrainer.Data {
     /// <summary>
-    ///     Конфигурация типа оружия (раздел 6 ТЗ).
+    ///     Конфигурация типа оружия.
     ///     Хранится как отдельный ScriptableObject, чтобы балансировка не требовала правки кода.
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Weapon Definition", fileName = "Weapon_New")]
     public class WeaponDefinition : ScriptableObject {
         [Header("Идентификация")] public string id = "weapon";
 
-        public string displayName = "Оружие";
+        public string displayName = Localization.Hud.GenericWeapon;
         [TextArea(2, 4)] public string description;
         [Min(0)] public int order;
 
         [Tooltip("Сумма очков, необходимая для открытия оружия.")] [Min(0)]
         public int unlockScore;
 
-        public Color tint = new Color(1f, 1f, 1f, 1f);
+        public Color tint = Theme.White;
 
         [Header("Стрельба")] [Tooltip("Интервал между выстрелами в секундах.")] [Min(0.02f)]
         public float fireInterval = 0.3f;
@@ -56,11 +57,11 @@ namespace AimTrainer.Data {
         public float viewKickback = 0.06f;
 
         /// <summary>Человекочитаемое описание скорострельности для интерфейса.</summary>
-        public string FireRateLabel => $"{1f / Mathf.Max(0.02f, fireInterval):0.0} в/с";
+        public string FireRateLabel => Localization.F(Localization.Weapon.FireRateValue, $"{1f / Mathf.Max(0.02f, fireInterval):0.0}");
 
         /// <summary>Человекочитаемое описание разброса для интерфейса.</summary>
         public string SpreadLabel => spreadDegrees <= 0.05f
-            ? "минимальный"
+            ? Localization.T(Localization.Weapon.SpreadMinimal)
             : $"{spreadDegrees:0.0}°";
     }
 }

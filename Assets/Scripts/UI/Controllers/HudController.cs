@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
-    ///     Игровой интерфейс во время тренировки (раздел 13 ТЗ).
+    ///     Игровой интерфейс во время тренировки.
     ///     Показывает очки, таймер, попадания, промахи, точность, серию,
     ///     оружие, состояние магазина и активные бонусы.
     /// </summary>
@@ -62,14 +62,14 @@ namespace AimTrainer.UI.Controllers {
             scoreLabel.text = snapshot.Score.ToString("N0");
 
             timerLabel.text = LevelResult.FormatSeconds(snapshot.TimeRemaining);
-            timerLabel.color = snapshot.TimeRemaining <= 10f ? UiTheme.Negative : UiTheme.TextMain;
+            timerLabel.color = snapshot.TimeRemaining <= 10f ? Theme.Negative : Theme.TextMain;
 
             if (levelLabel != null)
                 levelLabel.text = $"{snapshot.LevelTitle}  ·  {snapshot.LevelSubtitle}";
 
-            hitsLabel.text = $"ПОПАДАНИЯ  {snapshot.Hits}";
-            missesLabel.text = $"ПРОМАХИ  {snapshot.Misses}";
-            accuracyLabel.text = $"ТОЧНОСТЬ  {snapshot.Accuracy:0.#}%";
+            hitsLabel.text = Localization.F(Localization.Hud.Hits, snapshot.Hits);
+            missesLabel.text = Localization.F(Localization.Hud.Misses, snapshot.Misses);
+            accuracyLabel.text = Localization.F(Localization.Hud.Accuracy, $"{snapshot.Accuracy:0.#}");
 
             UpdateCombo(snapshot);
             UpdateAmmo(snapshot);
@@ -79,10 +79,10 @@ namespace AimTrainer.UI.Controllers {
         private void UpdateCombo(HudSnapshot snapshot) {
             bool active = snapshot.ComboMultiplier > 1f;
             comboLabel.text = active
-                ? $"СЕРИЯ ×{snapshot.ComboMultiplier:0.00}   ({snapshot.Combo})"
-                : "СЕРИЯ  —";
+                ? Localization.F(Localization.Common.Combo, $"{snapshot.ComboMultiplier:0.00}", snapshot.Combo)
+                : Localization.T(Localization.Common.ComboEmpty);
 
-            comboLabel.color = active ? UiTheme.Accent : UiTheme.TextDim;
+            comboLabel.color = active ? Theme.Accent : Theme.TextDim;
 
             if (comboFill != null) {
                 comboFill.enabled = active;
@@ -97,16 +97,18 @@ namespace AimTrainer.UI.Controllers {
         }
 
         private void UpdateAmmo(HudSnapshot snapshot) {
-            weaponLabel.text = snapshot.Weapon != null ? snapshot.Weapon.displayName.ToUpperInvariant() : "—";
+            weaponLabel.text = snapshot.Weapon != null
+                ? Localization.T(snapshot.Weapon.displayName).ToUpperInvariant()
+                : "—";
 
             ammoLabel.text = $"{snapshot.AmmoInMagazine} / {snapshot.MagazineSize}";
-            ammoLabel.color = snapshot.AmmoInMagazine == 0 ? UiTheme.Negative : UiTheme.TextMain;
+            ammoLabel.color = snapshot.AmmoInMagazine == 0 ? Theme.Negative : Theme.TextMain;
 
             if (reserveLabel != null) {
                 bool showReserve = !snapshot.UnlimitedShots && snapshot.ShotsRemaining <= snapshot.MagazineSize * 3;
                 reserveLabel.gameObject.SetActive(showReserve);
-                reserveLabel.text = $"ОСТАТОК  {snapshot.ShotsRemaining}";
-                reserveLabel.color = snapshot.ShotsRemaining <= 5 ? UiTheme.Negative : UiTheme.TextDim;
+                reserveLabel.text = Localization.F(Localization.Hud.Reserve, snapshot.ShotsRemaining);
+                reserveLabel.color = snapshot.ShotsRemaining <= 5 ? Theme.Negative : Theme.TextDim;
             }
 
             if (reloadFill == null)
@@ -127,8 +129,8 @@ namespace AimTrainer.UI.Controllers {
                     continue;
 
                 ActiveBonusInfo bonus = snapshot.Bonuses[i];
-                _bonusLabels[i].Caption($"{bonus.Label}  {bonus.Remaining:0.0}с")
-                    .Font(UiTheme.FontCaption, bonus.Color);
+                _bonusLabels[i].Caption(Localization.F(Localization.Hud.BonusTimer, Localization.T(bonus.Label), $"{bonus.Remaining:0.0}"))
+                    .Font(Theme.FontCaption, bonus.Color);
             }
         }
 
@@ -139,7 +141,7 @@ namespace AimTrainer.UI.Controllers {
             for (int i = 0; i < MaxVisibleBonuses; i++) {
                 // Позицию раскладывает VerticalLayoutGroup контейнера.
                 _bonusLabels[i] = UiKit.Label(bonusContainer, $"Bonus{i}", string.Empty)
-                    .Font(UiTheme.FontCaption, UiTheme.Star).Bold().Align(TextAlignmentOptions.Center);
+                    .Font(Theme.FontCaption, Theme.Star).Bold().Align(TextAlignmentOptions.Center);
             }
         }
 

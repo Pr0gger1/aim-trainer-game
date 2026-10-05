@@ -183,7 +183,7 @@ namespace AimTrainer.Player {
         }
 
         public void LockCursor() {
-            UIManager.SetCursorLocked(true);
+            UiManager.SetCursorLocked(true);
         }
     }
 }

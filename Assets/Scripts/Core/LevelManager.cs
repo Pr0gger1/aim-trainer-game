@@ -16,7 +16,7 @@ namespace AimTrainer.Core {
     public enum LevelState { Idle, Running, Finished }
 
     /// <summary>
-    ///     Загрузка, запуск и завершение уровня (раздел 16 ТЗ).
+    ///     Загрузка, запуск и завершение уровня.
     ///     Связывает между собой оружие, мишени, бонусы и подсчёт очков,
     ///     но не содержит их внутренней логики.
     /// </summary>
@@ -206,7 +206,7 @@ namespace AimTrainer.Core {
             if (player != null)
                 player.LockCursor();
             else
-                UIManager.SetCursorLocked(true);
+                UiManager.SetCursorLocked(true);
         }
 
         private void PushSnapshot() {

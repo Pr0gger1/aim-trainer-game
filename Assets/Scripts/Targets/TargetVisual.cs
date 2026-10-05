@@ -1,3 +1,4 @@
+using AimTrainer.Core;
 using System;
 using System.Collections;
 using AimTrainer.Data;
@@ -6,7 +7,7 @@ using UnityEngine;
 namespace AimTrainer.Targets {
     /// <summary>
     ///     Визуальная часть мишени: спрайт, разворот к камере и короткие
-    ///     анимации появления, поражения и исчезновения (раздел 15 ТЗ).
+    ///     анимации появления, поражения и исчезновения.
     /// </summary>
     [RequireComponent(typeof(Target))]
     [RequireComponent(typeof(SpriteRenderer))]
@@ -22,7 +23,7 @@ namespace AimTrainer.Targets {
 
         [SerializeField] private bool billboard = true;
         private Coroutine _animation;
-        private Color _baseColor = Color.white;
+        private Color _baseColor = Theme.White;
         private Transform _cameraTransform;
         private MaterialPropertyBlock _propertyBlock;
 
@@ -247,7 +248,7 @@ namespace AimTrainer.Targets {
 
                 transform.localScale = Vector3.one * (1f + Mathf.Sin(progress * Mathf.PI) * 0.35f);
 
-                Color color = Color.Lerp(start, new Color(1f, 1f, 1f, start.a), 1f - progress);
+                Color color = Color.Lerp(start, Theme.WithAlpha(Theme.White, start.a), 1f - progress);
                 Renderer.color = color;
 
                 yield return null;

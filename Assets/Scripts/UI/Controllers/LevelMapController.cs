@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
-    ///     Карта уровней (раздел 5.2 ТЗ).
+    ///     Карта уровней.
     ///     Показывает последовательность из 25 испытаний, разбитых на зоны,
     ///     с номером, доступностью, лучшим счётом, звёздами и типом испытания.
     /// </summary>
@@ -57,12 +57,12 @@ namespace AimTrainer.UI.Controllers {
         }
 
         private void BuildZone(LevelZone zone, List<LevelDefinition> levels) {
-            UiPanel section = UiKit.Panel(content, $"Zone_{zone}", UiTheme.WithAlpha(UiTheme.Surface, 0.6f));
+            UiPanel section = UiKit.Panel(content, $"Zone_{zone}", Theme.WithAlpha(Theme.Surface, 0.6f));
             section.Rect.sizeDelta = new Vector2(ZoneWidth, 60f + levels.Count * 120f);
             MakeVerticalLayout(section, 28, 14);
 
             section.Text("ZoneTitle", levels[0].ZoneLabel.ToUpperInvariant())
-                .Font(UiTheme.FontHeading, UiTheme.Accent).Bold()
+                .Font(Theme.FontHeading, Theme.Accent).Bold()
                 .At(UiEdge.StretchTop, 28, -20).Size(0f, 46);
 
             foreach (LevelDefinition level in levels)
@@ -78,19 +78,23 @@ namespace AimTrainer.UI.Controllers {
             card.Stripe(level.accentColor).At(UiEdge.MiddleLeft, 26).Size(6, 64);
 
             card.Text("Number", level.number.ToString("00"))
-                .Font(46, unlocked ? UiTheme.TextMain : UiTheme.TextDim).Bold()
+                .Font(46, unlocked ? Theme.TextMain : Theme.TextDim).Bold()
                 .At(UiEdge.MiddleLeft, 48).Size(90, 60);
 
-            card.Text("Title", unlocked ? level.title.ToUpperInvariant() : "ЗАКРЫТО")
-                .Font(26, unlocked ? UiTheme.TextMain : UiTheme.TextDim).Bold()
+            card.Text("Title", unlocked
+                ? Localization.T(level.title).ToUpperInvariant()
+                : Localization.T(Localization.Common.Locked))
+                .Font(26, unlocked ? Theme.TextMain : Theme.TextDim).Bold()
                 .At(UiEdge.MiddleLeft, 140, 18).Size(430, 34);
 
             card.Text("Type", level.TypeLabel.ToUpperInvariant())
-                .Font(UiTheme.FontCaption, unlocked ? UiTheme.TextDim : UiTheme.WithAlpha(UiTheme.TextDim, 0.5f))
+                .Font(Theme.FontCaption, unlocked ? Theme.TextDim : Theme.WithAlpha(Theme.TextDim, 0.5f))
                 .At(UiEdge.MiddleLeft, 140, -18).Size(430, 26);
 
-            card.Text("Best", completed ? $"РЕКОРД  {ProgressManager.BestScoreFor(level.number):N0}" : "НЕТ РЕЗУЛЬТАТА")
-                .Font(UiTheme.FontBody, unlocked ? UiTheme.Positive : UiTheme.TextDim)
+            card.Text("Best", completed
+                ? Localization.F(Localization.Common.Record, $"{ProgressManager.BestScoreFor(level.number):N0}")
+                : Localization.T(Localization.Common.NoResult))
+                .Font(Theme.FontBody, unlocked ? Theme.Positive : Theme.TextDim)
                 .At(UiEdge.MiddleLeft, 620).Size(300, 34);
 
             BuildStars(card, unlocked ? stars : 0, unlocked);
@@ -110,16 +114,16 @@ namespace AimTrainer.UI.Controllers {
 
             for (int i = 0; i < 3; i++) {
                 card.Text($"Star{i}", "★")
-                    .Font(30, unlocked && i < stars ? UiTheme.Star : UiTheme.Hex("#2A3345"))
+                    .Font(30, unlocked && i < stars ? Theme.Star : Theme.StarEmpty)
                     .Align(TextAlignmentOptions.Center).Bold()
                     .At(UiEdge.MiddleLeft, 1010f + i * spacing).Size(38, 38);
             }
         }
 
         private static Color CardColor(bool unlocked, bool completed) {
-            return !unlocked ? UiTheme.Hex("#0E1320")
-                : completed ? UiTheme.SurfaceRaised
-                : UiTheme.Surface;
+            return !unlocked ? Theme.SurfaceDim
+                : completed ? Theme.SurfaceRaised
+                : Theme.Surface;
         }
 
         private static void MakeVerticalLayout(UiPanel panel, float padding, float spacing) {
@@ -143,10 +147,10 @@ namespace AimTrainer.UI.Controllers {
 
         private void RefreshSummary() {
             if (summaryLabel != null)
-                summaryLabel.text = $"ЗВЁЗДЫ  {_game.Database.EarnedStars} / {_game.Database.TotalStars}";
+                summaryLabel.text = Localization.F(Localization.Common.Stars, _game.Database.EarnedStars, _game.Database.TotalStars);
 
             if (creditsLabel != null)
-                creditsLabel.text = $"КРЕДИТЫ  {ProgressManager.Credits:N0}";
+                creditsLabel.text = Localization.F(Localization.Common.Credits, $"{ProgressManager.Credits:N0}");
         }
     }
 }

@@ -1,3 +1,4 @@
+using AimTrainer.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -322,7 +323,7 @@ namespace Editor.AimTrainer {
                 assets.wallMaterial = CreatePbrMaterial($"M_Wall_{wallSet}", wallSet);
 
             if (assets.floorMaterial != null && assets.wallMaterial != null && assets.coverMaterial == null)
-                assets.coverMaterial = CreateSolidMaterial("M_Cover", new Color(0.16f, 0.18f, 0.22f), 0.55f);
+                assets.coverMaterial = CreateSolidMaterial("M_Cover", Theme.CoverSurface, 0.55f);
         }
 
         /// <summary>Ищет комплект карт по общему префиксу имени файла.</summary>

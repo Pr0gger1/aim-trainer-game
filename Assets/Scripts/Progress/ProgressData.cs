@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace AimTrainer.Progress {
     /// <summary>
-    ///     Прогресс по одному уровню (раздел 12 ТЗ).
+    ///     Прогресс по одному уровню.
     ///     Хранит только лучшие показатели: ухудшить результат невозможно.
     /// </summary>
     [Serializable]

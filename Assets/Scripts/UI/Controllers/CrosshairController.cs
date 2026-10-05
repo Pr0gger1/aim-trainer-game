@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
-    ///     Прицел в центре экрана (раздел 13 ТЗ).
+    ///     Прицел в центре экрана.
     ///     Реагирует на выстрел, показывает заряд патрона и автоматически
     ///     скрывается, когда поверх игры открыт интерфейс.
     /// </summary>
@@ -64,7 +64,7 @@ namespace AimTrainer.UI.Controllers {
                 return;
 
             WeaponController weapon = level.Weapon;
-            Color color = weapon.IsOutOfAmmo ? UiTheme.Negative : UiTheme.TextMain;
+            Color color = weapon.IsOutOfAmmo ? Theme.Negative : Theme.TextMain;
 
             foreach (Image segment in segments) {
                 if (segment != null)

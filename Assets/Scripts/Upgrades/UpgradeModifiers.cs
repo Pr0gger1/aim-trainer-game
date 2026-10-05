@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace AimTrainer.Upgrades {
     /// <summary>
-    ///     Итоговый набор модификаторов от всех купленных улучшений (раздел 9 ТЗ).
+    ///     Итоговый набор модификаторов от всех купленных улучшений.
     ///     Значения — множители: 1 означает «без изменений».
     /// </summary>
     public readonly struct UpgradeModifiers {

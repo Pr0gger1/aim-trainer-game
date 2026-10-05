@@ -2,13 +2,14 @@ using AimTrainer.Core;
 using AimTrainer.UI;
 using AimTrainer.UI.Components;
 using AimTrainer.UI.Controllers;
+using Editor.AimTrainer;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace AimTrainer.EditorTools {
-    /// <summary>Сборка экрана итогов уровня (раздел 13 ТЗ).</summary>
+    /// <summary>Сборка экрана итогов уровня.</summary>
     public static class ResultsSceneComposer {
         private const float PanelWidth = 900f;
         private const float PanelHeight = 700f;
@@ -28,37 +29,37 @@ namespace AimTrainer.EditorTools {
             SceneComposer.CreateGameManager();
             Canvas canvas = SceneComposer.CreateCanvas("ResultsCanvas");
 
-            SceneComposer.CreateHeader(canvas.transform, "РЕЗУЛЬТАТ", string.Empty);
+            SceneComposer.CreateHeader(canvas.transform, LocalizationSetup.T(Localization.Results.Title), string.Empty);
 
-            UiPanel panel = UiKit.Panel(canvas.transform, "ResultPanel", UiTheme.WithAlpha(UiTheme.Surface, 0.82f));
+            UiPanel panel = UiKit.Panel(canvas.transform, "ResultPanel", Theme.WithAlpha(Theme.Surface, 0.82f));
             panel.At(UiEdge.Center, 0f, 40).Size(PanelWidth, PanelHeight);
 
-            TextMeshProUGUI headline = Band(panel, "Headline", "ИСПЫТАНИЕ ПРОЙДЕНО", 24,
-                UiTheme.FontHeading, UiTheme.Positive);
+            TextMeshProUGUI headline = Band(panel, "Headline", LocalizationSetup.T(Localization.Results.Passed), 24,
+                Theme.FontHeading, Theme.Positive);
 
             TextMeshProUGUI level = Band(panel, "LevelLabel", string.Empty, 76,
-                UiTheme.FontBody, UiTheme.TextDim);
+                Theme.FontBody, Theme.TextDim);
 
             UiPanel stars = panel.Panel("Stars", Color.clear);
             stars.At(UiEdge.MiddleLeft, 240, 168).Size(420, 100);
 
             TextMeshProUGUI verdict = Band(panel, "Verdict", string.Empty, 226,
-                UiTheme.FontBody, UiTheme.Accent);
+                Theme.FontBody, Theme.Accent);
 
             TextMeshProUGUI[] cells = ComposeStats(panel);
 
             TextMeshProUGUI record = Band(panel, "RecordNote", string.Empty, 500,
-                UiTheme.FontCaption, UiTheme.TextDim);
+                Theme.FontCaption, Theme.TextDim);
 
             TextMeshProUGUI reward = Band(panel, "Reward", string.Empty, 542,
-                UiTheme.FontBody, UiTheme.Positive);
+                Theme.FontBody, Theme.Positive);
 
-            UiPanel footer = UiKit.Panel(canvas.transform, "Footer", UiTheme.WithAlpha(UiTheme.Surface, 0.9f));
+            UiPanel footer = UiKit.Panel(canvas.transform, "Footer", Theme.WithAlpha(Theme.Surface, 0.9f));
             footer.At(UiEdge.BottomCenter).Size(1600, 120);
 
-            Button next = Footer(footer, "Next", "СЛЕДУЮЩИЙ УРОВЕНЬ", 580, true);
-            Button again = Footer(footer, "Again", "ПОВТОРИТЬ", 0);
-            Button menu = Footer(footer, "Menu", "В МЕНЮ", -580);
+            Button next = Footer(footer, "Next", LocalizationSetup.T(Localization.Common.Next), 580, true);
+            Button again = Footer(footer, "Again", LocalizationSetup.T(Localization.Common.Repeat), 0);
+            Button menu = Footer(footer, "Menu", LocalizationSetup.T(Localization.Common.Back), -580);
 
             SceneComposer.MakeNavigationButton(next, MenuDestination.StartLevel);
             SceneComposer.MakeNavigationButton(again, MenuDestination.ReloadLevel);
@@ -88,7 +89,7 @@ namespace AimTrainer.EditorTools {
 
         private static TextMeshProUGUI[] ComposeStats(UiPanel panel) {
             (string Name, string Caption)[] stats = {
-                ("Score", "СЧЁТ"), ("Accuracy", "ТОЧНОСТЬ"), ("Time", "ВРЕМЯ"), ("Hits", "ПОПАДАНИЯ"), ("Misses", "ПРОМАХИ"), ("Combo", "ЛУЧШАЯ СЕРИЯ")
+                ("Score", LocalizationSetup.T(Localization.Results.Score)), ("Accuracy", LocalizationSetup.T(Localization.Results.StatAccuracy)), ("Time", LocalizationSetup.T(Localization.Results.Time)), ("Hits", LocalizationSetup.T(Localization.Results.StatHits)), ("Misses", LocalizationSetup.T(Localization.Results.StatMisses)), ("Combo", LocalizationSetup.T(Localization.Results.BestCombo))
             };
 
             TextMeshProUGUI[] values = new TextMeshProUGUI[stats.Length];
@@ -97,13 +98,13 @@ namespace AimTrainer.EditorTools {
                 bool firstRow = i < 3;
 
                 UiText value = panel.Text(stats[i].Name, "—")
-                    .Font(firstRow ? UiTheme.FontHeading : UiTheme.FontBody,
-                        firstRow ? UiTheme.TextMain : UiTheme.TextDim)
+                    .Font(firstRow ? Theme.FontHeading : Theme.FontBody,
+                        firstRow ? Theme.TextMain : Theme.TextDim)
                     .Bold().Align(TextAlignmentOptions.Center)
                     .AtCell(ResultsGrid, i);
 
                 panel.Text(stats[i].Name + "Caption", stats[i].Caption)
-                    .Font(UiTheme.FontCaption, UiTheme.TextDim).Align(TextAlignmentOptions.Center)
+                    .Font(Theme.FontCaption, Theme.TextDim).Align(TextAlignmentOptions.Center)
                     .At(UiEdge.MiddleLeft,
                         ResultsGrid.OriginX + i % ResultsGrid.Columns * ResultsGrid.StepX,
                         ResultsGrid.OriginY - i / ResultsGrid.Columns * ResultsGrid.StepY - 58)
@@ -124,7 +125,7 @@ namespace AimTrainer.EditorTools {
         }
 
         private static Button Footer(UiPanel footer, string name, string caption, float x, bool accent = false) {
-            return UiKit.Button(footer.Rect, name, caption, accent ? UiTheme.Accent : UiTheme.ButtonNormal)
+            return UiKit.Button(footer.Rect, name, caption, accent ? Theme.Accent : Theme.ButtonNormal)
                 .At(UiEdge.Center, x).Size(SceneComposer.FooterButtonWidth, 66)
                 .Button;
         }

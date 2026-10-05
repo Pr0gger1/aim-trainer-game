@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
-    ///     Экран улучшений (раздел 9 ТЗ).
+    ///     Экран улучшений.
     ///     Каждое улучшение имеет несколько уровней и растущую стоимость;
     ///     покупка списывает игровую валюту и сразу влияет на следующий уровень.
     ///     Разметка строки задана декларативно через <see cref="UiKit" />:
@@ -52,32 +52,32 @@ namespace AimTrainer.UI.Controllers {
         }
 
         private RowWidgets BuildRow(UpgradeDefinition upgrade) {
-            UiPanel row = UiKit.Row(content, upgrade.id, UiTheme.Surface, RowWidth, RowHeight);
+            UiPanel row = UiKit.Row(content, upgrade.id, Theme.Surface, RowWidth, RowHeight);
 
             row.Stripe(upgrade.iconColor).At(UiEdge.MiddleLeft, 24).Size(6, 96);
 
-            row.Text("Title", upgrade.displayName.ToUpperInvariant())
-                .Font(28, UiTheme.TextMain).Bold().Wrap()
+            row.Text("Title", Localization.T(upgrade.displayName).ToUpperInvariant())
+                .Font(28, Theme.TextMain).Bold().Wrap()
                 .At(UiEdge.MiddleLeft, 48, 66).Size(540, 46);
 
             // Описание переносится на две строки: длинные формулировки
             // иначе выходят за строку и наезжают на соседние элементы.
-            row.Text("Description", upgrade.description)
-                .Font(UiTheme.FontCaption, UiTheme.TextDim).Wrap()
+            row.Text("Description", Localization.T(upgrade.description))
+                .Font(Theme.FontCaption, Theme.TextDim).Wrap()
                 .At(UiEdge.MiddleLeft, 48, 8).Size(540, 58);
 
-            UiPanel[] pips = row.Pips(upgrade.EffectiveMaxLevel, UiTheme.ButtonDisabled,
+            UiPanel[] pips = row.Pips(upgrade.EffectiveMaxLevel, Theme.ButtonDisabled,
                 UiEdge.MiddleLeft, 48, -64, 28, 8, 36);
 
             UiText effect = row.Text("Effect", string.Empty)
-                .Font(UiTheme.FontBody, UiTheme.Accent)
+                .Font(Theme.FontBody, Theme.Accent)
                 .At(UiEdge.MiddleLeft, 640, 40).Size(340, 40);
 
-            UiButton buy = row.Button("Buy", "УЛУЧШИТЬ", UiTheme.Accent, () => Purchase(upgrade))
+            UiButton buy = row.Button("Buy", Localization.T(Localization.UpgradesScreen.Buy), Theme.Accent, () => Purchase(upgrade))
                 .At(UiEdge.MiddleLeft, 1100, 40).Size(260, 70);
 
             UiText cost = row.Text("Cost", string.Empty)
-                .Font(UiTheme.FontCaption, UiTheme.TextDim)
+                .Font(Theme.FontCaption, Theme.TextDim)
                 .At(UiEdge.MiddleLeft, 1100, -40).Size(260, 28);
 
             return new RowWidgets {
@@ -107,7 +107,7 @@ namespace AimTrainer.UI.Controllers {
                 RefreshRow(row);
 
             if (creditsLabel != null)
-                creditsLabel.text = $"КРЕДИТЫ  {ProgressManager.Credits:N0}";
+                creditsLabel.text = Localization.F(Localization.Common.Credits, $"{ProgressManager.Credits:N0}");
         }
 
         private static void RefreshRow(RowWidgets row) {
@@ -117,39 +117,39 @@ namespace AimTrainer.UI.Controllers {
             bool affordable = ProgressManager.Credits >= cost;
 
             for (int i = 0; i < row.Pips.Length; i++)
-                row.Pips[i].Background(i < level ? UiTheme.Accent : UiTheme.ButtonDisabled);
+                row.Pips[i].Background(i < level ? Theme.Accent : Theme.ButtonDisabled);
 
             row.Effect.Caption(DescribeEffect(row.Upgrade, level));
 
-            row.Buy.Caption(maxed ? "МАКСИМУМ" : $"КУПИТЬ УР. {level + 1}")
+            row.Buy.Caption(maxed ? Localization.T(Localization.Common.Maximized) : Localization.F(Localization.Common.BuyLevel, level + 1))
                 .Interactable(!maxed && affordable);
 
-            row.Cost.Caption(maxed ? string.Empty : $"{cost:N0} кредитов")
-                .Font(UiTheme.FontCaption, affordable ? UiTheme.TextDim : UiTheme.Negative);
+            row.Cost.Caption(maxed ? string.Empty : Localization.F(Localization.Common.CreditsCost, $"{cost:N0}"))
+                .Font(Theme.FontCaption, affordable ? Theme.TextDim : Theme.Negative);
         }
 
         /// <summary>Человекочитаемое описание текущего эффекта улучшения.</summary>
         private static string DescribeEffect(UpgradeDefinition upgrade, int level) {
             if (level <= 0)
-                return "не куплено";
+                return Localization.T(Localization.Common.NotBought);
 
             float value = upgrade.ValueForLevel(level);
 
             switch (upgrade.effect) {
                 case UpgradeEffectType.WeaponSpread:
-                    return $"разброс −{Percent(value)}";
+                    return Localization.F(Localization.UpgradeEffect.SpreadDown, Percent(value));
                 case UpgradeEffectType.MagazineSize:
-                    return $"магазин +{Mathf.RoundToInt(value * 10f)}";
+                    return Localization.F(Localization.UpgradeEffect.MagazineUp, Mathf.RoundToInt(value * 10f));
                 case UpgradeEffectType.ReloadSpeed:
-                    return $"перезарядка −{Percent(value)}";
+                    return Localization.F(Localization.UpgradeEffect.ReloadDown, Percent(value));
                 case UpgradeEffectType.ComboMultiplier:
-                    return $"комбо +{value:0.00}";
+                    return Localization.F(Localization.UpgradeEffect.ComboUp, $"{value:0.00}");
                 case UpgradeEffectType.ScoreGain:
-                    return $"очки +{Percent(value)}";
+                    return Localization.F(Localization.UpgradeEffect.ScoreUp, Percent(value));
                 case UpgradeEffectType.TargetSpeed:
-                    return $"мишени −{Percent(value)} скорости";
+                    return Localization.F(Localization.UpgradeEffect.TargetSpeedDown, Percent(value));
                 case UpgradeEffectType.LevelTime:
-                    return $"время +{Mathf.RoundToInt(value * 10f)} с";
+                    return Localization.F(Localization.UpgradeEffect.ExtraTime, Mathf.RoundToInt(value * 10f));
                 default:
                     return string.Empty;
             }

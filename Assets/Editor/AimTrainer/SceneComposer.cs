@@ -10,7 +10,7 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-namespace AimTrainer.EditorTools {
+namespace Editor.AimTrainer {
     /// <summary>
     ///     Общие приёмы сборки сцен из кода: камера, канвас, прокручиваемый
     ///     список, кнопки навигации. Вёрстка описана декларативно через UiKit,
@@ -35,8 +35,6 @@ namespace AimTrainer.EditorTools {
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), $"{ScenesFolder}/{sceneName}.unity");
         }
 
-        // ─── Базовая обстановка сцены ──────────────────────────────
-
         /// <summary>Камера с однотонным фоном в стилистике приложения.</summary>
         public static Camera CreateCamera() {
             GameObject host = new GameObject("Main Camera");
@@ -45,7 +43,7 @@ namespace AimTrainer.EditorTools {
 
             Camera camera = host.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = UiTheme.Background;
+            camera.backgroundColor = Theme.Background;
             camera.orthographic = true;
 
             host.AddComponent<AudioListener>();
@@ -102,20 +100,20 @@ namespace AimTrainer.EditorTools {
         /// <summary>Заголовок экрана с подзаголовком и акцентной линией.</summary>
         public static TextMeshProUGUI CreateHeader(Transform parent, string title, string subtitle,
             float topInset = 40f) {
-            UiPanel header = UiKit.Panel(parent, "Header", UiTheme.WithAlpha(UiTheme.Surface, 0.75f));
+            UiPanel header = UiKit.Panel(parent, "Header", Theme.WithAlpha(Theme.Surface, 0.75f));
             header.At(UiEdge.TopCenter, 0f, -topInset).Size(1600, 150);
 
             UiText titleLabel = header.Text("Title", title)
-                .Font(UiTheme.FontTitle, UiTheme.TextMain).Bold().Align(TextAlignmentOptions.Center)
+                .Font(Theme.FontTitle, Theme.TextMain).Bold().Align(TextAlignmentOptions.Center)
                 .At(UiEdge.StretchTop).Size(0, 84);
 
             if (!string.IsNullOrEmpty(subtitle)) {
                 header.Text("Subtitle", subtitle)
-                    .Font(UiTheme.FontBody, UiTheme.TextDim).Align(TextAlignmentOptions.Center)
+                    .Font(Theme.FontBody, Theme.TextDim).Align(TextAlignmentOptions.Center)
                     .At(UiEdge.StretchTop, 0f, -88).Size(0, 40);
             }
 
-            header.Panel("AccentRule", UiTheme.Accent)
+            header.Panel("AccentRule", Theme.Accent)
                 .At(UiEdge.BottomCenter, 0f, 22).Size(360, 3);
 
             return titleLabel.Label;
@@ -139,7 +137,7 @@ namespace AimTrainer.EditorTools {
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 40f;
 
-            UiPanel viewport = root.Panel("Viewport", UiTheme.WithAlpha(UiTheme.Background, 0.55f));
+            UiPanel viewport = root.Panel("Viewport", Theme.WithAlpha(Theme.Background, 0.55f));
             viewport.At(UiEdge.StretchAll);
 
             RectMask2D mask = viewport.GameObject.AddComponent<RectMask2D>();
@@ -177,7 +175,7 @@ namespace AimTrainer.EditorTools {
 
         /// <summary>Нижняя панель с кнопками навигации.</summary>
         public static RectTransform CreateFooter(Transform parent, float height = 120f) {
-            UiPanel footer = UiKit.Panel(parent, "Footer", UiTheme.WithAlpha(UiTheme.Surface, 0.9f));
+            UiPanel footer = UiKit.Panel(parent, "Footer", Theme.WithAlpha(Theme.Surface, 0.9f));
             footer.At(UiEdge.BottomCenter).Size(1600, height);
             return footer.Rect;
         }
@@ -185,7 +183,7 @@ namespace AimTrainer.EditorTools {
         /// <summary>Кнопка в нижней панели.</summary>
         public static Button FooterButton(Transform parent, string name, string caption, float x,
             bool accent = false) {
-            return UiKit.Button(parent, name, caption, accent ? UiTheme.Accent : UiTheme.ButtonNormal)
+            return UiKit.Button(parent, name, caption, accent ? Theme.Accent : Theme.ButtonNormal)
                 .At(UiEdge.Center, x).Size(FooterButtonWidth, 66)
                 .Button;
         }

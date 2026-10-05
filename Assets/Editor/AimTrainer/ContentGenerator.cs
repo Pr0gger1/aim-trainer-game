@@ -3,7 +3,7 @@ using System.IO;
 using AimTrainer.Data;
 using AimTrainer.Scoring;
 using AimTrainer.Targets;
-using AimTrainer.UI;
+using AimTrainer.Core;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -31,33 +31,6 @@ namespace Editor.AimTrainer {
         private const int LevelCount = 25;
         private const int ReferenceCombo = 10;
 
-        private static readonly string[] LevelTitles = {
-            "Первый выстрел",
-            "Разминка",
-            "Точность",
-            "Горячая",
-            "Стена мишеней",
-            "Первые движения",
-            "Маятник",
-            "Орбита",
-            "Скорость",
-            "Метеор",
-            "Вспышка",
-            "Исчезающий",
-            "Быстрая реакция",
-            "Мгновение",
-            "Испытание реакции",
-            "Двойной",
-            "Смешанный",
-            "Поток",
-            "Каскад",
-            "Перекрёсток",
-            "Предел",
-            "Буря",
-            "Эксперт",
-            "Синтез",
-            "Совершенство"
-        };
 
         [MenuItem("Tools/Aim Trainer/Generate Content", priority = 0)]
         public static void GenerateAll() {
@@ -103,7 +76,7 @@ namespace Editor.AimTrainer {
                     float distance = Mathf.Sqrt(dx * dx + dy * dy);
 
                     if (distance > 1f) {
-                        pixels[y * size + x] = new Color(0f, 0f, 0f, 0f);
+                        pixels[y * size + x] = Theme.Transparent;
                         continue;
                     }
 
@@ -139,7 +112,7 @@ namespace Editor.AimTrainer {
         private static Color[] DrawSolid(int size) {
             Color[] pixels = new Color[size * size];
             for (int i = 0; i < pixels.Length; i++)
-                pixels[i] = Color.white;
+                pixels[i] = Theme.White;
             return pixels;
         }
 
@@ -154,7 +127,7 @@ namespace Editor.AimTrainer {
                     float distance = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy));
 
                     float falloff = Mathf.Pow(1f - distance, 2.2f);
-                    pixels[y * size + x] = new Color(1f, 1f, 1f, falloff);
+                    pixels[y * size + x] = Theme.WithAlpha(Theme.White, falloff);
                 }
             }
 
@@ -218,17 +191,17 @@ namespace Editor.AimTrainer {
 
         private static WeaponDefinition[] GenerateWeapons() {
             WeaponDefinition[] weapons = {
-                CreateWeapon("pistol", "Пистолет",
-                    "Сбалансированное оружие: небольшая отдача и средняя скорострельность.",
+                CreateWeapon("pistol", Localization.Weapon.PistolName,
+                    Localization.Weapon.PistolDesc,
                     0, 0, 0.28f, false, 12, 1.1f, 0.6f, 1, 1.2f, 1.0f, "#FF8A2A"),
-                CreateWeapon("rifle", "Автомат",
-                    "Высокая скорострельность и большой магазин ценой заметного разброса.",
+                CreateWeapon("rifle", Localization.Weapon.RifleName,
+                    Localization.Weapon.RifleDesc,
                     1, 1500, 0.085f, true, 30, 1.8f, 2.6f, 1, 0.9f, 0.85f, "#4FD08A"),
-                CreateWeapon("shotgun", "Дробовик",
-                    "Несколько поражающих элементов за выстрел и большой разброс. Бьёт по площади.",
+                CreateWeapon("shotgun", Localization.Weapon.ShotgunName,
+                    Localization.Weapon.ShotgunDesc,
                     2, 4500, 0.75f, false, 6, 2.2f, 7f, 8, 3.2f, 0.7f, "#FF5A5A"),
-                CreateWeapon("sniper", "Снайперская винтовка",
-                    "Высокая точность и усиленный множитель очков при ограниченном боезапасе.",
+                CreateWeapon("sniper", Localization.Weapon.SniperName,
+                    Localization.Weapon.SniperDesc,
                     3, 9000, 1.05f, false, 5, 2.6f, 0.05f, 1, 4.5f, 1.7f, "#7AA2FF")
             };
 
@@ -255,7 +228,7 @@ namespace Editor.AimTrainer {
             weapon.recoilDegrees = recoil;
             weapon.scoreMultiplier = scoreMultiplier;
             weapon.crosshairSpread = Mathf.Clamp(spread / 20f, 0.02f, 0.35f);
-            weapon.tint = UiTheme.Hex(tint);
+            weapon.tint = Theme.Hex(tint);
             
             return weapon;
         }
@@ -264,50 +237,50 @@ namespace Editor.AimTrainer {
 
         private static UpgradeDefinition[] GenerateUpgrades() {
             UpgradeDefinition[] upgrades = {
-                CreateUpgrade("spread", "Стабильность", UpgradeEffectType.WeaponSpread, 0,
-                    "Уменьшает разброс оружия: точнее попадания на большой дистанции.",
+                CreateUpgrade("spread", Localization.Upgrade.SpreadName, UpgradeEffectType.WeaponSpread, 0,
+                    Localization.Upgrade.SpreadDesc,
                     new[] {
                         150, 300, 520, 820, 1200
                     }, new[] {
                         0.12f, 0.14f, 0.16f, 0.18f, 0.20f
                     }, "#7AA2FF"),
-                CreateUpgrade("magazine", "Увеличенный магазин", UpgradeEffectType.MagazineSize, 1,
-                    "Добавляет патроны в магазин. Меньше перезарядок — больше выстрелов в бою.",
+                CreateUpgrade("magazine", Localization.Upgrade.MagazineName, UpgradeEffectType.MagazineSize, 1,
+                    Localization.Upgrade.MagazineDesc,
                     new[] {
                         130, 260, 430, 660, 980
                     }, new[] {
                         0.1f, 0.1f, 0.1f, 0.1f, 0.1f
                     }, "#4FD08A"),
-                CreateUpgrade("reload", "Быстрая перезарядка", UpgradeEffectType.ReloadSpeed, 2,
-                    "Сокращает время перезарядки оружия.",
+                CreateUpgrade("reload", Localization.Upgrade.ReloadName, UpgradeEffectType.ReloadSpeed, 2,
+                    Localization.Upgrade.ReloadDesc,
                     new[] {
                         140, 280, 460, 700, 1050
                     }, new[] {
                         0.1f, 0.1f, 0.1f, 0.1f, 0.1f
                     }, "#FFC44D"),
-                CreateUpgrade("combo", "Комбо-множитель", UpgradeEffectType.ComboMultiplier, 3,
-                    "Повышает множитель очков за серию успешных попаданий.",
+                CreateUpgrade("combo", Localization.Upgrade.ComboName, UpgradeEffectType.ComboMultiplier, 3,
+                    Localization.Upgrade.ComboDesc,
                     new[] {
                         300, 620, 1050, 1650
                     }, new[] {
                         0.05f, 0.05f, 0.05f, 0.05f
                     }, "#FF8A2A"),
-                CreateUpgrade("score", "Опытный стрелок", UpgradeEffectType.ScoreGain, 4,
-                    "Увеличивает базовое количество очков за каждое попадание.",
+                CreateUpgrade("score", Localization.Upgrade.ScoreName, UpgradeEffectType.ScoreGain, 4,
+                    Localization.Upgrade.ScoreDesc,
                     new[] {
                         200, 420, 700, 1050, 1500
                     }, new[] {
                         0.08f, 0.10f, 0.12f, 0.14f, 0.16f
                     }, "#FFD166"),
-                CreateUpgrade("slowmo", "Замедление мишеней", UpgradeEffectType.TargetSpeed, 5,
-                    "Мишени движутся медленнее на всём уровне, включая бонус Slow Motion.",
+                CreateUpgrade("slowmo", Localization.Upgrade.SlowmoName, UpgradeEffectType.TargetSpeed, 5,
+                    Localization.Upgrade.SlowmoDesc,
                     new[] {
                         260, 640, 1300
                     }, new[] {
                         0.1f, 0.1f, 0.1f
                     }, "#5AC8FA"),
-                CreateUpgrade("extra_time", "Запас времени", UpgradeEffectType.LevelTime, 6,
-                    "Добавляет секунды к длительности каждого уровня.",
+                CreateUpgrade("extra_time", Localization.Upgrade.ExtraTimeName, UpgradeEffectType.LevelTime, 6,
+                    Localization.Upgrade.ExtraTimeDesc,
                     new[] {
                         220, 560, 1200
                     }, new[] {
@@ -330,7 +303,8 @@ namespace Editor.AimTrainer {
             upgrade.costs = costs;
             upgrade.values = values;
             upgrade.maxLevel = costs.Length;
-            upgrade.iconColor = UiTheme.Hex(color);
+            upgrade.iconColor = Theme.Hex(color);
+            
             return upgrade;
         }
 
@@ -338,13 +312,13 @@ namespace Editor.AimTrainer {
 
         private static BonusDefinition[] GenerateBonuses() {
             BonusDefinition[] bonuses = {
-                CreateBonus("double_score", "Double Score", BonusType.DoubleScore,
+                CreateBonus("double_score", Localization.Bonus.DoubleScore, BonusType.DoubleScore,
                     8f, 2f, 0.25f, 1, "#FFC44D"),
-                CreateBonus("slow_motion", "Slow Motion", BonusType.SlowMotion,
+                CreateBonus("slow_motion", Localization.Bonus.SlowMotion, BonusType.SlowMotion,
                     8f, 2f, 0.35f, 1, "#5AC8FA"),
-                CreateBonus("precision", "Precision Bonus", BonusType.PrecisionBonus,
+                CreateBonus("precision", Localization.Bonus.Precision, BonusType.PrecisionBonus,
                     6f, 0.25f, 0.5f, 1, "#B98CFF"),
-                CreateBonus("extra_time", "Extra Time", BonusType.ExtraTime,
+                CreateBonus("extra_time", Localization.Bonus.ExtraTime, BonusType.ExtraTime,
                     0f, 5f, 0.65f, 1, "#4FD08A")
             };
 
@@ -362,7 +336,7 @@ namespace Editor.AimTrainer {
             bonus.magnitude = magnitude;
             bonus.unlockAfterFraction = unlockAfter;
             bonus.maxActivationsPerLevel = activations;
-            bonus.color = UiTheme.Hex(color);
+            bonus.color = Theme.Hex(color);
             return bonus;
         }
 
@@ -370,7 +344,7 @@ namespace Editor.AimTrainer {
 
         /// <summary>
         ///     Уровни строятся по общей формуле сложности: параметры плавно
-        ///     ухудшаются от первого к двадцать пятому (раздел 11 ТЗ).
+        ///     ухудшаются от первого к двадцать пятому.
         /// </summary>
         private static LevelDefinition[] GenerateLevels() {
             LevelDefinition[] levels = new LevelDefinition[LevelCount];
@@ -382,7 +356,7 @@ namespace Editor.AimTrainer {
                 LevelDefinition level = ScriptableObject.CreateInstance<LevelDefinition>();
                 level.name = $"Level_{number:00}";
                 level.number = number;
-                level.title = LevelTitles[i];
+                level.title = Localization.LevelTitle.Key(i);
                 level.zone = ZoneFor(i);
                 level.type = TypeFor(level.zone);
 
@@ -480,24 +454,24 @@ namespace Editor.AimTrainer {
                     // Спрайт мишени сам по себе белый с тёмными кольцами, поэтому
                     // зона тренировки красится в белый: иначе оранжевый перекрашивал
                     // мишень целиком и кольца теряли контраст.
-                    level.targetColor = UiTheme.Hex("#FFFFFF");
-                    level.accentColor = UiTheme.Hex("#D9D9D9");
+                    level.targetColor = Theme.ZoneTrainingTarget;
+                    level.accentColor = Theme.ZoneTrainingAccent;
                     break;
                 case LevelZone.Motion:
-                    level.targetColor = UiTheme.Hex("#4FD08A");
-                    level.accentColor = UiTheme.Hex("#8AF0BB");
+                    level.targetColor = Theme.ZoneMotionTarget;
+                    level.accentColor = Theme.ZoneMotionAccent;
                     break;
                 case LevelZone.Reaction:
-                    level.targetColor = UiTheme.Hex("#FF5A5A");
-                    level.accentColor = UiTheme.Hex("#FF9C9C");
+                    level.targetColor = Theme.ZoneReactionTarget;
+                    level.accentColor = Theme.ZoneReactionAccent;
                     break;
                 case LevelZone.Combined:
-                    level.targetColor = UiTheme.Hex("#7AA2FF");
-                    level.accentColor = UiTheme.Hex("#B4CBFF");
+                    level.targetColor = Theme.ZoneCombinedTarget;
+                    level.accentColor = Theme.ZoneCombinedAccent;
                     break;
                 default:
-                    level.targetColor = UiTheme.Hex("#B98CFF");
-                    level.accentColor = UiTheme.Hex("#D9C2FF");
+                    level.targetColor = Theme.ZoneFinalTarget;
+                    level.accentColor = Theme.ZoneFinalAccent;
                     break;
             }
         }

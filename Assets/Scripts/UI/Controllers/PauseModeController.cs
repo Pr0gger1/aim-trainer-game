@@ -42,7 +42,7 @@ namespace AimTrainer.UI.Controllers {
                 pauseMenu.SetActive(true);
 
             Time.timeScale = 0f;
-            UIManager.SetCursorLocked(false);
+            UiManager.SetCursorLocked(false);
             hud?.SetVisible(false);
 
             if (firstSelectedButton != null)
@@ -58,7 +58,7 @@ namespace AimTrainer.UI.Controllers {
                 pauseMenu.SetActive(false);
 
             Time.timeScale = 1f;
-            UIManager.SetCursorLocked(true);
+            UiManager.SetCursorLocked(true);
             hud?.SetVisible(true);
 
             AudioManager.Instance?.PlaySfx(Sfx.UiClick);
@@ -72,7 +72,7 @@ namespace AimTrainer.UI.Controllers {
 
         public void ExitMenu() {
             Time.timeScale = 1f;
-            UIManager.SetCursorLocked(false);
+            UiManager.SetCursorLocked(false);
 
             _game.GoToMainMenu();
         }

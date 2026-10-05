@@ -9,7 +9,7 @@ using UnityEngine.UI;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
-    ///     Экран настроек (раздел 5.1 ТЗ).
+    ///     Экран настроек.
     ///     Список собирается декларативно: каждая строка — один вызов,
     ///     возвращающий готовый виджет.
     /// </summary>
@@ -27,7 +27,7 @@ namespace AimTrainer.UI.Controllers {
             if (savePathLabel != null) {
                 // Полный путь не помещается в подвал, поэтому показываем имя файла:
                 // этого достаточно, чтобы игрок нашёл сохранение вручную.
-                savePathLabel.text = $"СОХРАНЕНИЕ ПРОГРЕССА:  {Path.GetFileName(ProgressManager.SavePath)}";
+                savePathLabel.text = Localization.F(Localization.SettingsScreen.SavePath, Path.GetFileName(ProgressManager.SavePath));
             }
         }
 
@@ -43,31 +43,31 @@ namespace AimTrainer.UI.Controllers {
             if (content == null)
                 return;
 
-            UiPanel root = UiKit.Panel(content, "Settings", UiTheme.WithAlpha(UiTheme.Surface, 0f));
+            UiPanel root = UiKit.Panel(content, "Settings", Theme.WithAlpha(Theme.Surface, 0f));
             MakeVerticalLayout(root);
 
-            root.SliderRow("Общая громкость", ProgressManager.MasterVolume, 0f, 1f,
+            root.SliderRow(Localization.T(Localization.SettingsScreen.MasterVolume), ProgressManager.MasterVolume, 0f, 1f,
                 value => ProgressManager.MasterVolume = value, ApplyAudioVolumes);
 
-            root.SliderRow("Громкость эффектов", ProgressManager.SfxVolume, 0f, 1f,
+            root.SliderRow(Localization.T(Localization.SettingsScreen.SfxVolume), ProgressManager.SfxVolume, 0f, 1f,
                 value => ProgressManager.SfxVolume = value, ApplyAudioVolumes);
 
-            root.SliderRow("Громкость музыки", ProgressManager.MusicVolume, 0f, 1f,
+            root.SliderRow(Localization.T(Localization.SettingsScreen.MusicVolume), ProgressManager.MusicVolume, 0f, 1f,
                 value => ProgressManager.MusicVolume = value, ApplyAudioVolumes);
 
-            root.SliderRow("Чувствительность мыши", ProgressManager.MouseSensitivity, 0.2f, 6f,
+            root.SliderRow(Localization.T(Localization.SettingsScreen.Sensitivity), ProgressManager.MouseSensitivity, 0.2f, 6f,
                 value => ProgressManager.MouseSensitivity = value);
 
-            root.SliderRow("Размер прицела", ProgressManager.CrosshairScale, 0.5f, 2f,
+            root.SliderRow(Localization.T(Localization.SettingsScreen.CrosshairScale), ProgressManager.CrosshairScale, 0.5f, 2f,
                 value => ProgressManager.CrosshairScale = value);
 
-            root.ToggleRow("Инверсия вертикали", ProgressManager.InvertPitch,
+            root.ToggleRow(Localization.T(Localization.SettingsScreen.InvertPitch), ProgressManager.InvertPitch,
                 value => ProgressManager.InvertPitch = value);
 
-            root.ToggleRow("Показывать FPS", ProgressManager.ShowFps,
+            root.ToggleRow(Localization.T(Localization.SettingsScreen.ShowFps), ProgressManager.ShowFps,
                 value => ProgressManager.ShowFps = value);
 
-            root.ActionRow("Сбросить прогресс", "СБРОСИТЬ", UiTheme.Hex("#3A2028"), ResetProgress);
+            root.ActionRow(Localization.T(Localization.SettingsScreen.ResetProgress), Localization.T(Localization.SettingsScreen.Reset), Theme.SurfaceDanger, ResetProgress);
 
             RefreshCredits();
         }
@@ -100,7 +100,7 @@ namespace AimTrainer.UI.Controllers {
 
         private void RefreshCredits() {
             if (creditsLabel != null)
-                creditsLabel.text = $"КРЕДИТЫ  {ProgressManager.Credits:N0}";
+                creditsLabel.text = Localization.F(Localization.Common.Credits, $"{ProgressManager.Credits:N0}");
         }
     }
 }

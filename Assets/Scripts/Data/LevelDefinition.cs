@@ -1,15 +1,16 @@
+using AimTrainer.Core;
 using UnityEngine;
 
 namespace AimTrainer.Data {
     /// <summary>
-    ///     Полная конфигурация одного уровня (раздел 17 ТЗ).
+    ///     Полная конфигурация одного уровня.
     ///     Все параметры испытания вынесены из кода в отдельный объект.
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Level Definition", fileName = "Level_New")]
     public class LevelDefinition : ScriptableObject {
         [Header("Идентификация")] [Min(1)] public int number = 1;
 
-        public string title = "Испытание";
+        public string title = Localization.Hud.GenericLevel;
         public LevelType type = LevelType.Static;
         public LevelZone zone = LevelZone.Training;
 
@@ -62,18 +63,18 @@ namespace AimTrainer.Data {
         [Tooltip("Минимальная дистанция между двумя мишенями, м.")] [Min(0f)]
         public float minTargetDistance = 1.2f;
 
-        [Header("Оформление")] public Color targetColor = new Color(0.95f, 0.35f, 0.2f, 1f);
+        [Header("Оформление")] public Color targetColor = Theme.TargetDefault;
 
-        public Color accentColor = new Color(1f, 0.54f, 0.16f, 1f);
+        public Color accentColor = Theme.Accent;
 
         /// <summary>Русское название типа испытания для карты и HUD.</summary>
         public string TypeLabel {
             get {
                 switch (type) {
-                    case LevelType.Static: return "Статические мишени";
-                    case LevelType.Moving: return "Движущиеся мишени";
-                    case LevelType.Vanishing: return "Исчезающие мишени";
-                    default: return "Комбинированное испытание";
+                    case LevelType.Static: return Localization.T(Localization.LevelType.Static);
+                    case LevelType.Moving: return Localization.T(Localization.LevelType.Moving);
+                    case LevelType.Vanishing: return Localization.T(Localization.LevelType.Vanishing);
+                    default: return Localization.T(Localization.LevelType.Combined);
                 }
             }
         }
@@ -81,11 +82,11 @@ namespace AimTrainer.Data {
         public string ZoneLabel {
             get {
                 switch (zone) {
-                    case LevelZone.Training: return "Зона 1. Разминка";
-                    case LevelZone.Motion: return "Зона 2. Движение";
-                    case LevelZone.Reaction: return "Зона 3. Реакция";
-                    case LevelZone.Combined: return "Зона 4. Комбинация";
-                    default: return "Зона 5. Мастер";
+                    case LevelZone.Training: return Localization.T(Localization.Common.Zone1);
+                    case LevelZone.Motion: return Localization.T(Localization.Common.Zone2);
+                    case LevelZone.Reaction: return Localization.T(Localization.Common.Zone3);
+                    case LevelZone.Combined: return Localization.T(Localization.Common.Zone4);
+                    default: return Localization.T(Localization.Common.Zone5);
                 }
             }
         }

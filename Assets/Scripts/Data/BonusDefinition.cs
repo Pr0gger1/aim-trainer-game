@@ -1,14 +1,15 @@
+using AimTrainer.Core;
 using UnityEngine;
 
 namespace AimTrainer.Data {
     /// <summary>
-    ///     Описание временного бонуса (раздел 10 ТЗ).
+    ///     Описание временного бонуса.
     ///     Бонус имеет ограниченное время действия либо ограниченное число применений.
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Bonus Definition", fileName = "Bonus_New")]
     public class BonusDefinition : ScriptableObject {
         public string id = "bonus";
-        public string displayName = "Бонус";
+        public string displayName = Localization.Hud.GenericBonus;
         public BonusType type = BonusType.DoubleScore;
 
         [Tooltip("Длительность действия в секундах. 0 — бонус действует до конца уровня.")] [Min(0f)]
@@ -23,6 +24,6 @@ namespace AimTrainer.Data {
         [Tooltip("Доля от длительности уровня, через которую бонус доступен.")] [Range(0f, 1f)]
         public float unlockAfterFraction = 0.25f;
 
-        public Color color = new Color(1f, 0.8f, 0.2f, 1f);
+        public Color color = Theme.Bonus;
     }
 }

@@ -5,7 +5,7 @@ using AimTrainer.Progress;
 using UnityEngine;
 
 namespace AimTrainer.Audio {
-    /// <summary>Звуковые события приложения (раздел 14 ТЗ).</summary>
+    /// <summary>Звуковые события приложения.</summary>
     public enum Sfx {
         ShotPistol, ShotRifle, ShotShotgun,
         ShotSniper, Hit, CriticalHit,
@@ -16,7 +16,7 @@ namespace AimTrainer.Audio {
     }
 
     /// <summary>
-    ///     Управление звуковым сопровождением (раздел 16 ТЗ).
+    ///     Управление звуковым сопровождением.
     ///     Однократный экземпляр живёт между сценами: пул источников для эффектов
     ///     и отдельный источник для музыки с плавным переходом.
     /// </summary>

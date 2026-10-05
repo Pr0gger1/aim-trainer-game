@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 
 namespace AimTrainer.Core {
     /// <summary>
-    ///     Управление основным состоянием игры (раздел 16 ТЗ).
+    ///     Управление основным состоянием игры.
     ///     Живёт между сценами, хранит базу данных, выбранные уровень и оружие
     ///     и последний результат попытки.
     /// </summary>
@@ -43,9 +43,9 @@ namespace AimTrainer.Core {
                 audioHost.AddComponent<AudioManager>();
             }
 
-            if (!UIManager.Exists) {
-                GameObject uiHost = new GameObject(nameof(UIManager));
-                uiHost.AddComponent<UIManager>();
+            if (!UiManager.Exists) {
+                GameObject uiHost = new GameObject(nameof(UiManager));
+                uiHost.AddComponent<UiManager>();
             }
 
             SceneManager.sceneLoaded += OnSceneLoaded;
@@ -187,18 +187,18 @@ namespace AimTrainer.Core {
                 return;
             }
 
-            if (!UIManager.Exists) {
+            if (!UiManager.Exists) {
                 SceneManager.LoadScene(sceneName);
                 return;
             }
 
-            UIManager.Instance.TransitionTo(() => SceneManager.LoadScene(sceneName));
+            UiManager.Instance.TransitionTo(() => SceneManager.LoadScene(sceneName));
         }
 
         /// <summary>Проявляет интерфейс загруженной сцены.</summary>
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode) {
-            if (UIManager.Exists)
-                UIManager.Instance.StartFadeIn();
+            if (UiManager.Exists)
+                UiManager.Instance.StartFadeIn();
         }
 
         public void GoToMainMenu() {

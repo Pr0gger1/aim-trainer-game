@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
-    ///     Арсенал (раздел 6 ТЗ).
+    ///     Арсенал.
     ///     Показывает характеристики каждого типа оружия и позволяет выбрать,
     ///     с каким оружием пройти выбранный уровень.
     /// </summary>
@@ -70,23 +70,23 @@ namespace AimTrainer.UI.Controllers {
             // Название и описание переносятся: без переноса длинный текст
             // выходит за карточку и наезжает на колонку характеристик.
             card.Text("Title", TitleFor(weapon, unlocked))
-                .Font(34, unlocked ? UiTheme.TextMain : UiTheme.TextDim).Bold().Wrap()
+                .Font(34, unlocked ? Theme.TextMain : Theme.TextDim).Bold().Wrap()
                 .At(UiEdge.MiddleLeft, 48, 60).Size(520, 96);
 
             card.Text("Description", DescriptionFor(weapon, unlocked))
-                .Font(UiTheme.FontCaption, UiTheme.TextDim).Wrap()
+                .Font(Theme.FontCaption, Theme.TextDim).Wrap()
                 .At(UiEdge.MiddleLeft, 48, -50).Size(520, 60);
 
             string[] stats = StatsFor(weapon);
             for (int i = 0; i < stats.Length; i++) {
                 card.Text($"Stat{i}", stats[i])
-                    .Font(UiTheme.FontCaption, unlocked ? UiTheme.TextDim : UiTheme.WithAlpha(UiTheme.TextDim, 0.45f))
+                    .Font(Theme.FontCaption, unlocked ? Theme.TextDim : Theme.WithAlpha(Theme.TextDim, 0.45f))
                     .Wrap()
                     .AtCell(StatGrid, i);
             }
 
             Outline outline = card.GameObject.AddComponent<Outline>();
-            outline.effectColor = UiTheme.Accent;
+            outline.effectColor = Theme.Accent;
             outline.effectDistance = new Vector2(2f, -2f);
             outline.enabled = selected;
 
@@ -109,31 +109,31 @@ namespace AimTrainer.UI.Controllers {
         }
 
         private static Color BackgroundFor(bool selected, bool unlocked) {
-            return selected ? UiTheme.SurfaceRaised
-                : unlocked ? UiTheme.Surface
-                : UiTheme.Hex("#0E1320");
+            return selected ? Theme.SurfaceRaised
+                : unlocked ? Theme.Surface
+                : Theme.SurfaceDim;
         }
 
         private static string TitleFor(WeaponDefinition weapon, bool unlocked) {
             return unlocked
-                ? weapon.displayName.ToUpperInvariant()
-                : "ЗАКРЫТО  " + weapon.displayName.ToUpperInvariant();
+                ? Localization.T(weapon.displayName).ToUpperInvariant()
+                : Localization.F(Localization.ArsenalScreen.LockedTitle, Localization.T(weapon.displayName).ToUpperInvariant());
         }
 
         private static string DescriptionFor(WeaponDefinition weapon, bool unlocked) {
             return unlocked
-                ? weapon.description
-                : $"Накопите {weapon.unlockScore:N0} очков, чтобы открыть";
+                ? Localization.T(weapon.description)
+                : Localization.F(Localization.ArsenalScreen.UnlockHint, $"{weapon.unlockScore:N0}");
         }
 
         private static string[] StatsFor(WeaponDefinition weapon) {
             return new[] {
-                $"СКОРОСТРЕЛЬНОСТЬ  {weapon.FireRateLabel}",
-                $"МАГАЗИН  {weapon.magazineSize}",
-                $"ПЕРЕЗАРЯДКА  {weapon.reloadTime:0.00} с",
-                $"РАЗБРОС  {weapon.SpreadLabel}",
-                $"ЭЛЕМЕНТЫ  {weapon.pellets}",
-                $"ОЧКИ  ×{weapon.scoreMultiplier:0.00}"
+                Localization.F(Localization.ArsenalScreen.FireRate, weapon.FireRateLabel),
+                Localization.F(Localization.ArsenalScreen.Magazine, weapon.magazineSize),
+                Localization.F(Localization.ArsenalScreen.Reload, $"{weapon.reloadTime:0.00}"),
+                Localization.F(Localization.ArsenalScreen.Spread, weapon.SpreadLabel),
+                Localization.F(Localization.ArsenalScreen.Pellets, weapon.pellets),
+                Localization.F(Localization.ArsenalScreen.ScoreMultiplier, $"{weapon.scoreMultiplier:0.00}")
             };
         }
 
@@ -148,11 +148,13 @@ namespace AimTrainer.UI.Controllers {
 
             if (levelLabel != null && _game.SelectedLevel != null) {
                 levelLabel.text =
-                    $"УРОВЕНЬ {_game.SelectedLevel.number}  ·  {_game.SelectedLevel.TypeLabel.ToUpperInvariant()}";
+                    Localization.F(Localization.ArsenalScreen.SelectedLevel,
+                        _game.SelectedLevel.number,
+                        _game.SelectedLevel.TypeLabel.ToUpperInvariant());
             }
 
             if (totalScoreLabel != null && _game.Database != null)
-                totalScoreLabel.text = $"ВСЕГО ОЧКОВ  {_game.Database.TotalScore:N0}";
+                totalScoreLabel.text = Localization.F(Localization.ArsenalScreen.TotalScore, $"{_game.Database.TotalScore:N0}");
 
             if (startButton != null)
                 startButton.interactable = _game.SelectedLevel != null;
