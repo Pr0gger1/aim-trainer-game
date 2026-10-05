@@ -5,7 +5,7 @@ AssetOrigin:
   productId: 151980
   packageName: Untitled
   packageVersion: 1.0
-  assetPath: Assets/Low Poly Weapons VOL.1/Textures_Guns.png
+  assetPath: Assets/ThirdParty/Low Poly Weapons VOL.1/Textures_Guns.png
   uploadId: 324403
 TextureImporter:
   internalIDToNameTable: []

@@ -5,7 +5,7 @@ AssetOrigin:
   productId: 351302
   packageName: Gang members - characters pack
   packageVersion: 1.0
-  assetPath: Assets/Gang members - characters pack/Textures/T_t_shirt_Color.png
+  assetPath: Assets/ThirdParty/Gang members - characters pack/Textures/T_t_shirt_Color.png
   uploadId: 837710
 TextureImporter:
   internalIDToNameTable: []
