@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Bonus_double_score
   m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.BonusDefinition
   id: double_score
-  displayName: Double Score
+  displayName: bonus.doubleScore
   type: 1
   duration: 8
   magnitude: 2

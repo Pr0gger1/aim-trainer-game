@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Upgrade_reload
   m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.UpgradeDefinition
   id: reload
-  displayName: "\u0411\u044B\u0441\u0442\u0440\u0430\u044F \u043F\u0435\u0440\u0435\u0437\u0430\u0440\u044F\u0434\u043A\u0430"
-  description: "\u0421\u043E\u043A\u0440\u0430\u0449\u0430\u0435\u0442 \u0432\u0440\u0435\u043C\u044F \u043F\u0435\u0440\u0435\u0437\u0430\u0440\u044F\u0434\u043A\u0438 \u043E\u0440\u0443\u0436\u0438\u044F."
+  displayName: upgrade.reload.name
+  description: upgrade.reload.desc
   effect: 2
   order: 2
   maxLevel: 5

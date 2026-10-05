@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Level_09
   m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.LevelDefinition
   number: 9
-  title: "\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C"
+  title: level.title.09
   type: 2
   zone: 1
   targetCount: 12

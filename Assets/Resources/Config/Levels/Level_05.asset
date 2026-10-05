@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Level_05
   m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.LevelDefinition
   number: 5
-  title: "\u0421\u0442\u0435\u043D\u0430 \u043C\u0438\u0448\u0435\u043D\u0435\u0439"
+  title: level.title.05
   type: 1
   zone: 0
   targetCount: 10

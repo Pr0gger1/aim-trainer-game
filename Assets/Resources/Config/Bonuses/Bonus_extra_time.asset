@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Bonus_extra_time
   m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.BonusDefinition
   id: extra_time
-  displayName: Extra Time
+  displayName: bonus.extraTime
   type: 2
   duration: 0
   magnitude: 5

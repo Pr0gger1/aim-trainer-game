@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Bonus_slow_motion
   m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.BonusDefinition
   id: slow_motion
-  displayName: Slow Motion
+  displayName: bonus.slowMotion
   type: 0
   duration: 8
   magnitude: 2

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Bonus_precision
   m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.BonusDefinition
   id: precision
-  displayName: Precision Bonus
+  displayName: bonus.precision
   type: 3
   duration: 6
   magnitude: 0.25

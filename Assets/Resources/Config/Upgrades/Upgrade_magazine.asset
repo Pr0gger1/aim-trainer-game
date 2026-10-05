@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Upgrade_magazine
   m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.UpgradeDefinition
   id: magazine
-  displayName: "\u0423\u0432\u0435\u043B\u0438\u0447\u0435\u043D\u043D\u044B\u0439 \u043C\u0430\u0433\u0430\u0437\u0438\u043D"
-  description: "\u0414\u043E\u0431\u0430\u0432\u043B\u044F\u0435\u0442 \u043F\u0430\u0442\u0440\u043E\u043D\u044B \u0432 \u043C\u0430\u0433\u0430\u0437\u0438\u043D. \u041C\u0435\u043D\u044C\u0448\u0435 \u043F\u0435\u0440\u0435\u0437\u0430\u0440\u044F\u0434\u043E\u043A \u2014 \u0431\u043E\u043B\u044C\u0448\u0435 \u0432\u044B\u0441\u0442\u0440\u0435\u043B\u043E\u0432 \u0432 \u0431\u043E\u044E."
+  displayName: upgrade.magazine.name
+  description: upgrade.magazine.desc
   effect: 1
   order: 1
   maxLevel: 5
