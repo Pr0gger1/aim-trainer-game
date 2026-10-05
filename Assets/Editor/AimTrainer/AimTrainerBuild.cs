@@ -17,6 +17,11 @@ namespace Editor.AimTrainer {
             SceneNames.MainMenu, SceneNames.LevelMap, SceneNames.Arsenal, SceneNames.Upgrades, SceneNames.Settings, SceneNames.Game, SceneNames.Results
         };
 
+        /// <summary>
+        ///     Сцены, которые собираются из кода. Игровая сцена в списке отсутствует
+        ///     намеренно: она статична, не зависит от описаний уровней и правится
+        ///     руками в редакторе, поэтому её сборка только мешала бы.
+        /// </summary>
         [MenuItem("Tools/Aim Trainer/Rebuild Everything", priority = -10)]
         public static void RebuildEverything() {
             ContentGenerator.GenerateAll();
@@ -26,7 +31,6 @@ namespace Editor.AimTrainer {
             AssetCatalog.Collect();
 
             MenuSceneComposer.RebuildAll();
-            GameSceneComposer.Build();
             ResultsSceneComposer.Build();
             RegisterScenes();
 
