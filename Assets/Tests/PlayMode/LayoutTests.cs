@@ -79,7 +79,7 @@ namespace AimTrainer.Tests.PlayMode {
         private static IEnumerator WaitForTransitions() {
             float deadline = Time.realtimeSinceStartup + 3f;
 
-            while (UIManager.IsTransitioning && Time.realtimeSinceStartup < deadline)
+            while (UiManager.IsTransitioning && Time.realtimeSinceStartup < deadline)
                 yield return null;
         }
 

@@ -355,9 +355,9 @@ namespace AimTrainer.Tests.PlayMode {
         public IEnumerator UIManager_ExistsAndOwnsCursorState() {
             StartGame();
 
-            Assert.IsTrue(UIManager.Exists, "Менеджер интерфейса должен существовать.");
+            Assert.IsTrue(UiManager.Exists, "Менеджер интерфейса должен существовать.");
 
-            UIManager.SetCursorLocked(false);
+            UiManager.SetCursorLocked(false);
 
             Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "Курсор должен быть освобождён.");
             Assert.IsTrue(Cursor.visible);
