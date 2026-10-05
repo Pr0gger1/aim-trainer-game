@@ -7,7 +7,7 @@ using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace AimTrainer.EditorTools {
+namespace Editor.AimTrainer {
     /// <summary>
     ///     Генерация игрового контента: спрайты, оружие, улучшения, бонусы и 25 уровней.
     ///     Всё это — данные, а не код, поэтому баланс меняется без пересборки сцен.

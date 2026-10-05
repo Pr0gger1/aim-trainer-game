@@ -5,7 +5,7 @@ using AimTrainer.Data;
 using UnityEditor;
 using UnityEngine;
 
-namespace AimTrainer.EditorTools {
+namespace Editor.AimTrainer {
     /// <summary>
     ///     Подключение внешних ассетов из Asset Store.
     ///     Ищет файлы по всему проекту (кроме папок, которые генерирует сам проект),

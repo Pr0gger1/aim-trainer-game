@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using System.IO;
 using AimTrainer.Core;
+using AimTrainer.EditorTools;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-namespace AimTrainer.EditorTools {
+namespace Editor.AimTrainer {
     /// <summary>
     ///     Единая точка пересборки проекта: контент, сцены и настройки сборки.
     ///     Позволяет воспроизвести все игровые ресурсы одной командой меню.
