@@ -1,19 +1,21 @@
 {
-  "name": "AimTrainer",
-  "rootNamespace": "AimTrainer",
-  "references": [
-    "Unity.InputSystem",
-    "Unity.TextMeshPro",
-    "UnityEngine.UI",
-    "Unity.RenderPipelines.Universal.Runtime"
-  ],
-  "includePlatforms": [],
-  "excludePlatforms": [],
-  "allowUnsafeCode": false,
-  "overrideReferences": false,
-  "precompiledReferences": [],
-  "autoReferenced": true,
-  "defineConstraints": [],
-  "versionDefines": [],
-  "noEngineReferences": false
+    "name": "AimTrainer",
+    "rootNamespace": "AimTrainer",
+    "references": [
+        "Unity.InputSystem",
+        "Unity.Localization",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.ResourceManager",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
 }

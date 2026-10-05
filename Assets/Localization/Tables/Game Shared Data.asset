@@ -1,0 +1,624 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: Game Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: Game
+  m_TableCollectionNameGuidString: 03a462d71e4bc739bad2f55c46b3eba6
+  m_Entries:
+  - m_Id: 1076834304
+    m_Key: common.back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1097805824
+    m_Key: common.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1097805825
+    m_Key: common.repeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1097805826
+    m_Key: common.locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000128
+    m_Key: common.levelsLocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000129
+    m_Key: common.maximized
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000130
+    m_Key: common.buyLevel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000131
+    m_Key: common.credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000132
+    m_Key: common.creditsCost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000133
+    m_Key: common.stars
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000134
+    m_Key: common.noResult
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000135
+    m_Key: common.record
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000136
+    m_Key: common.comboEmpty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000137
+    m_Key: common.combo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000138
+    m_Key: common.notBought
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000139
+    m_Key: common.zone1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000140
+    m_Key: common.zone2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000141
+    m_Key: common.zone3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000142
+    m_Key: common.zone4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000143
+    m_Key: common.zone5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000144
+    m_Key: menu.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000145
+    m_Key: menu.subtitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000146
+    m_Key: menu.version
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000147
+    m_Key: menu.start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000148
+    m_Key: menu.levelMap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000149
+    m_Key: menu.arsenal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000150
+    m_Key: menu.upgrades
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000151
+    m_Key: menu.settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000152
+    m_Key: menu.quit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1102000153
+    m_Key: menu.weapon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194432
+    m_Key: levelMap.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194433
+    m_Key: levelMap.subtitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194434
+    m_Key: arsenal.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194435
+    m_Key: arsenal.subtitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194436
+    m_Key: arsenal.lockedTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194437
+    m_Key: arsenal.unlockHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194438
+    m_Key: arsenal.fireRate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194439
+    m_Key: arsenal.magazine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194440
+    m_Key: arsenal.reload
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194441
+    m_Key: arsenal.spread
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194442
+    m_Key: arsenal.pellets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194443
+    m_Key: arsenal.scoreMultiplier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194444
+    m_Key: arsenal.selectedLevel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194445
+    m_Key: arsenal.totalScore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194446
+    m_Key: upgrades.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194447
+    m_Key: upgrades.subtitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194448
+    m_Key: upgrades.buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194449
+    m_Key: settings.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194450
+    m_Key: settings.subtitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194451
+    m_Key: settings.masterVolume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194452
+    m_Key: settings.sfxVolume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194453
+    m_Key: settings.musicVolume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194454
+    m_Key: settings.sensitivity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194455
+    m_Key: settings.crosshairScale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194456
+    m_Key: settings.invertPitch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194457
+    m_Key: settings.showFps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194458
+    m_Key: settings.resetProgress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194459
+    m_Key: settings.reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194460
+    m_Key: settings.savePath
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194461
+    m_Key: hud.hits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194462
+    m_Key: hud.misses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194463
+    m_Key: hud.accuracy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194464
+    m_Key: hud.reserve
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194465
+    m_Key: hud.bonusTimer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194466
+    m_Key: hud.genericWeapon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194467
+    m_Key: hud.genericLevel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194468
+    m_Key: hud.genericUpgrade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194469
+    m_Key: hud.genericBonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194470
+    m_Key: levelType.static
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194471
+    m_Key: levelType.moving
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194472
+    m_Key: levelType.vanishing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194473
+    m_Key: levelType.combined
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194474
+    m_Key: weapon.fireRateValue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194475
+    m_Key: weapon.spreadMinimal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194476
+    m_Key: upgradeEffect.spreadDown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194477
+    m_Key: upgradeEffect.magazineUp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194478
+    m_Key: upgradeEffect.reloadDown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194479
+    m_Key: upgradeEffect.comboUp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194480
+    m_Key: upgradeEffect.scoreUp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194481
+    m_Key: upgradeEffect.targetSpeedDown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1106194482
+    m_Key: upgradeEffect.extraTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388736
+    m_Key: results.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388737
+    m_Key: results.passed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388738
+    m_Key: results.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388739
+    m_Key: results.score
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388740
+    m_Key: results.time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388741
+    m_Key: results.bestCombo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388742
+    m_Key: results.statAccuracy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388743
+    m_Key: results.statHits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388744
+    m_Key: results.statMisses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388745
+    m_Key: results.levelLine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388746
+    m_Key: results.reward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388747
+    m_Key: results.reasonAccuracy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388748
+    m_Key: results.reasonScore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388749
+    m_Key: results.notCounted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388750
+    m_Key: results.newRecord
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388751
+    m_Key: results.bestScore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388752
+    m_Key: results.bestTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388753
+    m_Key: weapon.pistol.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388754
+    m_Key: weapon.pistol.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388755
+    m_Key: weapon.rifle.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388756
+    m_Key: weapon.rifle.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388757
+    m_Key: weapon.shotgun.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388758
+    m_Key: weapon.shotgun.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388759
+    m_Key: weapon.sniper.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388760
+    m_Key: weapon.sniper.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388761
+    m_Key: upgrade.spread.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388762
+    m_Key: upgrade.spread.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388763
+    m_Key: upgrade.magazine.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388764
+    m_Key: upgrade.magazine.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388765
+    m_Key: upgrade.reload.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388766
+    m_Key: upgrade.reload.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388767
+    m_Key: upgrade.combo.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388768
+    m_Key: upgrade.combo.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388769
+    m_Key: upgrade.score.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388770
+    m_Key: upgrade.score.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388771
+    m_Key: upgrade.slowmo.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388772
+    m_Key: upgrade.slowmo.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388773
+    m_Key: upgrade.extraTime.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388774
+    m_Key: upgrade.extraTime.desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388775
+    m_Key: bonus.doubleScore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388776
+    m_Key: bonus.slowMotion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388777
+    m_Key: bonus.precision
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1110388778
+    m_Key: bonus.extraTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777344
+    m_Key: level.title.01
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777345
+    m_Key: level.title.02
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777346
+    m_Key: level.title.03
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777347
+    m_Key: level.title.04
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777348
+    m_Key: level.title.05
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777349
+    m_Key: level.title.06
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777350
+    m_Key: level.title.07
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777351
+    m_Key: level.title.08
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777352
+    m_Key: level.title.09
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777353
+    m_Key: level.title.10
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777354
+    m_Key: level.title.11
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777355
+    m_Key: level.title.12
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777356
+    m_Key: level.title.13
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777357
+    m_Key: level.title.14
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777358
+    m_Key: level.title.15
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777359
+    m_Key: level.title.16
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777360
+    m_Key: level.title.17
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777361
+    m_Key: level.title.18
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777362
+    m_Key: level.title.19
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777363
+    m_Key: level.title.20
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777364
+    m_Key: level.title.21
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777365
+    m_Key: level.title.22
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777366
+    m_Key: level.title.23
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777367
+    m_Key: level.title.24
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1118777368
+    m_Key: level.title.25
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 9156734067892813824
+  references:
+    version: 2
+    RefIds:
+    - rid: 9156734067892813824
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1791230942645

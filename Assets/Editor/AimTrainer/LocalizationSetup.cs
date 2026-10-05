@@ -1,0 +1,155 @@
+using System.Collections.Generic;
+using System.IO;
+using AimTrainer.Core;
+using UnityEditor;
+using UnityEditor.Localization;
+using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
+using UnityEngine.Localization.Tables;
+
+namespace Editor.AimTrainer {
+    /// <summary>
+    ///     Разовое создание структуры локализации: локаль, настройки и строковая
+    ///     таблица
+    /// </summary>
+    public static class LocalizationSetup {
+        private const string TableName = Localization.TableName;
+        private const string TablesFolder = "Assets/Localization/Tables";
+        private const string LocalesFolder = "Assets/Localization/Locales";
+        private const string SettingsPath = "Assets/Localization/Localization Settings.asset";
+        private static readonly string TablePath = $"Assets/Localization/Tables/{TableName}_ru.asset";
+
+        [MenuItem("Tools/Aim Trainer/Create Localization Structure", priority = 60)]
+        public static void CreateStructure() {
+            Directory.CreateDirectory(TablesFolder);
+
+            EnsureSettings();
+            Locale russian = EnsureLocale();
+
+            EnsureTable(russian);
+            SelectLocale(russian);
+
+            Debug.Log($"[LocalizationSetup] Структура готова: локаль '{russian.Identifier.Code}', " +
+                      $"таблица '{TableName}'. Переводы правятся в {TablePath}.");
+        }
+
+        /// <summary>
+        ///     Текст по ключу для редакторского кода.
+        ///
+        ///     Читает ассет таблицы напрямую, а не через базу пакета: вне Play Mode
+        ///     пакет выбирает локаль из EditorPrefs, и Localization.T там возвращает
+        ///     ключ. Из-за этого сцены, собираемые композиторами, сохраняли в
+        ///     текстовых полях не подписи, а имена ключей.
+        /// </summary>
+        public static string T(string key) {
+            StringTable table = AssetDatabase.LoadAssetAtPath<StringTable>(TablePath);
+
+            // Значение лежит в самой таблице, а не в общих данных коллекции:
+            // у SharedTableEntry только ключ и идентификатор.
+            StringTableEntry entry = table?.GetEntry(key);
+
+            if (entry == null)
+                return key;
+
+            string value = entry.LocalizedValue;
+
+            return string.IsNullOrEmpty(value) ? key : value;
+        }
+
+        /// <summary>Ключи, объявленные в коде, но отсутствующие в таблице.</summary>
+        public static List<string> FindMissingKeys() {
+            StringTable table = AssetDatabase.LoadAssetAtPath<StringTable>(TablePath);
+
+            if (table == null)
+                return new List<string>();
+
+            HashSet<string> present = new HashSet<string>();
+
+            foreach (SharedTableData.SharedTableEntry entry in table.SharedData.Entries)
+                present.Add(entry.Key);
+
+            var missing = new List<string>();
+
+            foreach (string key in Localization.AllKeys)
+                if (!present.Contains(key))
+                    missing.Add(key);
+
+            return missing;
+        }
+
+        /// <summary>
+        ///     Ассет локали обязан лежать на диске до AddLocale: пакет навешивает
+        ///     метку на ассет, а на несозданный объект метку повесить нельзя.
+        /// </summary>
+        private static Locale EnsureLocale() {
+            Locale existing = LocalizationEditorSettings.GetLocale("ru");
+
+            if (existing != null)
+                return existing;
+
+            Directory.CreateDirectory(LocalesFolder);
+
+            string path = $"{LocalesFolder}/ru.asset";
+            Locale locale = AssetDatabase.LoadAssetAtPath<Locale>(path);
+
+            if (locale == null) {
+                locale = Locale.CreateLocale(SystemLanguage.Russian);
+                AssetDatabase.CreateAsset(locale, path);
+            }
+
+            LocalizationEditorSettings.AddLocale(locale);
+
+            return locale;
+        }
+
+        /// <summary>
+        ///     Пакет требует ассет настроек: без него свойства редактора
+        ///     возвращают null, и локаль не зарегистрируется.
+        /// </summary>
+        private static void EnsureSettings() {
+            // Instance у пакета создаётся временно, если настроек ещё нет,
+            // поэтому проверять надо ассет на диске, а не свойство.
+            LocalizationSettings settings = AssetDatabase.LoadAssetAtPath<LocalizationSettings>(SettingsPath);
+
+            if (settings == null) {
+                settings = ScriptableObject.CreateInstance<LocalizationSettings>();
+                settings.name = "Default Localization Settings";
+
+                AssetDatabase.CreateAsset(settings, SettingsPath);
+                EditorUtility.SetDirty(settings);
+            }
+
+            // В редакторе пакет находит настройки через EditorBuildSettings,
+            // а не через Instance: без этого HasSettings вернёт false даже
+            // при существующем ассете, и все строки покажутся ключами.
+            LocalizationEditorSettings.ActiveLocalizationSettings = settings;
+        }
+
+        private static void EnsureTable(Locale russian) {
+            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection(TableName);
+
+            if (collection == null)
+                collection = LocalizationEditorSettings.CreateStringTableCollection(
+                    TableName, TablesFolder, new List<Locale> { russian });
+
+            StringTable table = collection.GetTable(russian.Identifier.Code) as StringTable;
+
+            if (table == null)
+                Debug.LogError($"[LocalizationSetup] В коллекции '{TableName}' нет таблицы для локали '{russian.Identifier.Code}'.");
+
+            EditorUtility.SetDirty(collection.SharedData);
+        }
+
+        /// <summary>
+        ///     Без выбранной локали запрос строки падает и возвращает пустоту:
+        ///     таблицы лежат в Addressables и ищутся только для активной локали.
+        /// </summary>
+        private static void SelectLocale(Locale locale) {
+            LocalizationSettings.SelectedLocale = locale;
+
+            if (LocalizationSettings.SelectedLocale != locale)
+                Debug.LogWarning($"[LocalizationSetup] Не удалось выбрать локаль '{locale.Identifier.Code}'.");
+        }
+    }
+}
