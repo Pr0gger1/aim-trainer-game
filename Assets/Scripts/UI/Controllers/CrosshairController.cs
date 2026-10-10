@@ -31,7 +31,7 @@ namespace AimTrainer.UI.Controllers {
         }
 
         private void Update() {
-            if (crosshair == null)
+            if (!crosshair)
                 return;
 
             _kick = Mathf.MoveTowards(_kick, 0f, kickRecovery * Time.deltaTime);

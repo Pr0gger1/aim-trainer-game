@@ -60,8 +60,6 @@ namespace AimTrainer.UI.Controllers {
                 .Font(28, Theme.TextMain).Bold().Wrap()
                 .At(UiEdge.MiddleLeft, 48, 66).Size(540, 46);
 
-            // Описание переносится на две строки: длинные формулировки
-            // иначе выходят за строку и наезжают на соседние элементы.
             row.Text("Description", Localization.T(upgrade.description))
                 .Font(Theme.FontCaption, Theme.TextDim).Wrap()
                 .At(UiEdge.MiddleLeft, 48, 8).Size(540, 58);
@@ -100,13 +98,13 @@ namespace AimTrainer.UI.Controllers {
 
         /// <summary>Обновляет состояние всех строк после покупки.</summary>
         private void Refresh() {
-            if (_game?.Database == null)
+            if (!_game?.Database)
                 return;
 
             foreach (RowWidgets row in _rows)
                 RefreshRow(row);
 
-            if (creditsLabel != null)
+            if (creditsLabel)
                 creditsLabel.text = Localization.F(Localization.Common.Credits, $"{ProgressManager.Credits:N0}");
         }
 
