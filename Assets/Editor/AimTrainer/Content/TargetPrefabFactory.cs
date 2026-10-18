@@ -28,6 +28,13 @@ namespace Editor.AimTrainer.Content {
                 host.AddComponent<SpriteRenderer>();
                 host.AddComponent<Target>();
 
+                // RequireComponent добавил SphereCollider со значениями по умолчанию,
+                // то есть сплошным: он выталкивал CharacterController игрока, и после
+                // исчезновения мишени позиция игрока могла сместиться. Луч одинаково
+                // попадает в триггер, поэтому мишени незачем быть препятствием.
+                SphereCollider collider = host.GetComponent<SphereCollider>();
+                collider.isTrigger = true;
+
                 SpriteRenderer renderer = host.GetComponent<SpriteRenderer>();
                 renderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{TargetSpriteFolder}/TargetDisc.png");
                 renderer.sortingOrder = 1;

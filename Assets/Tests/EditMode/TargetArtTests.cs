@@ -89,6 +89,21 @@ namespace AimTrainer.Tests.EditMode {
         }
 
         [Test]
+        public void TargetPrefab_ColliderIsTrigger() {
+            // Сплошной коллайдер мишени выталкивал CharacterController игрока,
+            // и после исчезновения мишени позиция игрока смещалась. Луч
+            // Physics.Raycast попадает и в триггер, поэтому препятствием
+            // мишени быть не должна.
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            Assert.IsNotNull(prefab, $"Не удалось загрузить префаб {PrefabPath}.");
+
+            SphereCollider collider = prefab.GetComponent<SphereCollider>();
+            Assert.IsNotNull(collider, "В префабе мишени нет SphereCollider.");
+            Assert.IsTrue(collider.isTrigger,
+                "Коллайдер мишени должен быть триггером, иначе он толкает игрока.");
+        }
+
+        [Test]
         public void TargetPrefab_PathMatchesRuntimeLookup() {
             // Путь в Resources и в редакторе должны совпадать, иначе спавн
             // не найдёт префаб и уровень останется без мишеней.

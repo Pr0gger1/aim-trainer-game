@@ -122,6 +122,12 @@ namespace AimTrainer.Targets {
             SphereCollider collider = GetComponent<SphereCollider>();
             collider.radius = _visual.BaseRadius;
 
+            // Мишень — цель для луча, а не препятствие. Сплошной коллайдер толкал
+            // CharacterController игрока, и после исчезновения мишени оставалось
+            // смещение. Контроллер успевал накопить выталкивание и depenetration,
+            // а пропавший коллайдер оставлял его в состоянии вклинивания.
+            collider.isTrigger = true;
+
             transform.localScale = Vector3.zero;
 
             _motion.Configure(settings.Motion, settings.MotionSpeed, settings.MotionAmplitude,
