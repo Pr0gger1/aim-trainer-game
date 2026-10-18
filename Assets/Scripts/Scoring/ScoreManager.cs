@@ -11,11 +11,11 @@ namespace AimTrainer.Scoring {
         private const float PointsPerRemainingSecond = 8f;
         private const float PointsPerAccuracyPercent = 3f;
 
-        private readonly LevelDefinition _level;
+        private readonly LevelEntity _level;
         private readonly UpgradeModifiers _upgrades;
-        private readonly WeaponDefinition _weapon;
+        private readonly WeaponEntity _weapon;
 
-        public ScoreManager(LevelDefinition level, WeaponDefinition weapon, UpgradeModifiers upgrades) {
+        public ScoreManager(LevelEntity level, WeaponEntity weapon, UpgradeModifiers upgrades) {
             _level = level;
             _weapon = weapon;
             _upgrades = upgrades;

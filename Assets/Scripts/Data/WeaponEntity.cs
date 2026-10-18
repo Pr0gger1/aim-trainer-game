@@ -7,7 +7,7 @@ namespace AimTrainer.Data {
     ///     Хранится как отдельный ScriptableObject, чтобы балансировка не требовала правки кода.
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Weapon Definition", fileName = "Weapon_New")]
-    public class WeaponDefinition : ScriptableObject {
+    public class WeaponEntity : ScriptableObject {
         [Header("Идентификация")] public string id = "weapon";
 
         public string displayName = Localization.Hud.GenericWeapon;

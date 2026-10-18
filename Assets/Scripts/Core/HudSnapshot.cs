@@ -10,7 +10,7 @@ namespace AimTrainer.Core {
     /// </summary>
     public readonly struct HudSnapshot {
         public HudSnapshot(
-            LevelDefinition level,
+            LevelEntity level,
             int score,
             float timeRemaining,
             int hits,
@@ -19,7 +19,7 @@ namespace AimTrainer.Core {
             float accuracy,
             int combo,
             float comboMultiplier,
-            WeaponDefinition weapon,
+            WeaponEntity weapon,
             int magazineSize,
             int ammoInMagazine,
             int shotsRemaining,
@@ -46,7 +46,7 @@ namespace AimTrainer.Core {
             Bonuses = bonuses;
         }
 
-        public LevelDefinition Level { get; }
+        public LevelEntity Level { get; }
         public int Score { get; }
         public float TimeRemaining { get; }
         public int Hits { get; }
@@ -55,7 +55,7 @@ namespace AimTrainer.Core {
         public float Accuracy { get; }
         public int Combo { get; }
         public float ComboMultiplier { get; }
-        public WeaponDefinition Weapon { get; }
+        public WeaponEntity Weapon { get; }
         public int MagazineSize { get; }
         public int AmmoInMagazine { get; }
         public int ShotsRemaining { get; }

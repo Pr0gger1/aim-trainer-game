@@ -35,8 +35,8 @@ namespace Editor.AimTrainer.Content {
             Entities = SaveAll(MakeAll(), $"{ConfigRoot}/Levels");
         }
 
-        private static LevelDefinition[] MakeAll() {
-            LevelDefinition[] levels = new LevelDefinition[LevelCount];
+        private static LevelEntity[] MakeAll() {
+            LevelEntity[] levels = new LevelEntity[LevelCount];
 
             for (int i = 0; i < LevelCount; i++)
                 levels[i] = MakeLevel(i);
@@ -45,11 +45,11 @@ namespace Editor.AimTrainer.Content {
         }
 
         /// <summary>Уровень по индексу: индекс задаёт и номер, и сложность.</summary>
-        private static LevelDefinition MakeLevel(int index) {
+        private static LevelEntity MakeLevel(int index) {
             int number = index + 1;
             float difficulty = index / (float)(LevelCount - 1);
 
-            LevelDefinition level = ScriptableObject.CreateInstance<LevelDefinition>();
+            LevelEntity level = ScriptableObject.CreateInstance<LevelEntity>();
             level.name = $"Level_{number:00}";
             level.number = number;
             level.title = Localization.LevelTitle.Key(index);
@@ -149,7 +149,7 @@ namespace Editor.AimTrainer.Content {
             return limits[step];
         }
 
-        private static void ApplyStageColors(LevelDefinition level) {
+        private static void ApplyStageColors(LevelEntity level) {
             switch (level.zone) {
                 case LevelZone.Training:
                     level.targetColor = Theme.ZoneTrainingTarget;
@@ -178,7 +178,7 @@ namespace Editor.AimTrainer.Content {
         ///     Пороги звёзд считаются по той же формуле, что и начисление очков,
         ///     поэтому звёзды достижимы честной игрой с любым оружием.
         /// </summary>
-        private static void ApplyStarThresholds(LevelDefinition level) {
+        private static void ApplyStarThresholds(LevelEntity level) {
             float hitValue = level.baseTargetScore
                              * ScoreManager.TypeFactorFor(level.type)
                              * ScoreManager.SizeFactorFor(level.targetSize)

@@ -8,7 +8,7 @@ namespace Editor.AimTrainer.Content {
             Entities = SaveAll(MakeAll(), $"{ConfigRoot}/Weapons");
         }
 
-        private static WeaponDefinition[] MakeAll() {
+        private static WeaponEntity[] MakeAll() {
             return new[] {
                 CreateWeapon("pistol", Localization.Weapon.PistolName,
                     Localization.Weapon.PistolDesc,
@@ -25,10 +25,10 @@ namespace Editor.AimTrainer.Content {
             };
         }
 
-        private static WeaponDefinition CreateWeapon(string id, string name, string description, int order,
+        private static WeaponEntity CreateWeapon(string id, string name, string description, int order,
             int unlockScore, float fireInterval, bool automatic, int magazine, float reload, float spread,
             int pellets, float recoil, float scoreMultiplier, string tint) {
-            WeaponDefinition weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
+            WeaponEntity weapon = ScriptableObject.CreateInstance<WeaponEntity>();
             weapon.name = $"Weapon_{id}";
             weapon.id = id;
             weapon.displayName = name;

@@ -34,7 +34,7 @@ namespace AimTrainer.Targets {
         private int _expectedSequence;
 
         private GameObject _targetPrefab;
-        private LevelDefinition _level;
+        private LevelEntity _level;
         private float _motionTimeScale = 1f;
         private bool _sequenceOrder;
 
@@ -79,7 +79,7 @@ namespace AimTrainer.Targets {
         public event Action AllTargetsResolved;
 
         /// <summary>Готовит менеджер к попытке и создаёт первую пачку мишеней.</summary>
-        public void Begin(LevelDefinition level, UpgradeModifiers upgrades, Transform chaser) {
+        public void Begin(LevelEntity level, UpgradeModifiers upgrades, Transform chaser) {
             Clear();
 
             _level = level;

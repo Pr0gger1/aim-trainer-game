@@ -138,14 +138,14 @@ namespace Editor.AimTrainer {
         }
 
         /// <summary>Все описания оружия из базы данных.</summary>
-        private static List<WeaponDefinition> AllWeapons() {
+        private static List<WeaponEntity> AllWeapons() {
             GameDatabase database = AssetDatabase.LoadAssetAtPath<GameDatabase>(DatabasePath);
-            List<WeaponDefinition> weapons = new List<WeaponDefinition>();
+            List<WeaponEntity> weapons = new List<WeaponEntity>();
 
             if (database?.weapons == null)
                 return weapons;
 
-            foreach (WeaponDefinition weapon in database.weapons) {
+            foreach (WeaponEntity weapon in database.weapons) {
                 if (weapon != null)
                     weapons.Add(weapon);
             }
@@ -157,7 +157,7 @@ namespace Editor.AimTrainer {
         private static int CountWeaponModels() {
             int count = 0;
 
-            foreach (WeaponDefinition weapon in AllWeapons()) {
+            foreach (WeaponEntity weapon in AllWeapons()) {
                 if (weapon.viewPrefab != null)
                     count++;
             }
@@ -179,7 +179,7 @@ namespace Editor.AimTrainer {
 
             GameObject flash = FindPrefab(prefabs, "flash", "muzzle");
 
-            foreach (WeaponDefinition weapon in AllWeapons()) {
+            foreach (WeaponEntity weapon in AllWeapons()) {
                 weapon.muzzleFlashPrefab = flash;
                 weapon.viewPrefab = FindWeaponPrefab(prefabs, weapon.id);
 

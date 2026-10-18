@@ -115,8 +115,8 @@ namespace AimTrainer.Tests.PlayMode {
         [UnityTest]
         public IEnumerator GameScene_TargetsSpawnInsideConfiguredArea() {
             GameManager game = StartGame();
-            LevelDefinition definition = game.Database.FindLevel(6);
-            game.SelectLevel(definition);
+            LevelEntity entity = game.Database.FindLevel(6);
+            game.SelectLevel(entity);
 
             yield return LoadScene(SceneNames.Game);
             yield return new WaitForSeconds(0.4f);
@@ -125,7 +125,7 @@ namespace AimTrainer.Tests.PlayMode {
             Assert.IsNotNull(targets);
             Assert.Greater(targets.AliveCount, 0);
 
-            Bounds area = new Bounds(definition.spawnCenter, definition.spawnExtents * 2f);
+            Bounds area = new Bounds(entity.spawnCenter, entity.spawnExtents * 2f);
             Vector3 min = area.min - new Vector3(0.5f, 0.5f, 0.5f);
             Vector3 max = area.max + new Vector3(0.5f, 0.5f, 0.5f);
 
@@ -233,15 +233,15 @@ namespace AimTrainer.Tests.PlayMode {
             GameManager game = StartGame();
 
             // Третий уровень зоны реакции имеет ограничение на выстрелы.
-            LevelDefinition definition = game.Database.FindLevel(8);
-            Assert.Greater(definition.shotLimit, 0, "Уровень должен ограничивать боезапас.");
+            LevelEntity entity = game.Database.FindLevel(8);
+            Assert.Greater(entity.shotLimit, 0, "Уровень должен ограничивать боезапас.");
 
-            yield return StartLevel(definition);
+            yield return StartLevel(entity);
 
             WeaponController weapon = Object.FindFirstObjectByType<WeaponController>();
             Assert.IsNotNull(weapon);
             Assert.IsFalse(weapon.HasUnlimitedShots, "Лимит выстрелов уровня должен действовать.");
-            Assert.AreEqual(definition.shotLimit, weapon.ShotsRemaining,
+            Assert.AreEqual(entity.shotLimit, weapon.ShotsRemaining,
                 "Боезапас уровня должен совпадать с конфигурацией.");
             Assert.AreEqual(weapon.MagazineSize, weapon.AmmoInMagazine, "Магазин заряжен перед началом боя.");
         }
@@ -278,8 +278,8 @@ namespace AimTrainer.Tests.PlayMode {
         [UnityTest]
         public IEnumerator GameScene_HittingTargets_CountsLevel() {
             GameManager game = StartGame();
-            LevelDefinition definition = game.Database.FindLevel(1);
-            yield return StartLevel(definition);
+            LevelEntity entity = game.Database.FindLevel(1);
+            yield return StartLevel(entity);
 
             LevelManager level = Object.FindFirstObjectByType<LevelManager>();
             WeaponController weapon = Object.FindFirstObjectByType<WeaponController>();
@@ -291,7 +291,7 @@ namespace AimTrainer.Tests.PlayMode {
             Assert.IsNotNull(camera);
 
             int guard = 0;
-            while (targets.ResolvedCount < definition.targetCount && guard++ < 400) {
+            while (targets.ResolvedCount < entity.targetCount && guard++ < 400) {
                 Target target = FindAliveTarget(targets);
                 if (target == null) {
                     // Мишень ещё не появилась: ждём следующего спавна.
@@ -306,15 +306,15 @@ namespace AimTrainer.Tests.PlayMode {
                 yield return null;
             }
 
-            Assert.GreaterOrEqual(targets.ResolvedCount, definition.targetCount,
-                $"Не все мишени поражены: {targets.ResolvedCount} из {definition.targetCount}.");
+            Assert.GreaterOrEqual(targets.ResolvedCount, entity.targetCount,
+                $"Не все мишени поражены: {targets.ResolvedCount} из {entity.targetCount}.");
 
-            Assert.AreEqual(definition.targetCount, level.Score.Hits,
+            Assert.AreEqual(entity.targetCount, level.Score.Hits,
                 "Все мишени должны засчитываться как попадания.");
 
             Assert.Greater(level.Score.Shots, 0, "Выстрелы должны учитываться в счётчике.");
-            Assert.GreaterOrEqual(level.Score.Accuracy, definition.minAccuracy,
-                $"Точность {level.Score.Accuracy:0.#}% ниже требуемой {definition.minAccuracy}%.");
+            Assert.GreaterOrEqual(level.Score.Accuracy, entity.minAccuracy,
+                $"Точность {level.Score.Accuracy:0.#}% ниже требуемой {entity.minAccuracy}%.");
 
             Assert.IsNotNull(level.Result, "После завершения должен быть результат.");
             Assert.GreaterOrEqual(level.Result.stars, 1,
@@ -394,7 +394,7 @@ namespace AimTrainer.Tests.PlayMode {
         }
 
         /// <summary>Запускает игровую сцену с выбранным уровнем и ждёт её инициализации.</summary>
-        private static IEnumerator StartLevel(LevelDefinition level) {
+        private static IEnumerator StartLevel(LevelEntity level) {
             GameManager.Ensure().SelectLevel(level);
 
             SceneManager.LoadScene(SceneNames.Game);

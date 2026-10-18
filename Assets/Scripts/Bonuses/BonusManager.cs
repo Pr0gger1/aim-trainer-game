@@ -5,6 +5,11 @@ using AimTrainer.Upgrades;
 using UnityEngine;
 
 namespace AimTrainer.Bonuses {
+    sealed class ActiveBonus {
+        public BonusEntity entity;
+        public float Remaining;
+    }
+    
     /// <summary>Состояние одного активного бонуса для отображения в интерфейсе.</summary>
     public readonly struct ActiveBonusInfo {
         public ActiveBonusInfo(string label, Color color, float remaining, float total) {
@@ -34,7 +39,7 @@ namespace AimTrainer.Bonuses {
         private readonly List<ActiveBonus> _active = new List<ActiveBonus>();
         private readonly List<ActiveBonusInfo> _view = new List<ActiveBonusInfo>();
 
-        private BonusDefinition[] _definitions = Array.Empty<BonusDefinition>();
+        private BonusEntity[] _entities = Array.Empty<BonusEntity>();
         private float _levelDuration;
 
         /// <summary>Множитель очков от активных бонусов.</summary>
@@ -48,14 +53,14 @@ namespace AimTrainer.Bonuses {
 
         public bool HasActiveBonus => _active.Count > 0;
 
-        public event Action<BonusDefinition> BonusActivated;
-        public event Action<BonusDefinition> BonusEnded;
+        public event Action<BonusEntity> BonusActivated;
+        public event Action<BonusEntity> BonusEnded;
         public event Action<float> ExtraTimeRequested;
 
-        public void Begin(LevelDefinition level, GameDatabase database, UpgradeModifiers upgrades) {
+        public void Begin(LevelEntity level, GameDatabase database, UpgradeModifiers upgrades) {
             Clear();
 
-            _definitions = database != null ? database.AllBonuses() : Array.Empty<BonusDefinition>();
+            _entities = database != null ? database.AllBonuses() : Array.Empty<BonusEntity>();
             _activations.Clear();
 
             // Улучшение замедления действует постоянно, в отличие от бонуса Slow Motion.
@@ -78,7 +83,7 @@ namespace AimTrainer.Bonuses {
                     continue;
 
                 _active.RemoveAt(i);
-                BonusEnded?.Invoke(bonus.Definition);
+                BonusEnded?.Invoke(bonus.entity);
             }
 
             RecalculateModifiers();
@@ -100,10 +105,10 @@ namespace AimTrainer.Bonuses {
 
             foreach (ActiveBonus bonus in _active) {
                 _view.Add(new ActiveBonusInfo(
-                    bonus.Definition.displayName,
-                    bonus.Definition.color,
+                    bonus.entity.displayName,
+                    bonus.entity.color,
                     bonus.Remaining,
-                    bonus.Definition.duration));
+                    bonus.entity.duration));
             }
 
             return _view;
@@ -120,7 +125,7 @@ namespace AimTrainer.Bonuses {
         }
 
         private void TryTrigger(BonusType type, float progress) {
-            foreach (BonusDefinition definition in _definitions) {
+            foreach (BonusEntity definition in _entities) {
                 if (definition.type != type || progress < definition.unlockAfterFraction)
                     continue;
 
@@ -140,10 +145,10 @@ namespace AimTrainer.Bonuses {
             }
         }
 
-        private void Activate(BonusDefinition definition) {
+        private void Activate(BonusEntity entity) {
             _active.Add(new ActiveBonus {
-                Definition = definition,
-                Remaining = Mathf.Max(0.1f, definition.duration)
+                entity = entity,
+                Remaining = Mathf.Max(0.1f, entity.duration)
             });
 
             RecalculateModifiers();
@@ -155,15 +160,15 @@ namespace AimTrainer.Bonuses {
             float combo = 0f;
 
             foreach (ActiveBonus bonus in _active) {
-                switch (bonus.Definition.type) {
+                switch (bonus.entity.type) {
                     case BonusType.DoubleScore:
-                        score *= bonus.Definition.magnitude;
+                        score *= bonus.entity.magnitude;
                         break;
                     case BonusType.SlowMotion:
-                        speed /= Mathf.Max(0.01f, bonus.Definition.magnitude);
+                        speed /= Mathf.Max(0.01f, bonus.entity.magnitude);
                         break;
                     case BonusType.PrecisionBonus:
-                        combo += bonus.Definition.magnitude;
+                        combo += bonus.entity.magnitude;
                         break;
                 }
             }
@@ -171,11 +176,6 @@ namespace AimTrainer.Bonuses {
             ScoreMultiplier = score;
             TargetSpeedMultiplier = Mathf.Clamp(speed, 0.1f, 1f);
             ComboBonus = combo;
-        }
-
-        private sealed class ActiveBonus {
-            public BonusDefinition Definition;
-            public float Remaining;
         }
     }
 }

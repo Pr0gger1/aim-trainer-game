@@ -23,7 +23,7 @@ namespace AimTrainer.Upgrades {
             float levelTime = 0f;
 
             for (int i = 0; i < database.upgrades.Length; i++) {
-                UpgradeDefinition upgrade = database.upgrades[i];
+                UpgradeEntity upgrade = database.upgrades[i];
                 if (upgrade == null)
                     continue;
 
@@ -71,16 +71,16 @@ namespace AimTrainer.Upgrades {
                 Mathf.Max(0f, levelTime));
         }
 
-        public static int LevelOf(UpgradeDefinition upgrade) {
+        public static int LevelOf(UpgradeEntity upgrade) {
             return upgrade == null ? 0 : ProgressManager.UpgradeLevel(upgrade.id);
         }
 
-        public static bool IsMaxed(UpgradeDefinition upgrade) {
+        public static bool IsMaxed(UpgradeEntity upgrade) {
             return upgrade != null && LevelOf(upgrade) >= upgrade.EffectiveMaxLevel;
         }
 
         /// <summary>Стоимость следующего уровня с учётом уже купленных улучшений этого вида.</summary>
-        public static int NextCost(UpgradeDefinition upgrade) {
+        public static int NextCost(UpgradeEntity upgrade) {
             if (upgrade == null)
                 return int.MaxValue;
 
@@ -93,7 +93,7 @@ namespace AimTrainer.Upgrades {
         ///     Возвращает false, если улучшение уже максимального уровня
         ///     либо не хватает средств.
         /// </summary>
-        public static bool TryPurchase(UpgradeDefinition upgrade) {
+        public static bool TryPurchase(UpgradeEntity upgrade) {
             if (IsMaxed(upgrade))
                 return false;
 

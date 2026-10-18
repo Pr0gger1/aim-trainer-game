@@ -8,8 +8,8 @@ namespace Editor.AimTrainer.Content {
             Entities = SaveAll(MakeAll(), $"{ConfigRoot}/Bonuses");
         }
 
-        private static BonusDefinition[] MakeAll() {
-            BonusDefinition[] objects = {
+        private static BonusEntity[] MakeAll() {
+            BonusEntity[] objects = {
                 CreateBonus("double_score", Localization.Bonus.DoubleScore, BonusType.DoubleScore,
                     8f, 2f, 0.25f, 1, "#FFC44D"),
                 CreateBonus("slow_motion", Localization.Bonus.SlowMotion, BonusType.SlowMotion,
@@ -25,9 +25,9 @@ namespace Editor.AimTrainer.Content {
             return objects;
         }
 
-        private static BonusDefinition CreateBonus(string id, string name, BonusType type,
+        private static BonusEntity CreateBonus(string id, string name, BonusType type,
             float duration, float magnitude, float unlockAfter, int activations, string color) {
-            BonusDefinition bonus = ScriptableObject.CreateInstance<BonusDefinition>();
+            BonusEntity bonus = ScriptableObject.CreateInstance<BonusEntity>();
             bonus.name = $"Bonus_{id}";
             bonus.id = id;
             bonus.displayName = name;

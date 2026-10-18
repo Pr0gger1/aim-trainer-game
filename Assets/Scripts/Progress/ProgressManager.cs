@@ -115,7 +115,7 @@ namespace AimTrainer.Progress {
 
         // ─── Доступность уровней ──────────────────────────────────
 
-        public static bool IsUnlocked(LevelDefinition level) {
+        public static bool IsUnlocked(LevelEntity level) {
             if (level == null)
                 return false;
 
@@ -164,7 +164,7 @@ namespace AimTrainer.Progress {
         ///     Записывает результат попытки. Ухудшение лучших показателей игнорируется.
         ///     Оценку звёзд и пороги берёт <see cref="ScoreManager" />.
         /// </summary>
-        public static LevelOutcome RecordResult(LevelDefinition level, int score, int stars,
+        public static LevelOutcome RecordResult(LevelEntity level, int score, int stars,
             float accuracy, float time, int combo) {
             if (level == null)
                 return default;

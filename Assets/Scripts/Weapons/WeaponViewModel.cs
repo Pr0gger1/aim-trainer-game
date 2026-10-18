@@ -58,7 +58,7 @@ namespace AimTrainer.Weapons {
 
         //Показ модели
         /// <summary>Показывает модель оружия </summary>
-        public void Show(WeaponDefinition weapon) {
+        public void Show(WeaponEntity weapon) {
             ClearModel();
 
             _flashPrefab = weapon != null ? weapon.muzzleFlashPrefab : null;
@@ -111,7 +111,7 @@ namespace AimTrainer.Weapons {
         ///     Приводит модель к общему размеру и ставит её в заданную позицию.
         ///     Возвращает длину модели для расчёта отдачи.
         /// </summary>
-        private float FitModel(WeaponDefinition weapon) {
+        private float FitModel(WeaponEntity weapon) {
             _model.localPosition = Vector3.zero;
             _model.localRotation = Quaternion.identity;
             _model.localScale = Vector3.one;

@@ -18,8 +18,8 @@ namespace AimTrainer.Tests.EditMode {
             _database = Resources.Load<GameDatabase>("Config/GameDatabase");
         }
 
-        private WeaponDefinition Pistol() {
-            WeaponDefinition weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
+        private WeaponEntity Pistol() {
+            WeaponEntity weapon = ScriptableObject.CreateInstance<WeaponEntity>();
             weapon.id = "pistol";
             weapon.displayName = "Пистолет";
             weapon.magazineSize = 12;
@@ -31,7 +31,7 @@ namespace AimTrainer.Tests.EditMode {
         }
 
         /// <summary>Идеальная попытка: все мишени поражены, промахов нет.</summary>
-        private static LevelResult PlayPerfectly(LevelDefinition level, WeaponDefinition weapon) {
+        private static LevelResult PlayPerfectly(LevelEntity level, WeaponEntity weapon) {
             ScoreManager score = new ScoreManager(level, weapon, UpgradeModifiers.None);
 
             for (int i = 0; i < level.targetCount; i++) {
@@ -46,7 +46,7 @@ namespace AimTrainer.Tests.EditMode {
 
         [Test]
         public void PerfectRun_EarnsThreeStarsOnEveryLevel() {
-            foreach (LevelDefinition level in _database.SortedLevels) {
+            foreach (LevelEntity level in _database.SortedLevels) {
                 LevelResult result = PlayPerfectly(level, Pistol());
 
                 Assert.GreaterOrEqual(result.stars, 3,
@@ -57,11 +57,11 @@ namespace AimTrainer.Tests.EditMode {
 
         [Test]
         public void PerfectRun_EarnsAtLeastOneStarWithEveryWeapon() {
-            foreach (WeaponDefinition weapon in _database.weapons) {
+            foreach (WeaponEntity weapon in _database.weapons) {
                 if (weapon == null)
                     continue;
 
-                foreach (LevelDefinition level in _database.SortedLevels) {
+                foreach (LevelEntity level in _database.SortedLevels) {
                     LevelResult result = PlayPerfectly(level, weapon);
 
                     Assert.GreaterOrEqual(result.stars, 1,
@@ -73,7 +73,7 @@ namespace AimTrainer.Tests.EditMode {
 
         [Test]
         public void LevelOne_PerfectRunDetails() {
-            LevelDefinition level = _database.FindLevel(1);
+            LevelEntity level = _database.FindLevel(1);
             LevelResult result = PlayPerfectly(level, Pistol());
 
             Assert.AreEqual(level.targetCount, result.hits);
@@ -88,7 +88,7 @@ namespace AimTrainer.Tests.EditMode {
         /// </summary>
         [Test]
         public void FirstStar_IsReachableWithAboutHalfTheTargets() {
-            foreach (LevelDefinition level in _database.SortedLevels) {
+            foreach (LevelEntity level in _database.SortedLevels) {
                 int half = Mathf.Max(1, level.targetCount / 2);
 
                 ScoreManager score = new ScoreManager(level, Pistol(), UpgradeModifiers.None);

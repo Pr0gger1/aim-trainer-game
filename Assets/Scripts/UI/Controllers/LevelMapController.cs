@@ -31,22 +31,22 @@ namespace AimTrainer.UI.Controllers {
             if (_game?.Database == null)
                 return;
 
-            foreach (KeyValuePair<LevelZone, List<LevelDefinition>> zone in GroupByZone())
+            foreach (KeyValuePair<LevelZone, List<LevelEntity>> zone in GroupByZone())
                 BuildZone(zone.Key, zone.Value);
 
             RefreshSummary();
         }
 
         /// <summary>Группирует уровни по зонам, сохраняя порядок зон.</summary>
-        private Dictionary<LevelZone, List<LevelDefinition>> GroupByZone() {
-            Dictionary<LevelZone, List<LevelDefinition>> zones = new Dictionary<LevelZone, List<LevelDefinition>>();
+        private Dictionary<LevelZone, List<LevelEntity>> GroupByZone() {
+            Dictionary<LevelZone, List<LevelEntity>> zones = new Dictionary<LevelZone, List<LevelEntity>>();
 
-            foreach (LevelDefinition level in _game.Database.SortedLevels) {
+            foreach (LevelEntity level in _game.Database.SortedLevels) {
                 if (level == null)
                     continue;
 
-                if (!zones.TryGetValue(level.zone, out List<LevelDefinition> group)) {
-                    group = new List<LevelDefinition>();
+                if (!zones.TryGetValue(level.zone, out List<LevelEntity> group)) {
+                    group = new List<LevelEntity>();
                     zones[level.zone] = group;
                 }
 
@@ -56,7 +56,7 @@ namespace AimTrainer.UI.Controllers {
             return zones;
         }
 
-        private void BuildZone(LevelZone zone, List<LevelDefinition> levels) {
+        private void BuildZone(LevelZone zone, List<LevelEntity> levels) {
             UiPanel section = UiKit.Panel(content, $"Zone_{zone}", Theme.WithAlpha(Theme.Surface, 0.6f));
             section.Rect.sizeDelta = new Vector2(ZoneWidth, 60f + levels.Count * 120f);
             MakeVerticalLayout(section, 28, 14);
@@ -65,11 +65,11 @@ namespace AimTrainer.UI.Controllers {
                 .Font(Theme.FontHeading, Theme.Accent).Bold()
                 .At(UiEdge.StretchTop, 28, -20).Size(0f, 46);
 
-            foreach (LevelDefinition level in levels)
+            foreach (LevelEntity level in levels)
                 BuildCard(section, level);
         }
 
-        private void BuildCard(UiPanel parent, LevelDefinition level) {
+        private void BuildCard(UiPanel parent, LevelEntity level) {
             bool unlocked = ProgressManager.IsUnlocked(level);
             bool completed = ProgressManager.IsCompleted(level.number);
             int stars = ProgressManager.StarsFor(level.number);
@@ -140,7 +140,7 @@ namespace AimTrainer.UI.Controllers {
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         }
 
-        private void OnLevelSelected(LevelDefinition level) {
+        private void OnLevelSelected(LevelEntity level) {
             _game.SelectLevel(level);
             _game.GoToArsenal();
         }

@@ -27,7 +27,7 @@ namespace AimTrainer.Weapons {
         private float _reloadTimer;
         private UpgradeModifiers _upgrades = UpgradeModifiers.None;
 
-        private WeaponDefinition Weapon { get; set; }
+        private WeaponEntity Weapon { get; set; }
 
         public int AmmoInMagazine { get; private set; }
 
@@ -75,7 +75,7 @@ namespace AimTrainer.Weapons {
         public event Action<float> RecoilRequested;
 
         /// <summary>Настраивает оружие на новую попытку.</summary>
-        public void Configure(WeaponDefinition weapon, UpgradeModifiers upgrades, int shotLimit) {
+        public void Configure(WeaponEntity weapon, UpgradeModifiers upgrades, int shotLimit) {
             Weapon = weapon;
             _upgrades = upgrades;
 

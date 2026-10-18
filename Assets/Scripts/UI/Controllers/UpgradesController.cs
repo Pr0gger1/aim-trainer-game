@@ -43,7 +43,7 @@ namespace AimTrainer.UI.Controllers {
             if (_game?.Database?.upgrades == null)
                 return;
 
-            foreach (UpgradeDefinition upgrade in _game.Database.upgrades) {
+            foreach (UpgradeEntity upgrade in _game.Database.upgrades) {
                 if (upgrade != null)
                     _rows.Add(BuildRow(upgrade));
             }
@@ -51,7 +51,7 @@ namespace AimTrainer.UI.Controllers {
             Refresh();
         }
 
-        private RowWidgets BuildRow(UpgradeDefinition upgrade) {
+        private RowWidgets BuildRow(UpgradeEntity upgrade) {
             UiPanel row = UiKit.Row(content, upgrade.id, Theme.Surface, RowWidth, RowHeight);
 
             row.Stripe(upgrade.iconColor).At(UiEdge.MiddleLeft, 24).Size(6, 96);
@@ -87,7 +87,7 @@ namespace AimTrainer.UI.Controllers {
             };
         }
 
-        private void Purchase(UpgradeDefinition upgrade) {
+        private void Purchase(UpgradeEntity upgrade) {
             bool purchased = UpgradeManager.TryPurchase(upgrade);
 
             if (purchased)
@@ -127,7 +127,7 @@ namespace AimTrainer.UI.Controllers {
         }
 
         /// <summary>Человекочитаемое описание текущего эффекта улучшения.</summary>
-        private static string DescribeEffect(UpgradeDefinition upgrade, int level) {
+        private static string DescribeEffect(UpgradeEntity upgrade, int level) {
             if (level <= 0)
                 return Localization.T(Localization.Common.NotBought);
 
@@ -162,7 +162,7 @@ namespace AimTrainer.UI.Controllers {
             public UiText Cost;
             public UiText Effect;
             public UiPanel[] Pips;
-            public UpgradeDefinition Upgrade;
+            public UpgradeEntity Upgrade;
         }
     }
 }

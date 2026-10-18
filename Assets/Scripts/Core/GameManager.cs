@@ -20,8 +20,8 @@ namespace AimTrainer.Core {
 
         public GameDatabase Database { get; private set; }
 
-        public LevelDefinition SelectedLevel { get; private set; }
-        public WeaponDefinition SelectedWeapon { get; private set; }
+        public LevelEntity SelectedLevel { get; private set; }
+        public WeaponEntity SelectedWeapon { get; private set; }
         public LevelResult LastResult { get; private set; }
 
         public int Credits => ProgressManager.Credits;
@@ -98,7 +98,7 @@ namespace AimTrainer.Core {
             SelectedLevel = Database.FindLevel(levelNumber) ?? Database.FindLevel(1);
         }
 
-        private WeaponDefinition FirstWeapon() {
+        private WeaponEntity FirstWeapon() {
             if (Database.weapons == null || Database.weapons.Length == 0)
                 return null;
 
@@ -107,7 +107,7 @@ namespace AimTrainer.Core {
 
         // ─── Выбор контента ───────────────────────────────────────
 
-        public void SelectWeapon(WeaponDefinition weapon) {
+        public void SelectWeapon(WeaponEntity weapon) {
             if (weapon == null || weapon == SelectedWeapon)
                 return;
 
@@ -115,7 +115,7 @@ namespace AimTrainer.Core {
             ProgressManager.SelectWeapon(weapon.id);
         }
 
-        public void SelectLevel(LevelDefinition level) {
+        public void SelectLevel(LevelEntity level) {
             if (level != null)
                 SelectedLevel = level;
         }
@@ -124,11 +124,11 @@ namespace AimTrainer.Core {
         ///     Проверяет, доступно ли оружие: первое открыто всегда,
         ///     остальные — при накопленной сумме очков.
         /// </summary>
-        public bool IsWeaponUnlocked(WeaponDefinition weapon) {
+        public bool IsWeaponUnlocked(WeaponEntity weapon) {
             if (weapon == null || Database == null)
                 return false;
 
-            WeaponDefinition first = FirstWeapon();
+            WeaponEntity first = FirstWeapon();
             if (weapon == first || weapon.order <= 0)
                 return true;
 

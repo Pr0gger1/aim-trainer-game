@@ -48,8 +48,8 @@ namespace AimTrainer.Tests.EditMode {
 
         [Test]
         public void Levels_BecomeHarderWithNumber() {
-            LevelDefinition first = _database.SortedLevels[0];
-            LevelDefinition last = _database.SortedLevels[^1];
+            LevelEntity first = _database.SortedLevels[0];
+            LevelEntity last = _database.SortedLevels[^1];
 
             Assert.Less(last.targetSize, first.targetSize, "Мишени должны уменьшаться.");
             Assert.GreaterOrEqual(last.targetCount, first.targetCount, "Мишеней должно становиться больше.");
@@ -59,7 +59,7 @@ namespace AimTrainer.Tests.EditMode {
 
         [Test]
         public void Levels_HaveOrderedStarThresholds() {
-            foreach (LevelDefinition level in _database.levels) {
+            foreach (LevelEntity level in _database.levels) {
                 Assert.Greater(level.scoreTwoStars, level.scoreOneStar, $"{level.name}: пороги должны возрастать.");
                 Assert.Greater(level.scoreThreeStars, level.scoreTwoStars, $"{level.name}: пороги должны возрастать.");
                 Assert.GreaterOrEqual(level.targetCount, 1);
@@ -69,7 +69,7 @@ namespace AimTrainer.Tests.EditMode {
 
         [Test]
         public void MovingLevels_ActuallyMove() {
-            foreach (LevelDefinition level in _database.levels) {
+            foreach (LevelEntity level in _database.levels) {
                 if (level.type == LevelType.Moving)
                     Assert.AreNotEqual(TargetMotionKind.None, level.motion, $"{level.name}: мишень должна двигаться.");
             }
@@ -77,7 +77,7 @@ namespace AimTrainer.Tests.EditMode {
 
         [Test]
         public void OnlyVanishingLevels_HaveLifetime() {
-            foreach (LevelDefinition level in _database.levels) {
+            foreach (LevelEntity level in _database.levels) {
                 bool mustVanish = level.type is LevelType.Vanishing or LevelType.Combined;
 
                 if (mustVanish)
@@ -90,7 +90,7 @@ namespace AimTrainer.Tests.EditMode {
 
         [Test]
         public void VanishingLevels_HaveLifetime() {
-            foreach (LevelDefinition level in _database.levels) {
+            foreach (LevelEntity level in _database.levels) {
                 if (level.type == LevelType.Vanishing)
                     Assert.Greater(level.targetLifetime, 0f, $"{level.name}: нужна конечная жизнь мишени.");
             }
@@ -100,7 +100,7 @@ namespace AimTrainer.Tests.EditMode {
         public void TrainingLevels_HaveWhiteTargets() {
             // Спрайт мишени белый, и окрашивание тренировочной зоны тоже белое:
             // иначе цвет просто заливал кольца и мишень читалась как оранжевый круг.
-            foreach (LevelDefinition level in _database.levels.Where(l => l.zone == LevelZone.Training)) {
+            foreach (LevelEntity level in _database.levels.Where(l => l.zone == LevelZone.Training)) {
                 Assert.AreEqual(1f, level.targetColor.r, 0.02f,
                     $"Уровень «{level.title}»: мишень должна оставаться белой по каналу R.");
                 Assert.AreEqual(1f, level.targetColor.g, 0.02f,
@@ -113,7 +113,7 @@ namespace AimTrainer.Tests.EditMode {
         [Test]
         public void OtherZones_KeepColoredTargets() {
             // Остальные зоны различаются цветом, иначе игрок не видит тип испытания.
-            foreach (LevelDefinition level in _database.levels.Where(l => l.zone != LevelZone.Training)) {
+            foreach (LevelEntity level in _database.levels.Where(l => l.zone != LevelZone.Training)) {
                 Assert.Less(level.targetColor.grayscale, 0.9f,
                     $"Уровень «{level.title}»: мишень должна оставаться цветной, а не белой.");
             }
@@ -121,7 +121,7 @@ namespace AimTrainer.Tests.EditMode {
 
         [Test]
         public void Weapons_AreBalanced() {
-            foreach (WeaponDefinition weapon in _database.weapons) {
+            foreach (WeaponEntity weapon in _database.weapons) {
                 Assert.Greater(weapon.magazineSize, 0);
                 Assert.Greater(weapon.reloadTime, 0f);
                 Assert.Greater(weapon.scoreMultiplier, 0f);
@@ -131,7 +131,7 @@ namespace AimTrainer.Tests.EditMode {
 
         [Test]
         public void Upgrades_HaveGrowingCost() {
-            foreach (UpgradeDefinition upgrade in _database.upgrades) {
+            foreach (UpgradeEntity upgrade in _database.upgrades) {
                 Assert.Greater(upgrade.EffectiveMaxLevel, 0, $"{upgrade.id}: нужен хотя бы один уровень.");
 
                 for (int level = 1; level < upgrade.costs.Length; level++) {
@@ -172,9 +172,9 @@ namespace AimTrainer.Tests.EditMode {
             try {
                 ProgressManager.ResetAll();
 
-                LevelDefinition first = _database.FindLevel(1);
-                LevelDefinition second = _database.FindLevel(2);
-                LevelDefinition third = _database.FindLevel(3);
+                LevelEntity first = _database.FindLevel(1);
+                LevelEntity second = _database.FindLevel(2);
+                LevelEntity third = _database.FindLevel(3);
 
                 Assert.IsTrue(ProgressManager.IsUnlocked(first), "Первый уровень открыт всегда.");
                 Assert.IsFalse(ProgressManager.IsUnlocked(second), "Второй уровень закрыт до прохождения первого.");
@@ -195,7 +195,7 @@ namespace AimTrainer.Tests.EditMode {
 
             try {
                 ProgressManager.ResetAll();
-                LevelDefinition level = _database.FindLevel(1);
+                LevelEntity level = _database.FindLevel(1);
 
                 ProgressManager.RecordResult(level, 1200, 3, 90f, 25f, 15);
                 ProgressManager.RecordResult(level, 300, 1, 20f, 60f, 2);

@@ -10,11 +10,11 @@ namespace AimTrainer.Data {
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Game Database", fileName = "GameDatabase")]
     public class GameDatabase : ScriptableObject {
-        [Header("Контент")] public WeaponDefinition[] weapons = Array.Empty<WeaponDefinition>();
+        [Header("Контент")] public WeaponEntity[] weapons = Array.Empty<WeaponEntity>();
 
-        public LevelDefinition[] levels = Array.Empty<LevelDefinition>();
-        public UpgradeDefinition[] upgrades = Array.Empty<UpgradeDefinition>();
-        public BonusDefinition[] bonuses = Array.Empty<BonusDefinition>();
+        public LevelEntity[] levels = Array.Empty<LevelEntity>();
+        public UpgradeEntity[] upgrades = Array.Empty<UpgradeEntity>();
+        public BonusEntity[] bonuses = Array.Empty<BonusEntity>();
 
         [Header("Правила прогрессии")] [Tooltip("Сколько звёзд получает игрок за каждый пройденный уровень.")] [Range(1, 3)]
         public int starsPerLevel = 3;
@@ -25,13 +25,13 @@ namespace AimTrainer.Data {
         [Tooltip("Награда за достижение нового рекорда уровня.")] [Min(0)]
         public int creditsForRecord = 40;
 
-        private LevelDefinition[] _sortedLevels;
+        private LevelEntity[] _sortedLevels;
 
         /// <summary>Уровни, отсортированные по номеру. Кэшируется.</summary>
-        public LevelDefinition[] SortedLevels {
+        public LevelEntity[] SortedLevels {
             get {
                 if (_sortedLevels == null || _sortedLevels.Length != levels.Length) {
-                    _sortedLevels = (LevelDefinition[])levels.Clone();
+                    _sortedLevels = (LevelEntity[])levels.Clone();
                     Array.Sort(_sortedLevels, (a, b) => a.number.CompareTo(b.number));
                 }
                 
@@ -71,8 +71,8 @@ namespace AimTrainer.Data {
             _sortedLevels = null;
         }
 
-        public LevelDefinition FindLevel(int number) {
-            LevelDefinition[] all = SortedLevels;
+        public LevelEntity FindLevel(int number) {
+            LevelEntity[] all = SortedLevels;
             for (int i = 0; i < all.Length; i++) {
                 if (all[i] != null && all[i].number == number)
                     return all[i];
@@ -80,7 +80,7 @@ namespace AimTrainer.Data {
             return null;
         }
 
-        public WeaponDefinition FindWeapon(string id) {
+        public WeaponEntity FindWeapon(string id) {
             if (weapons == null || string.IsNullOrEmpty(id))
                 return null;
             for (int i = 0; i < weapons.Length; i++) {
@@ -91,12 +91,12 @@ namespace AimTrainer.Data {
         }
 
         /// <summary>Все бонусы, доступные игроку.</summary>
-        public BonusDefinition[] AllBonuses() {
+        public BonusEntity[] AllBonuses() {
             if (bonuses == null)
-                return Array.Empty<BonusDefinition>();
+                return Array.Empty<BonusEntity>();
 
-            List<BonusDefinition> result = new List<BonusDefinition>(bonuses.Length);
-            foreach (BonusDefinition bonus in bonuses) {
+            List<BonusEntity> result = new List<BonusEntity>(bonuses.Length);
+            foreach (BonusEntity bonus in bonuses) {
                 if (bonus != null)
                     result.Add(bonus);
             }
@@ -105,7 +105,7 @@ namespace AimTrainer.Data {
 
         /// <summary>Номер первого ещё не открытого уровня.</summary>
         public int FirstLockedLevelNumber() {
-            LevelDefinition[] all = SortedLevels;
+            LevelEntity[] all = SortedLevels;
             for (int i = 0; i < all.Length; i++) {
                 if (all[i] != null && !ProgressManager.IsUnlocked(all[i]))
                     return all[i].number;

@@ -7,7 +7,7 @@ namespace AimTrainer.Data {
     ///     Стоимость последующих уровней растёт — прогрессия получается постепенной.
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Upgrade Definition", fileName = "Upgrade_New")]
-    public class UpgradeDefinition : ScriptableObject {
+    public class UpgradeEntity : ScriptableObject {
         [Header("Идентификация")] public string id = "upgrade";
 
         public string displayName = Localization.Hud.GenericUpgrade;

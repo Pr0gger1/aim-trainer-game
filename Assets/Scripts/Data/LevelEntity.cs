@@ -7,7 +7,7 @@ namespace AimTrainer.Data {
     ///     Все параметры испытания вынесены из кода в отдельный объект.
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Level Definition", fileName = "Level_New")]
-    public class LevelDefinition : ScriptableObject {
+    public class LevelEntity : ScriptableObject {
         [Header("Идентификация")] [Min(1)] public int number = 1;
 
         public string title = Localization.Hud.GenericLevel;

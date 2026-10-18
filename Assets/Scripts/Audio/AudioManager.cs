@@ -171,7 +171,7 @@ namespace AimTrainer.Audio {
         }
 
         /// <summary>Проигрывает эффект, выбирая звук оружия по его типу.</summary>
-        public void PlayShot(WeaponDefinition weapon) {
+        public void PlayShot(WeaponEntity weapon) {
             if (weapon == null)
                 return;
 

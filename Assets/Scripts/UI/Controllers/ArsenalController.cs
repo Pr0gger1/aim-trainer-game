@@ -38,19 +38,19 @@ namespace AimTrainer.UI.Controllers {
             if (_game?.Database == null)
                 return;
 
-            foreach (WeaponDefinition weapon in OrderedWeapons())
+            foreach (WeaponEntity weapon in OrderedWeapons())
                 _cards.Add(BuildCard(weapon));
 
             RefreshSelection();
         }
 
-        private IEnumerable<WeaponDefinition> OrderedWeapons() {
-            List<WeaponDefinition> weapons = new List<WeaponDefinition>();
+        private IEnumerable<WeaponEntity> OrderedWeapons() {
+            List<WeaponEntity> weapons = new List<WeaponEntity>();
 
             if (_game.Database.weapons == null)
                 return weapons;
 
-            foreach (WeaponDefinition weapon in _game.Database.weapons) {
+            foreach (WeaponEntity weapon in _game.Database.weapons) {
                 if (weapon != null)
                     weapons.Add(weapon);
             }
@@ -59,7 +59,7 @@ namespace AimTrainer.UI.Controllers {
             return weapons;
         }
 
-        private CardWidgets BuildCard(WeaponDefinition weapon) {
+        private CardWidgets BuildCard(WeaponEntity weapon) {
             bool unlocked = _game.IsWeaponUnlocked(weapon);
             bool selected = _game.SelectedWeapon == weapon;
 
@@ -114,19 +114,19 @@ namespace AimTrainer.UI.Controllers {
                 : Theme.SurfaceDim;
         }
 
-        private static string TitleFor(WeaponDefinition weapon, bool unlocked) {
+        private static string TitleFor(WeaponEntity weapon, bool unlocked) {
             return unlocked
                 ? Localization.T(weapon.displayName).ToUpperInvariant()
                 : Localization.F(Localization.ArsenalScreen.LockedTitle, Localization.T(weapon.displayName).ToUpperInvariant());
         }
 
-        private static string DescriptionFor(WeaponDefinition weapon, bool unlocked) {
+        private static string DescriptionFor(WeaponEntity weapon, bool unlocked) {
             return unlocked
                 ? Localization.T(weapon.description)
                 : Localization.F(Localization.ArsenalScreen.UnlockHint, $"{weapon.unlockScore:N0}");
         }
 
-        private static string[] StatsFor(WeaponDefinition weapon) {
+        private static string[] StatsFor(WeaponEntity weapon) {
             return new[] {
                 Localization.F(Localization.ArsenalScreen.FireRate, weapon.FireRateLabel),
                 Localization.F(Localization.ArsenalScreen.Magazine, weapon.magazineSize),
@@ -137,7 +137,7 @@ namespace AimTrainer.UI.Controllers {
             };
         }
 
-        private void Select(WeaponDefinition weapon) {
+        private void Select(WeaponEntity weapon) {
             _game.SelectWeapon(weapon);
             RefreshSelection();
         }
@@ -166,7 +166,7 @@ namespace AimTrainer.UI.Controllers {
         private sealed class CardWidgets {
             public Button Button;
             public Outline Outline;
-            public WeaponDefinition Weapon;
+            public WeaponEntity Weapon;
         }
     }
 }

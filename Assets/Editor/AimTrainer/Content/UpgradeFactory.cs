@@ -8,8 +8,8 @@ namespace Editor.AimTrainer.Content {
             Entities = SaveAll(MakeAll(), $"{ConfigRoot}/Upgrades");
         }
 
-        private static UpgradeDefinition[] MakeAll() {
-            UpgradeDefinition[] objects = {
+        private static UpgradeEntity[] MakeAll() {
+            UpgradeEntity[] objects = {
                 CreateUpgrade("spread", Localization.Upgrade.SpreadName, UpgradeEffectType.WeaponSpread, 0,
                     Localization.Upgrade.SpreadDesc,
                     new[] {
@@ -67,9 +67,9 @@ namespace Editor.AimTrainer.Content {
             return objects;
         }
 
-        private static UpgradeDefinition CreateUpgrade(string id, string name, UpgradeEffectType effect, int order,
+        private static UpgradeEntity CreateUpgrade(string id, string name, UpgradeEffectType effect, int order,
             string description, int[] costs, float[] values, string color) {
-            UpgradeDefinition upgrade = ScriptableObject.CreateInstance<UpgradeDefinition>();
+            UpgradeEntity upgrade = ScriptableObject.CreateInstance<UpgradeEntity>();
             upgrade.name = $"Upgrade_{id}";
             upgrade.id = id;
             upgrade.displayName = name;

@@ -12,7 +12,7 @@ namespace AimTrainer.Scoring {
         ///     Ноль означает, что уровень не зачтён: не достигнут минимальный счёт
         ///     или точность ниже требуемой.
         /// </summary>
-        public static int Evaluate(LevelDefinition level, int score, float accuracy) {
+        public static int Evaluate(LevelEntity level, int score, float accuracy) {
             if (level == null)
                 return 0;
 

@@ -34,10 +34,10 @@ namespace Editor.AimTrainer.Content {
                 factory.Generate();
 
             DatabaseFactory.Create(
-                (WeaponDefinition[]) weapons.Entities,
-                (UpgradeDefinition[]) upgrades.Entities, 
-                (BonusDefinition[]) bonuses.Entities,
-                (LevelDefinition[]) levels.Entities
+                (WeaponEntity[]) weapons.Entities,
+                (UpgradeEntity[]) upgrades.Entities, 
+                (BonusEntity[]) bonuses.Entities,
+                (LevelEntity[]) levels.Entities
             );
         
             DatabaseFactory.EnsureGameAssets();

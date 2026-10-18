@@ -91,7 +91,7 @@ namespace AimTrainer.UI.Controllers {
 
         /// <summary>Подсказывает, чего не хватило до зачёта, либо сообщает о новом рекорде.</summary>
         private string BuildRecordNote() {
-            LevelDefinition level = _game.SelectedLevel;
+            LevelEntity level = _game.SelectedLevel;
             if (level == null)
                 return string.Empty;
 
@@ -145,7 +145,7 @@ namespace AimTrainer.UI.Controllers {
             if (nextLevelButton == null)
                 return;
 
-            LevelDefinition next = _game.Database != null ? _game.Database.FindLevel(_result.levelNumber + 1) : null;
+            LevelEntity next = _game.Database != null ? _game.Database.FindLevel(_result.levelNumber + 1) : null;
 
             bool available = next != null && ProgressManager.IsUnlocked(next);
 

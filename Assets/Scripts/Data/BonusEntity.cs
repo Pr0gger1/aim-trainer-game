@@ -6,8 +6,8 @@ namespace AimTrainer.Data {
     ///     Описание временного бонуса.
     ///     Бонус имеет ограниченное время действия либо ограниченное число применений.
     /// </summary>
-    [CreateAssetMenu(menuName = "Aim Trainer/Bonus Definition", fileName = "Bonus_New")]
-    public class BonusDefinition : ScriptableObject {
+    [CreateAssetMenu(menuName = "Aim Trainer/Bonus Entity", fileName = "Bonus_New")]
+    public class BonusEntity : ScriptableObject {
         public string id = "bonus";
         public string displayName = Localization.Hud.GenericBonus;
         public BonusType type = BonusType.DoubleScore;

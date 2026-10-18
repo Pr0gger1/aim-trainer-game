@@ -7,9 +7,9 @@ using UnityEngine;
 namespace AimTrainer.Tests.EditMode {
     /// <summary>Проверка игровых правил без запуска сцен.</summary>
     public sealed class ScoringTests {
-        private static LevelDefinition CreateLevel(LevelType type = LevelType.Static, int targetCount = 10,
+        private static LevelEntity CreateLevel(LevelType type = LevelType.Static, int targetCount = 10,
             float targetSize = 0.8f) {
-            LevelDefinition level = ScriptableObject.CreateInstance<LevelDefinition>();
+            LevelEntity level = ScriptableObject.CreateInstance<LevelEntity>();
             level.number = 1;
             level.type = type;
             level.targetCount = targetCount;
@@ -22,8 +22,8 @@ namespace AimTrainer.Tests.EditMode {
             return level;
         }
 
-        private static WeaponDefinition CreateWeapon(float scoreMultiplier = 1f) {
-            WeaponDefinition weapon = ScriptableObject.CreateInstance<WeaponDefinition>();
+        private static WeaponEntity CreateWeapon(float scoreMultiplier = 1f) {
+            WeaponEntity weapon = ScriptableObject.CreateInstance<WeaponEntity>();
             weapon.id = "test";
             weapon.scoreMultiplier = scoreMultiplier;
             weapon.magazineSize = 12;
@@ -102,7 +102,7 @@ namespace AimTrainer.Tests.EditMode {
 
         [Test]
         public void StarEvaluator_RequiresScoreAndAccuracy() {
-            LevelDefinition level = CreateLevel();
+            LevelEntity level = CreateLevel();
 
             Assert.AreEqual(0, StarEvaluator.Evaluate(level, 400, 90f), "Мало очков — ноль звёзд.");
             Assert.AreEqual(0, StarEvaluator.Evaluate(level, 1000, 10f), "Малая точность — ноль звёзд.");
@@ -113,7 +113,7 @@ namespace AimTrainer.Tests.EditMode {
 
         [Test]
         public void Result_ReportsStarsFromFinalScore() {
-            LevelDefinition level = CreateLevel();
+            LevelEntity level = CreateLevel();
             ScoreManager score = new ScoreManager(level, CreateWeapon(), UpgradeModifiers.None);
 
             for (int i = 0; i < 20; i++) {

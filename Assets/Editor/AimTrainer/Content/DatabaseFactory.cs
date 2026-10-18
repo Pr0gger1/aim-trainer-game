@@ -21,8 +21,8 @@ namespace Editor.AimTrainer.Content {
         ///     лежат ещё и сами описания — вместе с ними исчез бы весь контент.
         /// </summary>
         public static GameDatabase Create(
-            WeaponDefinition[] weapons, UpgradeDefinition[] upgrades,
-            BonusDefinition[] bonuses, LevelDefinition[] levels
+            WeaponEntity[] weapons, UpgradeEntity[] upgrades,
+            BonusEntity[] bonuses, LevelEntity[] levels
         ) {
             AssetDatabase.DeleteAsset(DatabasePath);
 

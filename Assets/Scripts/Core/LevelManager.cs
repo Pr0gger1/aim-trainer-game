@@ -38,7 +38,7 @@ namespace AimTrainer.Core {
         private UpgradeModifiers _upgrades;
 
         public LevelState State { get; private set; } = LevelState.Idle;
-        public LevelDefinition Level { get; private set; }
+        public LevelEntity Level { get; private set; }
 
         public ScoreManager Score { get; private set; }
 
