@@ -22,7 +22,7 @@ MUSIC_DIR = os.path.join(ROOT, "Assets", "Resources", "Audio", "Music")
 random.seed(20240501)
 
 
-# ─── Базовые примитивы ──────────────────────────────────────────────
+# Базовые примитивы 
 
 def silence(duration: float) -> list[float]:
     return [0.0] * int(SAMPLE_RATE * duration)
@@ -119,26 +119,7 @@ def fade_edges(samples: list[float], seconds: float = 0.01) -> list[float]:
     return samples
 
 
-# ─── Звуковые эффекты ───────────────────────────────────────────────
-
-def shot(duration: float, body_hz: float, brightness: float, snap: float) -> list[float]:
-    """Выстрел: резкий шумовой фронт плюс низкий «удар» корпуса."""
-    length = int(SAMPLE_RATE * duration)
-
-    crack = apply_env(lowpass(noise(length), 1800 * brightness), 0.001, 0.035)
-    crack = apply_env(crack, 0.0005, 0.03)
-
-    body = apply_env(sine(length, body_hz * 1.6, body_hz * 0.55), 0.002, duration * 0.28)
-
-    tail = apply_env(lowpass(noise(length), 900 * brightness), 0.004, duration * 0.35)
-
-    mixed = mix(
-        [c * 0.9 for c in crack],
-        [b * 0.8 for b in body],
-        [t * 0.35 * snap for t in tail],
-    )
-    return fade_edges(normalize(mixed))
-
+# Звуковые эффекты 
 
 def blip(freq: float, duration: float, decay: float, tone: float = 0.5) -> list[float]:
     length = int(SAMPLE_RATE * duration)
@@ -168,15 +149,6 @@ def click_sequence(click_count: int, spacing: float, freq: float = 2200.0) -> li
 
 def build_sfx() -> dict[str, list[float]]:
     effects: dict[str, list[float]] = {}
-
-    effects["shot_pistol"] = shot(0.22, 150.0, 1.0, 0.9)
-    effects["shot_rifle"] = shot(0.16, 210.0, 1.35, 0.7)
-    effects["shot_shotgun"] = shot(0.42, 105.0, 0.7, 1.4)
-    effects["shot_sniper"] = mix(
-        shot(0.75, 78.0, 0.55, 1.6),
-        apply_env(sine(int(SAMPLE_RATE * 0.75), 320.0, 60.0), 0.002, 0.22),
-    )
-    effects["shot_sniper"] = normalize(effects["shot_sniper"], 0.9)
 
     # Попадание: короткий щелчок с металлическим призвуком.
     effects["hit"] = mix(
@@ -235,7 +207,7 @@ def build_sfx() -> dict[str, list[float]]:
     return effects
 
 
-# ─── Музыкальная тема ──────────────────────────────────────────────
+# Музыкальная тема
 
 def build_game_theme(bars: int = 8) -> list[float]:
     """Тёмный синтетический луп: бас, арпеджио и мягкая подушка."""
@@ -288,7 +260,7 @@ def build_game_theme(bars: int = 8) -> list[float]:
     return normalize(track, 0.7)
 
 
-# ─── Запись ─────────────────────────────────────────────────────────
+# Запись
 
 def write_wav(path: str, samples: list[float]) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
