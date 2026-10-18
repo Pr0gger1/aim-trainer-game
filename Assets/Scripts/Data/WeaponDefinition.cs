@@ -48,7 +48,7 @@ namespace AimTrainer.Data {
         public Vector3 viewPosition = new Vector3(0.24f, -0.2f, 0.42f);
 
         [Tooltip("Поворот модели относительно камеры, градусы.")]
-        public Vector3 viewRotation = new Vector3(0f, 6f, 0f);
+        public Vector3 viewRotation = new Vector3(0f, 180, 0f);
 
         [Tooltip("Масштаб модели. 1 — размер из файла, приведённый к общему виду.")] [Min(0.01f)]
         public float viewScale = 1f;
