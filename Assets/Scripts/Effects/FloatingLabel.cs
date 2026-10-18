@@ -38,7 +38,7 @@ namespace AimTrainer.Effects {
                 _routine = null;
             }
 
-            if (_label != null)
+            if (_label)
                 _label.enabled = false;
 
             gameObject.SetActive(false);

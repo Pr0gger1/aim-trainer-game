@@ -57,7 +57,7 @@ namespace AimTrainer.Weapons {
         }
 
         //Показ модели
-        /// <summary>Показывает модель оружия. Смена мгновенная: между попытками это незаметно.</summary>
+        /// <summary>Показывает модель оружия </summary>
         public void Show(WeaponDefinition weapon) {
             ClearModel();
 
@@ -67,6 +67,7 @@ namespace AimTrainer.Weapons {
                 return;
 
             GameObject instance = Instantiate(weapon.viewPrefab, _holder);
+            
             instance.name = $"{weapon.id}_view";
             _model = instance.transform;
 
@@ -145,10 +146,7 @@ namespace AimTrainer.Weapons {
         /// <summary>
         ///     Габариты модели в системе координат камеры.
         ///     Renderer.bounds отдаёт мировые границы, а модель позиционируется
-        ///     относительно камеры, поэтому в мир нельзя подставлять: иначе оружие
-        ///     уезжает на позицию игрока — и на метр вниз, и на двадцать метров назад.
-        ///     Точки переводятся по одной, а не готовым AABB: у повёрнутой модели
-        ///     мировой AABB заметно больше собственных габаритов и масштаб поехал бы.
+        ///     относительно камеры
         /// </summary>
         private Bounds MeasureBounds(Transform model) {
             Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);

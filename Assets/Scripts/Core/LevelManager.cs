@@ -47,17 +47,19 @@ namespace AimTrainer.Core {
         public TargetManager Targets => targets;
         public float TimeRemaining { get; private set; }
 
+        
         public float Elapsed { get; private set; }
 
         /// <summary>Итог текущей попытки. Не null после завершения уровня.</summary>
         public LevelResult Result { get; private set; }
 
+        public event Action<LevelResult> Finished;
+        public event Action<HudSnapshot> Updated;
+
         private void Start() {
             _game = GameManager.Ensure();
             BeginAttempt();
         }
-
-        // ─── Игровой цикл ───────────────────────────────────────
 
         private void Update() {
             if (State != LevelState.Running)
@@ -80,11 +82,7 @@ namespace AimTrainer.Core {
             Unsubscribe();
         }
 
-        public event Action<LevelResult> Finished;
-        public event Action<HudSnapshot> Updated;
-
-        // ─── Запуск ─────────────────────────────────────────────
-
+        // Запуск
         private void BeginAttempt() {
             Level = _game.SelectedLevel;
 
@@ -174,8 +172,7 @@ namespace AimTrainer.Core {
             TimeRemaining += seconds;
         }
 
-        // ─── Завершение ─────────────────────────────────────────
-
+        // Завершение
         private void FinishAttempt() {
             if (State == LevelState.Finished)
                 return;
@@ -203,7 +200,7 @@ namespace AimTrainer.Core {
         }
 
         private void LockCursor() {
-            if (player != null)
+            if (player)
                 player.LockCursor();
             else
                 UiManager.SetCursorLocked(true);
@@ -229,9 +226,8 @@ namespace AimTrainer.Core {
                 weapon.ReloadProgress,
                 bonuses.GetActiveBonuses()));
         }
-
-        // ─── Реакции на события оружия ──────────────────────────
-
+        
+        // Реакции на события оружия
         private void OnShotFired() {
             viewModel?.PlayShot();
 
@@ -274,8 +270,7 @@ namespace AimTrainer.Core {
             viewModel?.StopReload();
         }
 
-        // ─── Реакции на события мишеней ─────────────────────────
-
+        // Реакции на события мишеней
         private void OnTargetSpawned(Target target) {
             AudioManager.Instance?.PlaySfx(Sfx.TargetSpawn, 0.45f);
         }

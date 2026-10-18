@@ -129,6 +129,7 @@ namespace AimTrainer.Effects {
 
         private FloatingLabel CreateLabel() {
             GameObject host = new GameObject("ScorePopup");
+            
             host.transform.SetParent(_root, false);
             host.SetActive(false);
 
