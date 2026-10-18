@@ -34,6 +34,7 @@ namespace AimTrainer.Data {
                     _sortedLevels = (LevelDefinition[])levels.Clone();
                     Array.Sort(_sortedLevels, (a, b) => a.number.CompareTo(b.number));
                 }
+                
                 return _sortedLevels;
             }
         }
@@ -47,6 +48,7 @@ namespace AimTrainer.Data {
                 int total = 0;
                 for (int i = 0; i < LevelCount; i++)
                     total += ProgressManager.StarsFor(SortedLevels[i].number);
+                
                 return total;
             }
         }

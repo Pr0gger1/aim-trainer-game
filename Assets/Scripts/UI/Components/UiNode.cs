@@ -6,17 +6,17 @@ namespace AimTrainer.UI.Components {
     ///     поэтому описание элемента читается как одна спецификация:
     ///     <c>row.Text("Title", text).Font(28, color).Bold().At(UiEdge.MiddleLeft, 48, 66).Size(540, 46)</c>
     /// </summary>
-    public abstract class UiNode<TSelf> where TSelf : UiNode<TSelf> {
+    public abstract class UiNode<T> where T : UiNode<T> {
         protected UiNode(RectTransform rect) => Rect = rect;
 
         public RectTransform Rect { get; }
 
         public GameObject GameObject => Rect.gameObject;
 
-        protected TSelf Self => (TSelf)this;
+        protected T Self => (T)this;
 
         /// <summary>Привязывает элемент к краю или центру родителя.</summary>
-        public TSelf At(UiEdge edge, float x = 0f, float y = 0f) {
+        public T At(UiEdge edge, float x = 0f, float y = 0f) {
             switch (edge) {
                 case UiEdge.StretchTop:
                     Rect.anchorMin = new Vector2(0f, 1f);
@@ -47,7 +47,7 @@ namespace AimTrainer.UI.Components {
         }
 
         /// <summary>Задаёт размер. У растянутых по оси элементов размер этой оси не влияет.</summary>
-        public TSelf Size(float width, float height) {
+        public T Size(float width, float height) {
             bool widthStretched = !Mathf.Approximately(Rect.anchorMin.x, Rect.anchorMax.x);
             bool heightStretched = !Mathf.Approximately(Rect.anchorMin.y, Rect.anchorMax.y);
 
@@ -62,7 +62,7 @@ namespace AimTrainer.UI.Components {
         ///     Привязывает элемент к одной из N равных долей родителя по ширине.
         ///     Доли не пересекаются при любой ширине окна.
         /// </summary>
-        public TSelf InColumn(int column, int columns = 3, float inset = 24f) {
+        public T InColumn(int column, int columns = 3, float inset = 24f) {
             float left = column / (float)Mathf.Max(1, columns);
             float right = (column + 1) / (float)Mathf.Max(1, columns);
 
@@ -79,7 +79,7 @@ namespace AimTrainer.UI.Components {
         ///     Задаёт только вертикальную привязку, сохраняя горизонтальную.
         ///     Позволяет комбинировать <see cref="InColumn" /> с высотой и отступом.
         /// </summary>
-        public TSelf VAlign(UiEdge edge, float y = 0f) {
+        public T VAlign(UiEdge edge, float y = 0f) {
             float v = VerticalAnchor(edge);
 
             Rect.anchorMin = new Vector2(Rect.anchorMin.x, v);
@@ -109,7 +109,7 @@ namespace AimTrainer.UI.Components {
         }
 
         /// <summary>Помещает элемент в ячейку табличной сетки по её номеру.</summary>
-        public TSelf AtCell(UiGrid grid, int index) {
+        public T AtCell(UiGrid grid, int index) {
             int column = index % grid.Columns;
             int row = index / grid.Columns;
 

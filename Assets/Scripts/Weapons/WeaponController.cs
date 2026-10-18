@@ -27,7 +27,7 @@ namespace AimTrainer.Weapons {
         private float _reloadTimer;
         private UpgradeModifiers _upgrades = UpgradeModifiers.None;
 
-        public WeaponDefinition Weapon { get; private set; }
+        private WeaponDefinition Weapon { get; set; }
 
         public int AmmoInMagazine { get; private set; }
 
@@ -56,7 +56,7 @@ namespace AimTrainer.Weapons {
         }
 
         private void Update() {
-            if (Weapon == null)
+            if (!Weapon)
                 return;
 
             _cooldown = Mathf.Max(0f, _cooldown - Time.deltaTime);
@@ -130,7 +130,7 @@ namespace AimTrainer.Weapons {
 
         public bool CanFire() {
             // Time.timeScale равен нулю на паузе: стрелять на паузе нельзя.
-            return Weapon != null
+            return Weapon
                    && Time.timeScale > 0.01f
                    && !IsReloading
                    && _cooldown <= 0f
@@ -165,7 +165,7 @@ namespace AimTrainer.Weapons {
             int pellets = Mathf.Max(1, Weapon.pellets);
 
             for (int i = 0; i < pellets; i++) {
-                Vector3 origin = aimCamera != null ? aimCamera.transform.position : transform.position;
+                Vector3 origin = aimCamera ? aimCamera.transform.position : transform.position;
                 Vector3 direction = ComputeDirection(ref origin);
 
                 Vector3 point = origin + direction * Range;
@@ -174,7 +174,7 @@ namespace AimTrainer.Weapons {
                     point = hit.point;
                     Target target = hit.collider.GetComponentInParent<Target>();
 
-                    if (target != null && target.TryHit()) {
+                    if (target && target.TryHit()) {
                         TargetHit?.Invoke(target, hit.point);
                         continue;
                     }
