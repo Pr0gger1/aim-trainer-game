@@ -19,12 +19,13 @@ namespace AimTrainer.Effects {
             transform.position = position + offset;
             transform.localScale = Vector3.one;
 
-            if (_label == null)
+            if (!_label)
                 _label = GetComponent<TextMeshPro>();
 
             _label.text = text;
             _label.color = color;
             _label.enabled = true;
+            _label.transform.rotation = Quaternion.Euler(180f, 0, 180f);
 
             if (_routine != null)
                 StopCoroutine(_routine);
