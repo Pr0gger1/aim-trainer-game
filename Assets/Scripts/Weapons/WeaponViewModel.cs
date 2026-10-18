@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace AimTrainer.Weapons {
     /// <summary>
-    ///     Модель оружия перед камерой: показывает переданный префаб, держит его
+    ///     Модель оружия перед камерой. Показывает переданный префаб, держит его
     ///     в кадре, отдаёт назад при выстреле и воспроизводит вспышку у дула.
     ///     Модели разных исходных файлов приводятся к общему видимому размеру,
     ///     поэтому пистолет и снайперская винтовка выглядят соразмерно.
@@ -42,8 +42,6 @@ namespace AimTrainer.Weapons {
             _holder.SetParent(viewCamera != null ? viewCamera.transform : transform, false);
         }
 
-        // ─── Кадр ─────────────────────────────────────────────────
-
         private void Update() {
             if (_model == null)
                 return;
@@ -58,8 +56,7 @@ namespace AimTrainer.Weapons {
             UpdateFlash();
         }
 
-        // ─── Показ модели ─────────────────────────────────────────
-
+        //Показ модели
         /// <summary>Показывает модель оружия. Смена мгновенная: между попытками это незаметно.</summary>
         public void Show(WeaponDefinition weapon) {
             ClearModel();
@@ -125,7 +122,8 @@ namespace AimTrainer.Weapons {
             Bounds bounds = MeasureBounds(_model);
 
             // Смещение задаётся относительно центра модели, а не её края,
-            // иначе при смене оружия оно «прыгало» бы в кадре.
+            // иначе при смене оружия оно «прыгало» бы в кадре. viewPosition
+            // задан относительно камеры, и bounds теперь тоже в её системе.
             _model.localPosition = weapon.viewPosition - bounds.center;
             _model.localRotation = Quaternion.Euler(weapon.viewRotation);
 
@@ -136,17 +134,35 @@ namespace AimTrainer.Weapons {
             GameObject point = new GameObject("MuzzlePoint");
             _muzzle = point.transform;
             _muzzle.SetParent(_model, false);
-            _muzzle.localPosition = _model.forward * (_modelLength * 0.5f);
+
+            // Направление переводится в систему родителя: forward модели задан в мире,
+            // а localPosition живёт в её локальных координатах, иначе вспышка встаёт
+            // позади ствола, стоит только игроку развернуться.
+            Vector3 forward = _model.InverseTransformDirection(_model.forward);
+            _muzzle.localPosition = forward * (_modelLength * 0.5f);
         }
 
-        private static Bounds MeasureBounds(Transform model) {
+        /// <summary>
+        ///     Габариты модели в системе координат камеры.
+        ///     Renderer.bounds отдаёт мировые границы, а модель позиционируется
+        ///     относительно камеры, поэтому в мир нельзя подставлять: иначе оружие
+        ///     уезжает на позицию игрока — и на метр вниз, и на двадцать метров назад.
+        ///     Точки переводятся по одной, а не готовым AABB: у повёрнутой модели
+        ///     мировой AABB заметно больше собственных габаритов и масштаб поехал бы.
+        /// </summary>
+        private Bounds MeasureBounds(Transform model) {
             Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
+
             if (renderers.Length == 0)
                 return new Bounds(Vector3.zero, Vector3.one);
 
-            Bounds bounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++)
-                bounds.Encapsulate(renderers[i].bounds);
+            Bounds bounds = default;
+
+            for (int i = 0; i < renderers.Length; i++) {
+                Bounds world = renderers[i].bounds;
+                bounds.Encapsulate(_holder.InverseTransformPoint(world.min));
+                bounds.Encapsulate(_holder.InverseTransformPoint(world.max));
+            }
 
             return bounds;
         }
