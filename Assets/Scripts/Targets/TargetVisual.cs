@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace AimTrainer.Targets {
     /// <summary>
-    ///     Визуальная часть мишени: спрайт, разворот к камере и короткие
+    ///     Визуальная часть мишени: спрайт, короткие
     ///     анимации появления, поражения и исчезновения.
     /// </summary>
     [RequireComponent(typeof(Target))]
@@ -21,7 +21,6 @@ namespace AimTrainer.Targets {
         private static Sprite _fallbackSprite;
         private static bool _sharedApplied;
 
-        [SerializeField] private bool billboard = true;
         private Coroutine _animation;
         private Color _baseColor = Theme.White;
         private Transform _cameraTransform;
@@ -29,29 +28,41 @@ namespace AimTrainer.Targets {
 
         private SpriteRenderer _renderer;
 
-        /// <summary>
-        ///     Ссылка на рендерер запрашивается лениво: компонент может быть
-        ///     настроен до Awake, в том числе в редакторе.
-        /// </summary>
         private SpriteRenderer Renderer {
             get {
-                if (_renderer == null)
+                if (!_renderer)
                     _renderer = GetComponent<SpriteRenderer>();
+                
                 return _renderer;
             }
         }
 
         /// <summary>
-        ///     Имя спрайта, который реально используется. Нужно для диагностики:
+        ///     Имя спрайта, который реально используется. Нужно для диагностики.
         ///     если вместо сгенерированной мишени подставилась запасная,
-        ///     кольца пропадают и мишень выглядит однотонным кругом.
-        /// </summary>
+///     кольца пропадают и мишень выглядит однотонным кругом.
+    /// </summary>
         public static string ActiveSpriteName {
             get {
                 TryResolveSprite();
                 return _sharedSprite != null ? _sharedSprite.name : "(не загружен)";
             }
         }
+
+        /// <summary>
+        ///     Половина ширины нарисованной мишени в единицах, пока масштаб равен единице.
+        ///     Нужна, чтобы размер из уровня задавал и картинку, и хитбокс: у разных
+        ///     спрайтов он разный, и зашивать константу в логику спавна нельзя.
+        /// </summary>
+        public float BaseRadius {
+            get {
+                Sprite sprite = Renderer != null ? Renderer.sprite : null;
+                return sprite != null ? sprite.bounds.extents.x : FallbackRadius;
+            }
+        }
+
+        /// <summary>Радиус запасной мишени: 128 пикселей при 100 PPU.</summary>
+        private const float FallbackRadius = 0.64f;
 
         private void Awake() {
             RequireRenderer();
@@ -60,13 +71,10 @@ namespace AimTrainer.Targets {
         }
 
         private void LateUpdate() {
-            // Ресурсы могут быть недоступны в первом кадре после входа в Play Mode.
-            // Повторяем попытку каждый кадр, пока спрайт не найдётся, иначе все
-            // мишени остались бы запасными — ровными кругами без колец.
-            if (_sharedSprite == null) {
+            if (!_sharedSprite) {
                 TryResolveSprite();
 
-                if (_sharedSprite != null) {
+                if (_sharedSprite) {
                     ApplySprite();
                     _sharedApplied = true;
                 }
@@ -75,23 +83,6 @@ namespace AimTrainer.Targets {
                 ApplySprite();
                 _sharedApplied = true;
             }
-
-            if (!billboard)
-                return;
-
-            if (_cameraTransform == null)
-                _cameraTransform = Camera.main != null ? Camera.main.transform : null;
-
-            if (_cameraTransform == null)
-                return;
-
-            Vector3 toCamera = _cameraTransform.position - transform.position;
-            toCamera.y = 0f;
-
-            if (toCamera.sqrMagnitude < 0.0001f)
-                return;
-
-            transform.rotation = Quaternion.LookRotation(-toCamera.normalized, Vector3.up);
         }
 
         /// <summary>
@@ -99,7 +90,7 @@ namespace AimTrainer.Targets {
         ///     но при создании мишени из кода компонент может быть ещё не добавлен.
         /// </summary>
         private SpriteRenderer RequireRenderer() {
-            if (_renderer == null)
+            if (!_renderer)
                 _renderer = GetComponent<SpriteRenderer>() ?? gameObject.AddComponent<SpriteRenderer>();
 
             return _renderer;
@@ -112,16 +103,16 @@ namespace AimTrainer.Targets {
         ///     запасными — ровным кругом без колец.
         /// </summary>
         private static void TryResolveSprite() {
-            if (_sharedSprite != null)
+            if (_sharedSprite)
                 return;
 
             // Приоритет у внешнего ассета из Asset Store, затем сгенерированный.
             _sharedSprite = GameAssetsAccess.Current != null ? GameAssetsAccess.Current.targetSprite : null;
 
-            if (_sharedSprite == null)
+            if (!_sharedSprite)
                 _sharedSprite = Resources.Load<Sprite>(SpriteResourcePath);
 
-            if (_sharedSprite != null)
+            if (_sharedSprite)
                 _sharedApplied = false;
         }
 
@@ -130,7 +121,7 @@ namespace AimTrainer.Targets {
             TryResolveSprite();
 
             SpriteRenderer renderer = RequireRenderer();
-            renderer.sprite = _sharedSprite != null ? _sharedSprite : FallbackSprite();
+            renderer.sprite = _sharedSprite ? _sharedSprite : FallbackSprite();
             renderer.color = _baseColor;
         }
 

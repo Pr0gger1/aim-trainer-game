@@ -26,7 +26,14 @@ namespace AimTrainer.Targets {
         private float _spawnAge;
         private TargetVisual _visual;
 
-        public TargetState State { get; private set; } = TargetState.Appearing;
+        /// <summary>
+        ///     Масштаб, при котором нарисованная мишень становится размером из уровня.
+        ///     Хранится отдельно, потому что анимация появления меняет масштаб
+        ///     и не должна сбрасывать его в единицу.
+        /// </summary>
+        private float _sizeScale = 1f;
+
+        private TargetState State { get; set; } = TargetState.Appearing;
 
         /// <summary>Порядковый номер появления. Используется для режима «поражать по порядку».</summary>
         public int SequenceIndex { get; private set; }
@@ -54,11 +61,13 @@ namespace AimTrainer.Targets {
                 _spawnAge += deltaTime;
                 float progress = Mathf.Clamp01(_spawnAge / AppearDuration);
 
-                transform.localScale = Vector3.one * EaseOutBack(progress);
+                // Масштаб размера из уровня нельзя терять: появление должно
+                // дорасти до размера мишени, а не до единицы.
+                transform.localScale = Vector3.one * (_sizeScale * EaseOutBack(progress));
 
                 if (progress >= 1f) {
                     State = TargetState.Alive;
-                    transform.localScale = Vector3.one;
+                    transform.localScale = Vector3.one * _sizeScale;
                 }
             }
 
@@ -103,8 +112,15 @@ namespace AimTrainer.Targets {
 
             radius = settings.Size * 0.5f;
 
+            // Размер из уровня должен задавать и рисунок, и хитбокс. Раньше он уходил
+            // только в радиус сферы, и мишень оставалась размером спрайта на всех
+            // уровнях: мелкие цели выглядели крупными, а попадать по ним было легко.
+            // Радиус коллайдера задан в локальных единицах, поэтому мировой будет
+            // BaseRadius * _sizeScale — ровно половина размера из уровня.
+            _sizeScale = settings.Size / (_visual.BaseRadius * 2f);
+
             SphereCollider collider = GetComponent<SphereCollider>();
-            collider.radius = radius;
+            collider.radius = _visual.BaseRadius;
 
             transform.localScale = Vector3.zero;
 

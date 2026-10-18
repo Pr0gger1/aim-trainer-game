@@ -56,7 +56,7 @@ namespace AimTrainer.Data {
         [Min(1)] public int scoreTwoStars = 900;
         [Min(1)] public int scoreThreeStars = 1400;
 
-        [Header("Область появления")] public Vector3 spawnCenter = new Vector3(0f, 1.7f, 6f);
+        [Header("Область появления")] public Vector3 spawnCenter = new Vector3(0f, 1.7f, 20f);
 
         public Vector3 spawnExtents = new Vector3(6f, 1.6f, 2.5f);
 

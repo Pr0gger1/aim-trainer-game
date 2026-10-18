@@ -59,12 +59,12 @@ namespace AimTrainer.Targets {
 
             switch (_kind) {
                 case TargetMotionKind.Linear:
-                    position += _direction * speed * deltaTime;
+                    position += _direction * (speed * deltaTime);
                     ClampInsideArea(ref position, false);
                     break;
 
                 case TargetMotionKind.Bounce:
-                    position += _direction * speed * deltaTime;
+                    position += _direction * (speed * deltaTime);
                     ClampInsideArea(ref position, true);
                     break;
 
@@ -74,6 +74,9 @@ namespace AimTrainer.Targets {
                         Mathf.Cos(_phase) * _orbitRadius,
                         Mathf.Sin(_phase * 0.6f) * _amplitude * 0.35f,
                         Mathf.Sin(_phase) * _orbitRadius);
+                    // Без зажима орбита уходила под пол: её вертикальный размах
+                    // больше высоты области, и крайние точки оказывались ниже уровня земли.
+                    ClampInsideArea(ref position, false);
                     break;
 
                 case TargetMotionKind.Sine:
@@ -102,7 +105,7 @@ namespace AimTrainer.Targets {
             offset.y *= 0.6f;
             offset.z = 0f;
 
-            Vector3 next = position + offset.normalized * speed * deltaTime;
+            Vector3 next = position + offset.normalized * (speed * deltaTime);
             ClampInsideArea(ref next, true);
             return next;
         }

@@ -14,12 +14,24 @@ namespace AimTrainer.Targets {
     public sealed class TargetManager : MonoBehaviour {
         private const int PositionSearchAttempts = 16;
 
+        /// <summary>
+        ///     Насколько мишени могут разойтись, если соседняя уже стоит:
+        ///     во столько раз больше минимальной дистанции.
+        ///     Раньше ограничения сверху не было вовсе, и равномерный выбор
+        ///     раскидывал четыре мишени по всему экрану. Игрок не успевал найти
+        ///     крайнюю: время жизни истекало, а мишень уходила в промахи.
+        /// </summary>
+        private const float SpacingBand = 1.6f;
+
+        /// <summary>Насколько близко к нужной дистанции считать попадание в цель.</summary>
+        private const float SpacingTolerance = 0.5f;
+
         /// <summary>Путь префаба мишени в Resources. Создаётся генератором контента.</summary>
         public const string PrefabResourcePath = "Prefabs/Target";
 
         private readonly List<Target> _alive = new List<Target>();
         private Bounds _area;
-        private Transform _chaser;
+        private Transform _playerPosition;
 
         /// <summary>Порядковый номер следующей мишени, доступной для поражения.</summary>
         private int _expectedSequence;
@@ -75,7 +87,7 @@ namespace AimTrainer.Targets {
 
             _level = level;
             _upgrades = upgrades;
-            _chaser = chaser;
+            _playerPosition = chaser;
             _sequenceOrder = level != null && level.requireSequenceOrder;
             _expectedSequence = 0;
 
@@ -100,7 +112,7 @@ namespace AimTrainer.Targets {
         /// <summary>Убирает все мишени с поля, не вызывая событие завершения.</summary>
         public void Clear() {
             for (int i = _alive.Count - 1; i >= 0; i--) {
-                if (_alive[i] != null)
+                if (_alive[i])
                     Destroy(_alive[i].gameObject);
             }
 
@@ -129,8 +141,6 @@ namespace AimTrainer.Targets {
                 AllTargetsResolved?.Invoke();
         }
 
-        // ─── Создание ───────────────────────────────────────────
-
         private void SpawnInitialBatch() {
             int batch = Mathf.Min(_level.maxConcurrent, _level.targetCount);
 
@@ -141,23 +151,18 @@ namespace AimTrainer.Targets {
         }
 
         private void Spawn() {
-            // Без префаба спавнить нечего: Instantiate(null) бросил бы исключение
-            // на каждом кадре, поэтому уровень просто останется пустым и честно
-            // уйдёт по таймеру, а причина будет видна в консоли.
-            if (_level == null || _targetPrefab == null || SpawnedCount >= _level.targetCount)
+            if (!_level || !_targetPrefab || SpawnedCount >= _level.targetCount)
                 return;
 
             GameObject target = Instantiate(_targetPrefab, transform);
             target.name = $"Target_{SpawnedCount:00}";
-
-            // Позиция мировой: PickPosition считает от точки опоры менеджера.
             target.transform.position = PickPosition();
 
             Target instance = target.GetComponent<Target>();
-
             TargetMotion motion = instance.GetComponent<TargetMotion>();
-            if (_chaser != null)
-                motion.SetChaser(_chaser);
+            
+            if (_playerPosition)
+                motion.SetChaser(_playerPosition);
 
             motion.SetSpeedScale(_upgrades.TargetSpeedMultiplier);
 
@@ -181,6 +186,7 @@ namespace AimTrainer.Targets {
             // Комбинированное испытание может совмещать неподвижные и исчезающие мишени.
             if (_level.type == LevelType.Combined) {
                 bool vanishing = sequenceIndex % 3 == 2;
+                
                 if (vanishing && lifetime <= 0f)
                     lifetime = 2.5f;
                 else if (!vanishing)
@@ -199,29 +205,41 @@ namespace AimTrainer.Targets {
                 _level.targetColor,
                 _level.accentColor,
                 _area,
-                transform.position);
+                _area.center);
         }
 
         private Vector3 PickPosition() {
             if (_staticSlots.Length > 0)
                 return _staticSlots[_staticSlotCursor++ % _staticSlots.Length];
 
+            float minimum = Mathf.Max(0.01f, _level.minTargetDistance);
+            float comfortable = minimum * SpacingBand;
+
+            // Первой мишени на поле сравниваться не с чем, поэтому она встаёт
+            // куда попала: ограничение сверху имеет смысл только рядом с соседями.
+            if (_alive.Count == 0)
+                return RandomPosition();
+
             Vector3 best = RandomPosition();
-            float bestDistance = DistanceToNearestAlive(best);
+            float bestScore = float.MaxValue;
 
-            if (bestDistance >= _level.minTargetDistance)
-                return best;
-
-            for (int attempt = 1; attempt < PositionSearchAttempts; attempt++) {
-                Vector3 candidate = RandomPosition();
+            for (int attempt = 0; attempt < PositionSearchAttempts; attempt++) {
+                Vector3 candidate = attempt == 0 ? best : RandomPosition();
                 float distance = DistanceToNearestAlive(candidate);
 
-                if (distance > bestDistance) {
+                // Слипшиеся варианты отбрасываем: сначала нужно разойтись.
+                if (distance < minimum)
+                    continue;
+
+                // Из оставшихся берём ту, что ближе всех к нужному расстоянию.
+                float score = Mathf.Abs(distance - comfortable);
+
+                if (score < bestScore) {
+                    bestScore = score;
                     best = candidate;
-                    bestDistance = distance;
                 }
 
-                if (bestDistance >= _level.minTargetDistance)
+                if (bestScore <= SpacingTolerance)
                     break;
             }
 
@@ -229,8 +247,12 @@ namespace AimTrainer.Targets {
         }
 
         private Vector3 RandomPosition() {
+            // Центр берётся из уровня, а не из transform менеджера: тот стоит в сцене
+            // в одной точке, а дистанция до мишеней своя у каждого уровня.
+            // Иначе первое появление шло от объекта, а ClampInsideArea тут же
+            // затягивал мишень обратно в область уровня, и они дёргались на границе.
             Vector3 extents = _area.extents;
-            return transform.position + new Vector3(
+            return _area.center + new Vector3(
                 Random.Range(-extents.x, extents.x),
                 Random.Range(-extents.y, extents.y),
                 Random.Range(-extents.z, extents.z));
@@ -240,11 +262,11 @@ namespace AimTrainer.Targets {
             float nearest = float.MaxValue;
             float minimum = Mathf.Max(0.01f, _level.minTargetDistance);
 
-            for (int i = 0; i < _alive.Count; i++) {
-                if (_alive[i] == null)
+            foreach (Target target in _alive) {
+                if (!target)
                     continue;
 
-                nearest = Mathf.Min(nearest, Vector3.Distance(position, _alive[i].transform.position));
+                nearest = Mathf.Min(nearest, Vector3.Distance(position, target.transform.position));
             }
 
             return nearest >= minimum ? minimum : nearest;
@@ -275,12 +297,13 @@ namespace AimTrainer.Targets {
                         -extents.y + stepY * row,
                         0f);
 
-                    slots.Add(transform.position + offset);
+                    slots.Add(_area.center + offset);
                 }
             }
 
-            // Перемешивание Fisher-Yates.
+            // Перемешивание
             System.Random random = new System.Random();
+            
             for (int i = slots.Count - 1; i > 0; i--) {
                 int j = random.Next(i + 1);
                 (slots[i], slots[j]) = (slots[j], slots[i]);
@@ -289,8 +312,6 @@ namespace AimTrainer.Targets {
             return slots.ToArray();
         }
 
-        // ─── Режим «по порядку» ──────────────────────────────────
-
         private void AdvanceExpectedSequence() {
             if (!_sequenceOrder)
                 return;
@@ -298,7 +319,7 @@ namespace AimTrainer.Targets {
             _expectedSequence++;
 
             for (int i = 0; i < _alive.Count; i++) {
-                if (_alive[i] != null)
+                if (_alive[i])
                     _alive[i].SetHittable(_alive[i].SequenceIndex == _expectedSequence);
             }
         }
