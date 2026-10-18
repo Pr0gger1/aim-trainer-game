@@ -150,7 +150,12 @@ namespace AimTrainer.Targets {
             _spawnTimer = _level.spawnInterval;
         }
 
+        // ─── Создание ───────────────────────────────────────────
+
         private void Spawn() {
+            // Без префаба спавнить нечего: Instantiate(null) бросил бы исключение
+            // на каждом кадре, поэтому уровень просто останется пустым и честно
+            // уйдёт по таймеру, а причина будет видна в консоли.
             if (!_level || !_targetPrefab || SpawnedCount >= _level.targetCount)
                 return;
 
@@ -160,7 +165,7 @@ namespace AimTrainer.Targets {
 
             Target instance = target.GetComponent<Target>();
             TargetMotion motion = instance.GetComponent<TargetMotion>();
-            
+
             if (_playerPosition)
                 motion.SetChaser(_playerPosition);
 
@@ -186,7 +191,7 @@ namespace AimTrainer.Targets {
             // Комбинированное испытание может совмещать неподвижные и исчезающие мишени.
             if (_level.type == LevelType.Combined) {
                 bool vanishing = sequenceIndex % 3 == 2;
-                
+
                 if (vanishing && lifetime <= 0f)
                     lifetime = 2.5f;
                 else if (!vanishing)
@@ -223,15 +228,27 @@ namespace AimTrainer.Targets {
             Vector3 best = RandomPosition();
             float bestScore = float.MaxValue;
 
+            // Если разойтись так и не удалось, ставим мишень подальше от соседей:
+            // слипшаяся пара не читается игроком как две разные цели.
+            Vector3 fallback = best;
+            float fallbackDistance = -1f;
+
             for (int attempt = 0; attempt < PositionSearchAttempts; attempt++) {
                 Vector3 candidate = attempt == 0 ? best : RandomPosition();
                 float distance = DistanceToNearestAlive(candidate);
 
                 // Слипшиеся варианты отбрасываем: сначала нужно разойтись.
-                if (distance < minimum)
-                    continue;
+                if (distance < minimum) {
+                    if (distance > fallbackDistance) {
+                        fallbackDistance = distance;
+                        fallback = candidate;
+                    }
 
-                // Из оставшихся берём ту, что ближе всех к нужному расстоянию.
+                    continue;
+                }
+
+                // Из оставшихся берём ту, что ближе всех к нужному расстоянию:
+                // и слишком близко, и слишком далеко одинаково плохо.
                 float score = Mathf.Abs(distance - comfortable);
 
                 if (score < bestScore) {
@@ -243,7 +260,7 @@ namespace AimTrainer.Targets {
                     break;
             }
 
-            return best;
+            return bestScore < float.MaxValue ? best : fallback;
         }
 
         private Vector3 RandomPosition() {
@@ -258,9 +275,13 @@ namespace AimTrainer.Targets {
                 Random.Range(-extents.z, extents.z));
         }
 
+        /// <summary>
+        ///     Расстояние до ближайшей живой мишени. Именно расстояние, а не ответ
+        ///     «достаточно далеко»: по нему PickPosition выбирает место, и обрезать
+        ///     его сверху нельзя — тогда все кандидаты получат одну и ту же оценку.
+        /// </summary>
         private float DistanceToNearestAlive(Vector3 position) {
             float nearest = float.MaxValue;
-            float minimum = Mathf.Max(0.01f, _level.minTargetDistance);
 
             foreach (Target target in _alive) {
                 if (!target)
@@ -269,7 +290,7 @@ namespace AimTrainer.Targets {
                 nearest = Mathf.Min(nearest, Vector3.Distance(position, target.transform.position));
             }
 
-            return nearest >= minimum ? minimum : nearest;
+            return nearest;
         }
 
         /// <summary>
@@ -301,9 +322,9 @@ namespace AimTrainer.Targets {
                 }
             }
 
-            // Перемешивание
+            // Перемешивание Fisher-Yates.
             System.Random random = new System.Random();
-            
+
             for (int i = slots.Count - 1; i > 0; i--) {
                 int j = random.Next(i + 1);
                 (slots[i], slots[j]) = (slots[j], slots[i]);
@@ -311,6 +332,8 @@ namespace AimTrainer.Targets {
 
             return slots.ToArray();
         }
+
+        // ─── Режим «по порядку» ──────────────────────────────────
 
         private void AdvanceExpectedSequence() {
             if (!_sequenceOrder)
@@ -326,7 +349,7 @@ namespace AimTrainer.Targets {
 
         private void ApplyMotionScale() {
             for (int i = 0; i < _alive.Count; i++) {
-                if (_alive[i] != null)
+                if (_alive[i])
                     _alive[i].MotionTimeScale = _motionTimeScale;
             }
         }
