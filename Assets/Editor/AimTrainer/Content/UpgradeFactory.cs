@@ -61,7 +61,10 @@ namespace Editor.AimTrainer.Content {
                     }, "#FF9F6B")
             };
             
-            return SaveAll(objects, $"{ConfigRoot}/Upgrades");
+            // Сохранением занимается Generate: второй вызов SaveAll удалил бы уже
+            // созданные ассеты, а вместе с ними и сами объекты, и следующий проход
+            // по ним падал бы с MissingReferenceException на asset.name.
+            return objects;
         }
 
         private static UpgradeDefinition CreateUpgrade(string id, string name, UpgradeEffectType effect, int order,

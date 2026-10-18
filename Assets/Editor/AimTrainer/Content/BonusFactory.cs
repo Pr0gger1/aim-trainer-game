@@ -20,7 +20,9 @@ namespace Editor.AimTrainer.Content {
                     0f, 5f, 0.65f, 1, "#4FD08A")
             };
             
-            return SaveAll(objects, $"{ConfigRoot}/Bonuses");
+            // Сохранением занимается Generate, см. UpgradeFactory: повторный
+            // SaveAll удалил бы только что созданные ассеты вместе с объектами.
+            return objects;
         }
 
         private static BonusDefinition CreateBonus(string id, string name, BonusType type,
