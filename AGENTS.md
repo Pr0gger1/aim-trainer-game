@@ -113,6 +113,12 @@ rm -rf Library/Bee Library/ScriptAssemblies
 Звуки/спрайты генерируются `Tools/generate_sfx.py` — он же перерисовывает
 спрайты мишеней кодом, поэтому вид мишени меняется только через него.
 
+**Звуки выстрелов скрипт не генерирует:** `shot_pistol`/`shot_rifle`/
+`shot_shotgun`/`shot_sniper` приходят извне и лежат в `Assets/Resources/Audio/Sfx`,
+а `AudioManager` берёт их из `GameAssets.shotSounds`, куда их раскладывает
+`Connect Imported Assets`. Запуск скрипта их не трогает — иначе он затирал бы
+присланные файлы.
+
 ## Локализация
 
 Пакет `com.unity.localization`. Русский текст лежит в строковой таблице
