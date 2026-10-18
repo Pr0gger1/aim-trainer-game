@@ -23,25 +23,28 @@ namespace AimTrainer.Targets {
 
         private Coroutine _animation;
         private Color _baseColor = Theme.White;
-        private Transform _cameraTransform;
         private MaterialPropertyBlock _propertyBlock;
 
         private SpriteRenderer _renderer;
 
+        /// <summary>
+        ///     Ссылка на рендерер запрашивается лениво: компонент может быть
+        ///     настроен до Awake, в том числе в редакторе.
+        /// </summary>
         private SpriteRenderer Renderer {
             get {
                 if (!_renderer)
                     _renderer = GetComponent<SpriteRenderer>();
-                
+
                 return _renderer;
             }
         }
 
         /// <summary>
-        ///     Имя спрайта, который реально используется. Нужно для диагностики.
+        ///     Имя спрайта, который реально используется. Нужно для диагностики:
         ///     если вместо сгенерированной мишени подставилась запасная,
-///     кольца пропадают и мишень выглядит однотонным кругом.
-    /// </summary>
+        ///     кольца пропадают и мишень выглядит однотонным кругом.
+        /// </summary>
         public static string ActiveSpriteName {
             get {
                 TryResolveSprite();
@@ -66,7 +69,6 @@ namespace AimTrainer.Targets {
 
         private void Awake() {
             RequireRenderer();
-            _cameraTransform = Camera.main != null ? Camera.main.transform : null;
             ApplySprite();
         }
 
@@ -233,11 +235,16 @@ namespace AimTrainer.Targets {
             float elapsed = 0f;
             Color start = Renderer.color;
 
+            // Анимация — множитель к текущему масштабу, а не новый масштаб:
+            // иначе мишень на время удара раздувается до размера спрайта
+            // и попадание выглядит рывком размера на мелких уровнях.
+            Vector3 baseScale = transform.localScale;
+
             while (elapsed < HitAnimationDuration) {
                 elapsed += Time.deltaTime;
                 float progress = Mathf.Clamp01(elapsed / HitAnimationDuration);
 
-                transform.localScale = Vector3.one * (1f + Mathf.Sin(progress * Mathf.PI) * 0.35f);
+                transform.localScale = baseScale * (1f + Mathf.Sin(progress * Mathf.PI) * 0.35f);
 
                 Color color = Color.Lerp(start, Theme.WithAlpha(Theme.White, start.a), 1f - progress);
                 Renderer.color = color;
@@ -253,12 +260,13 @@ namespace AimTrainer.Targets {
             float elapsed = 0f;
             const float duration = 0.1f;
             Color start = Renderer.color;
+            Vector3 baseScale = transform.localScale;
 
             while (elapsed < duration) {
                 elapsed += Time.deltaTime;
                 float progress = Mathf.Clamp01(elapsed / duration);
 
-                transform.localScale = Vector3.one * (1f - progress);
+                transform.localScale = baseScale * (1f - progress);
 
                 Color color = start;
                 color.a = start.a * (1f - progress);
