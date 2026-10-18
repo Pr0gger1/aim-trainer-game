@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using AimTrainer.Core;
 using AimTrainer.EditorTools;
+using Editor.AimTrainer.Content;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
