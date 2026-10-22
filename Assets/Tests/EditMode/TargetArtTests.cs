@@ -9,8 +9,8 @@ using Object = UnityEngine.Object;
 
 namespace AimTrainer.Tests.EditMode {
     /// <summary>
-    ///     Проверка сгенерированной графики мишени.
-    ///     Кольца рисуются в текстуре, а цвет подставляется материалом. Если кольца
+    ///     Проверка готового спрайта мишени.
+    ///     Кольца — часть картинки, а цвет подставляется материалом. Если кольца
     ///     пропадают, мишень сливается в однотонный круг — визуально это сразу бросается
     ///     в глаза, поэтому контраст проверяется числом.
     /// </summary>
@@ -18,13 +18,13 @@ namespace AimTrainer.Tests.EditMode {
         private const string SpritePath = "Assets/Resources/Sprites/TargetDisc.png";
 
         /// <summary>Путь префаба. Продублирован здесь намеренно: тесты не видят
-        /// редакторскую сборку, а путь обязан совпадать с генератором контента.</summary>
+        /// редакторскую сборку, а файл лежит в проекте готовым.</summary>
         private const string PrefabPath = "Assets/Resources/Prefabs/Target.prefab";
 
         [Test]
         public void TargetSprite_FileExists() {
             Assert.IsTrue(File.Exists(SpritePath),
-                $"Спрайт мишени не найден: {SpritePath}. Запустите Tools > Aim Trainer > Generate Content.");
+                $"Спрайт мишени не найден: {SpritePath}. Он лежит в проекте готовым файлом.");
         }
 
         [Test]
@@ -70,7 +70,7 @@ namespace AimTrainer.Tests.EditMode {
         public void TargetPrefab_FileExists() {
             Assert.IsTrue(File.Exists(PrefabPath),
                 $"Префаб мишени не найден: {PrefabPath}. " +
-                "Запустите Tools > Aim Trainer > Generate Content.");
+                "Он лежит в проекте готовым файлом.");
         }
 
         [Test]
@@ -112,9 +112,9 @@ namespace AimTrainer.Tests.EditMode {
         }
 
         [Test]
-        public void GeneratedSprite_IsRegisteredAsSpriteAsset() {
-            // Путь в Resources должен совпадать с тем, что генерирует контент:
-            // иначе Resources.Load вернёт пусто и подставится запасной спрайт.
+        public void TargetSprite_IsRegisteredAsSpriteAsset() {
+            // Путь в Resources должен совпадать с готовым файлом в проекте:
+            // иначе Resources.Load вернёт пусто и мишень останется без картинки.
             Assert.AreEqual("Sprites/TargetDisc", TargetVisual.SpriteResourcePath,
                 "Путь загрузки спрайта в TargetVisual должен совпадать с папкой Resources.");
 
