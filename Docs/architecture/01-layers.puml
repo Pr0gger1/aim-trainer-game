@@ -115,9 +115,6 @@ package "L1 · ДАННЫЕ" #FFE8E8 {
 
 package "L0 · EDITOR (не в рантайме)" #EFEFEF {
   class ContentGenerator
-  class SceneComposer
-  class MenuSceneComposer
-  class ResultsSceneComposer
   class AssetCatalog
   class LayoutAudit
 }
@@ -193,10 +190,6 @@ GameDatabase --> BonusDefinition
 ' ---------------- редактор ----------------
 ContentGenerator ..> GameDatabase : "создаёт .asset"
 ContentGenerator ..> GameAssets : "создаёт .asset"
-SceneComposer ..> GameManager : "ставит на объект"
-SceneComposer ..> UiManager : "создаёт канвас"
-MenuSceneComposer ..> "*Controller" : "AddComponent"
-ResultsSceneComposer ..> "*Controller" : "AddComponent"
 AssetCatalog ..> WeaponDefinition : "Connect Imported Assets"
 LayoutAudit ..> UiLayoutProbe
 

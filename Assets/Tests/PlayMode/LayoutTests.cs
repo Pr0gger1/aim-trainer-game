@@ -83,7 +83,7 @@ namespace AimTrainer.Tests.PlayMode {
                 yield return null;
         }
 
-        /// <summary>Ищет канвас по имени: сцены собираются нашим же инструментом.</summary>
+        /// <summary>Ищет канвас по имени: имена заданы в готовых сценах.</summary>
         private static Canvas FindCanvas(string objectName) {
             foreach (Canvas canvas in Object.FindObjectsByType<Canvas>()) {
                 if (canvas.gameObject.name == objectName)

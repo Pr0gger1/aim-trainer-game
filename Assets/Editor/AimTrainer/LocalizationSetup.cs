@@ -34,29 +34,6 @@ namespace Editor.AimTrainer {
                       $"таблица '{TableName}'. Переводы правятся в {TablePath}.");
         }
 
-        /// <summary>
-        ///     Текст по ключу для редакторского кода.
-        ///
-        ///     Читает ассет таблицы напрямую, а не через базу пакета: вне Play Mode
-        ///     пакет выбирает локаль из EditorPrefs, и Localization.T там возвращает
-        ///     ключ. Из-за этого сцены, собираемые композиторами, сохраняли в
-        ///     текстовых полях не подписи, а имена ключей.
-        /// </summary>
-        public static string T(string key) {
-            StringTable table = AssetDatabase.LoadAssetAtPath<StringTable>(TablePath);
-
-            // Значение лежит в самой таблице, а не в общих данных коллекции:
-            // у SharedTableEntry только ключ и идентификатор.
-            StringTableEntry entry = table?.GetEntry(key);
-
-            if (entry == null)
-                return key;
-
-            string value = entry.LocalizedValue;
-
-            return string.IsNullOrEmpty(value) ? key : value;
-        }
-
         /// <summary>Ключи, объявленные в коде, но отсутствующие в таблице.</summary>
         public static List<string> FindMissingKeys() {
             StringTable table = AssetDatabase.LoadAssetAtPath<StringTable>(TablePath);

@@ -1,8 +1,7 @@
 @startuml 07-controllers
 '=====================================================================
 ' Контроллеры экранов. Ни один не создаётся кодом в рантайме:
-' меню-экраны AddComponent-ятся композиторами при сборке сцены,
-' игровые — вручную расставлены в Game.unity.
+' все уже стоят в готовых сценах, игра — в Game.unity.
 '=====================================================================
 
 title Контроллеры экранов
@@ -15,7 +14,7 @@ skinparam linetype ortho
 skinparam ArrowColor #4C566A
 skinparam defaultFontSize 13
 
-package "Меню (композиторы)" #E8F0FE {
+package "Меню (готовые сцены)" #E8F0FE {
 
 class MainMenuController <<MonoBehaviour>> {
   - TMP creditsLabel / starsLabel / weaponLabel
@@ -210,9 +209,10 @@ legend right
   <b>Правило</b>
   Ни один контроллер
   не создаётся кодом.
-  Меню — композиторами при
-  сборке сцен, игра —
-  вручную в Game.unity.
+  Все стоят в готовых
+  сценах: меню и результаты
+  правятся в редакторе,
+  игра — в Game.unity.
 endlegend
 
 @enduml

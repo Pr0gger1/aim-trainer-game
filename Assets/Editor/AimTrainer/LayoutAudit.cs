@@ -27,7 +27,7 @@ namespace AimTrainer.EditorTools {
         }
 
         private static int AuditScene(string sceneName, StringBuilder report) {
-            string path = $"{SceneComposer.ScenesFolder}/{sceneName}.unity";
+            string path = $"{AimTrainerBuild.ScenesFolder}/{sceneName}.unity";
             if (!File.Exists(path))
                 return 0;
 

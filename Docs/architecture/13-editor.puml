@@ -1,10 +1,10 @@
 @startuml 13-editor
 '=====================================================================
 ' Редакторный слой (Assembly-CSharp-Editor). В рантайме не существует.
-' Генерирует ассеты и сцены меню, но Game.unity собирается руками.
+' Генерирует контент и настраивает сборку. Сцены лежат готовыми.
 '=====================================================================
 
-title Редакторный слой — генерация контента и сцен
+title Редакторный слой — генерация контента и настройка сборки
 
 !theme plain
 hide empty members
@@ -17,21 +17,17 @@ skinparam defaultFontSize 12
 package "Инструменты" #EFEFEF {
 
 class "AimTrainerTools\n(MenuItem)" as T {
-  Rebuild Everything
+  Rebuild Content
   --
   Generate Content
   Connect Imported Assets
-  Rebuild Menu Scenes
-  Rebuild Results Scene
   Register Scenes In Build
 }
 note as ORDER
   <b>Порядок важен</b>
   1. Generate Content
   2. Connect Imported Assets
-  3. Rebuild Menu Scenes
-  4. Rebuild Results Scene
-  5. Register Scenes In Build
+  3. Register Scenes In Build
 
   Подключение ассетов идёт
   <b>после</b> генерации, иначе
@@ -51,26 +47,6 @@ class ContentGenerator {
   - SaveAll()
 }
 
-class SceneComposer {
-  + const ReferenceResolution = 1920×1080
-  --
-  + CreateCanvas(name, sortOrder)
-  + MakeMainCamera() / MakeEventSystem()
-  + MakeGameManager() / MakeSystems()
-  + MakeNavigationButton(Button, MenuDestination)
-  + SetObjectReference(s)
-}
-
-class MenuSceneComposer {
-  - BuildMainMenu() / BuildLevelMap()
-  - BuildArsenal() / BuildUpgrades() / BuildSettings()
-}
-
-class ResultsSceneComposer {
-  - Build()
-  - ComposeStars() / ComposeRows()
-}
-
 class AssetCatalog {
   + const AssetsPath
   + const DatabasePath
@@ -88,7 +64,9 @@ class LayoutAudit {
 }
 
 class AimTrainerBuild {
-  + MenuItem сборки
+  + RebuildContent()
+  + RegisterScenes()
+  + BuildWindows()
 }
 }
 
@@ -102,18 +80,6 @@ package "Результат генерации" #E3F9E5 {
     Bonuses/*.asset
     Fonts & Materials/*.asset
   }
-  object "Scenes/*.unity" as SCN {
-    MainMenu
-    LevelMap
-    Arsenal
-    Upgrades
-    Settings
-    Results
-  }
-  object "Scenes/Game.unity" as GAME {
-    собирается руками
-    композитор удалён
-  }
 }
 
 package "Готовые файлы (не генерируются)" #EFEFEF {
@@ -124,6 +90,16 @@ package "Готовые файлы (не генерируются)" #EFEFEF {
     Audio/Music/*.wav
   }
 
+  object "Assets/Scenes/*.unity" as SCN {
+    MainMenu
+    LevelMap
+    Arsenal
+    Upgrades
+    Settings
+    Game
+    Results
+  }
+
   note bottom of READY
     Префаб, спрайты и звук лежат
     в репозитории и правятся
@@ -132,9 +108,17 @@ package "Готовые файлы (не генерируются)" #EFEFEF {
     и картинка менялись от любой
     правки алгоритма.
   end note
+
+  note bottom of SCN
+    Сцены собраны руками.
+    Композиторов нет: NewScene()
+    стирал ручную раскладку,
+    модель игрока и привязку
+    аниматора.
+  end note
 }
 
-package "Используется генератором" #FFF4E5 {
+package "Используется редакторными инструментами" #FFF4E5 {
   class Theme <<static>>
   class Loc <<static>>
   class StarEvaluator <<static>>
@@ -145,46 +129,19 @@ package "Используется генератором" #FFF4E5 {
 ' ---------------- связи ----------------
 T ..> ContentGenerator : "1. Generate Content"
 T ..> AssetCatalog : "2. Connect Imported"
-T ..> MenuSceneComposer : "3. Rebuild Menu"
-T ..> ResultsSceneComposer : "4. Results"
-T ..> AimTrainerBuild : "5. Register Scenes"
+T ..> AimTrainerBuild : "3. Register Scenes"
 
 ContentGenerator ..> RES : "создаёт"
 ContentGenerator --> Theme : Hex()
 ContentGenerator --> Loc : "ключи названий"
 ContentGenerator --> StarEvaluator : "пороги звёзд"
-ContentGenerator ..> SCN : "нет — только ассеты"
+ContentGenerator ..> SCN : "не трогает"
 
 AssetCatalog ..> RES : "проставляет ссылки"
 AssetCatalog --> AssetCatalog : "ExcludedFolders\n→ Assets/ThirdParty"
 
-MenuSceneComposer --> SceneComposer : "создаёт сцены"
-ResultsSceneComposer --> SceneComposer
-MenuSceneComposer ..> SCN : "перезаписывает"
-ResultsSceneComposer ..> SCN : "перезаписывает"
-SceneComposer --> Theme : цвета
-SceneComposer --> Loc
-
 LayoutAudit ..> UiLayoutProbe
 LayoutAudit ..> SCN : "аудит раскладки"
-
-note bottom of GAME
-  <b>Не генерировать.</b>
-  NewScene() стирал ручную
-  раскладку: модель игрока
-  и привязку аниматора.
-end note
-
-note bottom of SCN
-  Ссылки на поля ставятся
-  <b>по строковому имени</b>
-  через SceneComposer.SetObjectReference.
-  Переименование [SerializeField]
-  ломает сборку сцены.
-  [FormerlySerializedAs]
-  здесь не помогает —
-  поиск идёт рефлексией.
-end note
 
 legend right
   <b>Два ассета</b>

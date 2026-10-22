@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
 using AimTrainer.Core;
-using AimTrainer.EditorTools;
 using Editor.AimTrainer.Content;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -9,36 +8,36 @@ using UnityEngine;
 
 namespace Editor.AimTrainer {
     /// <summary>
-    ///     Единая точка пересборки проекта: контент, сцены и настройки сборки.
-    ///     Позволяет воспроизвести все игровые ресурсы одной командой меню.
+    ///     Пересборка контента и настроек сборки. Сцены лежат готовыми ассетами
+    ///     и правятся руками, поэтому инструмент их не трогает.
     /// </summary>
     public static class AimTrainerBuild {
+        /// <summary>Папка готовых сцен.</summary>
+        public const string ScenesFolder = "Assets/Scenes";
+
         /// <summary>Порядок сцен в приложении и в настройках сборки.</summary>
         public static readonly string[] SceneOrder = {
             SceneNames.MainMenu, SceneNames.LevelMap, SceneNames.Arsenal, SceneNames.Upgrades, SceneNames.Settings, SceneNames.Game, SceneNames.Results
         };
 
         /// <summary>
-        ///     Сцены, которые собираются из кода. Игровая сцена в списке отсутствует
-        ///     намеренно: она статична, не зависит от описаний уровней и правится
-        ///     руками в редакторе, поэтому её сборка только мешала бы.
+        ///     Пересобирает контент, подключает внешние ассеты и обновляет список
+        ///     сцен в настройках сборки. Сами сцены не пересобираются.
         /// </summary>
-        [MenuItem("Tools/Aim Trainer/Rebuild Everything", priority = -10)]
-        public static void RebuildEverything() {
+        [MenuItem("Tools/Aim Trainer/Rebuild Content", priority = -10)]
+        public static void RebuildContent() {
             ContentGenerator.GenerateAll();
 
             // Подключение внешних паков идёт после генерации: GenerateAll пересоздаёт
             // описания оружия и без этого стирает ссылки на модели и вспышки.
             AssetCatalog.Collect();
 
-            MenuSceneComposer.RebuildAll();
-            ResultsSceneComposer.Build();
             RegisterScenes();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            Debug.Log("[AimTrainerBuild] Проект полностью пересобран.");
+            Debug.Log("[AimTrainerBuild] Контент и настройки сборки пересобраны; сцены не тронуты.");
         }
 
         /// <summary>Регистрирует сцены в настройках сборки в правильном порядке.</summary>
@@ -47,7 +46,7 @@ namespace Editor.AimTrainer {
             List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(SceneOrder.Length);
 
             foreach (string sceneName in SceneOrder) {
-                string path = $"{SceneComposer.ScenesFolder}/{sceneName}.unity";
+                string path = $"{ScenesFolder}/{sceneName}.unity";
 
                 if (File.Exists(path))
                     scenes.Add(new EditorBuildSettingsScene(path, true));
