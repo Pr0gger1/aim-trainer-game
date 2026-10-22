@@ -52,7 +52,7 @@ namespace AimTrainer.Tests.PlayMode {
             yield return null;
             yield return new WaitForSeconds(0.3f);
 
-            PauseModeController pause = Object.FindFirstObjectByType<PauseModeController>();
+            PauseModeController pause = Object.FindAnyObjectByType<PauseModeController>();
             Assert.IsNotNull(pause, "Меню паузы не найдено.");
 
             pause.TogglePause();
@@ -85,7 +85,7 @@ namespace AimTrainer.Tests.PlayMode {
 
         /// <summary>Ищет канвас по имени: сцены собираются нашим же инструментом.</summary>
         private static Canvas FindCanvas(string objectName) {
-            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) {
+            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>()) {
                 if (canvas.gameObject.name == objectName)
                     return canvas;
             }
@@ -98,8 +98,7 @@ namespace AimTrainer.Tests.PlayMode {
 
             List<string> problems = new List<string>();
 
-            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include)) {
                 if (!canvas.isActiveAndEnabled)
                     continue;
 

@@ -36,8 +36,7 @@ namespace AimTrainer.EditorTools {
             // Скрытые канвасы (меню паузы) не обновляют разметку, пока выключены.
             List<GameObject> reactivated = new List<GameObject>();
 
-            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include)) {
                 if (canvas.gameObject.activeSelf)
                     continue;
 
@@ -49,8 +48,7 @@ namespace AimTrainer.EditorTools {
 
             int problems = 0;
 
-            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include)) {
                 if (!canvas.gameObject.activeInHierarchy)
                     continue;
 

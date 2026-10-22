@@ -30,7 +30,7 @@ namespace AimTrainer.UI {
 
         private void Perform() {
             if (_pause == null)
-                _pause = FindFirstObjectByType<PauseModeController>();
+                _pause = FindAnyObjectByType<PauseModeController>();
 
             if (_pause == null)
                 return;
