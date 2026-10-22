@@ -2,12 +2,16 @@ using System.Collections;
 using System.IO;
 using AimTrainer.Core;
 using AimTrainer.Data;
+using AimTrainer.Player;
 using AimTrainer.Progress;
+using AimTrainer.Scoring;
 using AimTrainer.Targets;
 using AimTrainer.UI;
+using AimTrainer.UI.Components;
 using AimTrainer.UI.Controllers;
 using AimTrainer.Weapons;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -41,7 +45,7 @@ namespace AimTrainer.Tests.PlayMode {
         public IEnumerator MainMenuScene_LoadsWithoutErrors() {
             yield return LoadScene(SceneNames.MainMenu);
 
-            Assert.IsTrue(Object.FindFirstObjectByType<MainMenuController>() != null,
+            Assert.IsTrue(Object.FindAnyObjectByType<MainMenuController>() != null,
                 "Контроллер главного меню должен существовать в сцене.");
         }
 
@@ -50,11 +54,30 @@ namespace AimTrainer.Tests.PlayMode {
             yield return LoadScene(SceneNames.LevelMap);
             yield return null;
 
-            LevelMapController map = Object.FindFirstObjectByType<LevelMapController>();
+            LevelMapController map = Object.FindAnyObjectByType<LevelMapController>();
             Assert.IsNotNull(map, "Карта уровней не найдена.");
 
             int cards = map.GetComponentsInChildren<Image>(true).Length;
             Assert.Greater(cards, 0, "Карта должна содержать карточки уровней.");
+        }
+
+        /// <summary>
+        ///     Звёзды рисуются спрайтом, а не символом «★»: в шрифте интерфейса
+        ///     такого знака нет, и вместо звезды появлялся пустой квадрат.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator LevelMapScene_ShowsStarsAsSprites() {
+            yield return LoadScene(SceneNames.LevelMap);
+            yield return null;
+
+            LevelMapController map = Object.FindAnyObjectByType<LevelMapController>();
+            Assert.IsNotNull(map, "Карта уровней не найдена.");
+
+            Assert.IsNotNull(UiStar.Sprite,
+                "Спрайт звезды не загрузился: Assets/Resources/Sprites/Star.png должен импортироваться как Sprite.");
+
+            Assert.Greater(CountStarSprites(map), 0, "На карте уровней должны быть звёзды.");
+            AssertNoStarGlyphs(map);
         }
 
         [UnityTest]
@@ -62,7 +85,7 @@ namespace AimTrainer.Tests.PlayMode {
             yield return LoadScene(SceneNames.Arsenal);
             yield return null;
 
-            ArsenalController arsenal = Object.FindFirstObjectByType<ArsenalController>();
+            ArsenalController arsenal = Object.FindAnyObjectByType<ArsenalController>();
             Assert.IsNotNull(arsenal);
 
             Transform content = FindChild(arsenal.transform, "Content");
@@ -77,7 +100,7 @@ namespace AimTrainer.Tests.PlayMode {
             yield return LoadScene(SceneNames.Upgrades);
             yield return null;
 
-            UpgradesController upgrades = Object.FindFirstObjectByType<UpgradesController>();
+            UpgradesController upgrades = Object.FindAnyObjectByType<UpgradesController>();
             Assert.IsNotNull(upgrades);
 
             Transform content = FindChild(upgrades.transform, "Content");
@@ -92,7 +115,7 @@ namespace AimTrainer.Tests.PlayMode {
             yield return LoadScene(SceneNames.Settings);
             yield return null;
 
-            Assert.IsNotNull(Object.FindFirstObjectByType<SettingsController>());
+            Assert.IsNotNull(Object.FindAnyObjectByType<SettingsController>());
         }
 
         // ─── Игровая сцена ────────────────────────────────────────
@@ -105,7 +128,7 @@ namespace AimTrainer.Tests.PlayMode {
             yield return LoadScene(SceneNames.Game);
             yield return new WaitForSeconds(0.4f);
 
-            LevelManager level = Object.FindFirstObjectByType<LevelManager>();
+            LevelManager level = Object.FindAnyObjectByType<LevelManager>();
             Assert.IsNotNull(level, "Менеджер уровня не найден в игровой сцене.");
             Assert.AreEqual(LevelState.Running, level.State, "Попытка должна запуститься.");
             Assert.Greater(level.Targets.SpawnedCount, 0, "Мишени должны появляться сразу после старта.");
@@ -115,17 +138,18 @@ namespace AimTrainer.Tests.PlayMode {
         [UnityTest]
         public IEnumerator GameScene_TargetsSpawnInsideConfiguredArea() {
             GameManager game = StartGame();
-            LevelEntity entity = game.Database.FindLevel(6);
-            game.SelectLevel(entity);
+            game.SelectLevel(game.Database.FindLevel(6));
 
             yield return LoadScene(SceneNames.Game);
             yield return new WaitForSeconds(0.4f);
 
-            TargetManager targets = Object.FindFirstObjectByType<TargetManager>();
+            TargetManager targets = Object.FindAnyObjectByType<TargetManager>();
             Assert.IsNotNull(targets);
             Assert.Greater(targets.AliveCount, 0);
 
-            Bounds area = new Bounds(entity.spawnCenter, entity.spawnExtents * 2f);
+            // Область берётся у менеджера, а не собирается из уровня: уровень
+            // задаёт точку перед игроком, и в мировых координатах она другая.
+            Bounds area = targets.SpawnArea;
             Vector3 min = area.min - new Vector3(0.5f, 0.5f, 0.5f);
             Vector3 max = area.max + new Vector3(0.5f, 0.5f, 0.5f);
 
@@ -140,17 +164,117 @@ namespace AimTrainer.Tests.PlayMode {
             }
         }
 
+        /// <summary>
+        ///     Регрессия: в исчезающих испытаниях мишень обязана попадать в кадр.
+        ///     Раньше ширина области задавалась в метрах от мирового нуля, а не от
+        ///     взгляда игрока, и стена целей уезжала за края экрана. Проверяем
+        ///     проекцией в viewport — это ровно то, что видит игрок.
+        /// </summary>
         [UnityTest]
-        public IEnumerator GameScene_TargetsUseGeneratedSpriteWithRings() {
+        public IEnumerator GameScene_VanishingLevel_KeepsTargetsOnScreen() {
+            GameManager game = StartGame();
+            LevelEntity entity = game.Database.FindLevel(11);
+            Assert.AreEqual(LevelType.Vanishing, entity.type, "Уровень должен быть исчезающим.");
+
+            yield return StartLevel(entity);
+
+            TargetManager targets = Object.FindAnyObjectByType<TargetManager>();
+            Camera camera = Camera.main;
+            Assert.IsNotNull(targets);
+            Assert.IsNotNull(camera);
+            Assert.Greater(targets.AliveCount, 0, "Мишени должны появиться.");
+
+            foreach (Target target in targets.GetComponentsInChildren<Target>()) {
+                if (target == null || !target.IsAlive)
+                    continue;
+
+                AssertOnScreen(camera, target);
+            }
+        }
+
+        /// <summary>
+        ///     Регрессия: в момент старта появлялась вся пачка уровня — до шести
+        ///     мишеней в первый же кадр. В исчезающих испытаниях они успевали истечь,
+        ///     пока игрок находился взглядом, и попадание в первую цель стоило
+        ///     нескольких промахов. Полную пачку набирает таймер появления.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator GameScene_StartsWithSmallBatch() {
+            GameManager game = StartGame();
+
+            // Последний уровень: предельное число одновременных мишеней у него
+            // максимальное, поэтому перебор виден сильнее всего.
+            LevelEntity entity = game.Database.FindLevel(25);
+            Assert.AreEqual(6, entity.maxConcurrent, "У последнего уровня должно быть шесть мишеней.");
+
+            yield return StartLevel(entity);
+            yield return null;
+
+            TargetManager targets = Object.FindAnyObjectByType<TargetManager>();
+            Assert.IsNotNull(targets);
+            Assert.LessOrEqual(targets.AliveCount, entity.maxConcurrent - 1,
+                $"На старте появилось {targets.AliveCount} мишеней: пачка не должна "
+                + "сразу выдавать весь предел одновременных целей.");
+        }
+
+        /// <summary>
+        ///     Регрессия: область появления была посчитана один раз на старте и не
+        ///     двигалась за игроком. Стоило пройти несколько метров, и мишени начинали
+        ///     появляться сбоку и за спиной, а стоящие рядом — над головой.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator GameScene_SpawnArea_FollowsPlayer() {
+            GameManager game = StartGame();
+            yield return StartLevel(game.Database.FindLevel(11));
+
+            TargetManager targets = Object.FindAnyObjectByType<TargetManager>();
+            FirstPersonController player = Object.FindAnyObjectByType<FirstPersonController>();
+            Camera camera = Camera.main;
+            Assert.IsNotNull(targets);
+            Assert.IsNotNull(player);
+            Assert.IsNotNull(camera);
+
+            Bounds before = targets.SpawnArea;
+
+            // Уводим игрока в сторону: поле появления обязано переехать вместе с ним.
+            player.transform.position += new Vector3(6f, 0f, 2f);
+            yield return new WaitForSeconds(1.5f);
+
+            Bounds after = targets.SpawnArea;
+            float shift = Vector3.Distance(before.center, after.center);
+
+            Assert.Greater(shift, 4f,
+                "Область появления осталась на месте, хотя игрок отошёл: мишени появятся позади него.");
+
+            foreach (Target target in targets.GetComponentsInChildren<Target>()) {
+                if (target == null || !target.IsAlive)
+                    continue;
+
+                AssertOnScreen(camera, target);
+            }
+        }
+
+        private static void AssertOnScreen(Camera camera, Target target) {
+            Vector3 viewport = camera.WorldToViewportPoint(target.transform.position);
+
+            Assert.Greater(viewport.z, 0f, "Мишень оказалась за спиной у игрока.");
+            Assert.Greater(viewport.x, 0f, $"Мишень ушла за левый край экрана ({viewport.x:0.##}).");
+            Assert.Less(viewport.x, 1f, $"Мишень ушла за правый край экрана ({viewport.x:0.##}).");
+            Assert.Greater(viewport.y, 0f, $"Мишень ушла за верхний край экрана ({viewport.y:0.##}).");
+            Assert.Less(viewport.y, 1f, $"Мишень ушла за нижний край экрана ({viewport.y:0.##}).");
+        }
+
+        [UnityTest]
+        public IEnumerator GameScene_TargetsUseReadySpriteWithRings() {
             GameManager game = StartGame();
             yield return StartLevel(game.Database.FindLevel(1));
 
-            // Запасной спрайт рисует однотонный круг: именно из-за него мишень
-            // выглядит полностью оранжевой без колец.
+            // Без готового спрайта рендерер останется пустым, и мишень
+            // будет невидимой: проверяем, что загрузился именно TargetDisc.
             Assert.AreEqual("TargetDisc", TargetVisual.ActiveSpriteName,
-                "Используется не сгенерированная мишень, а запасная.");
+                "Спрайт мишени не загрузился из Resources — мишень останется невидимой.");
 
-            SpriteRenderer target = Object.FindFirstObjectByType<Target>().GetComponent<SpriteRenderer>();
+            SpriteRenderer target = Object.FindAnyObjectByType<Target>().GetComponent<SpriteRenderer>();
             Assert.IsNotNull(target, "У мишени должен быть SpriteRenderer.");
             Assert.AreEqual(TargetVisual.ActiveSpriteName, target.sprite.name);
         }
@@ -163,7 +287,7 @@ namespace AimTrainer.Tests.PlayMode {
             yield return LoadScene(SceneNames.Game);
             yield return new WaitForSeconds(0.4f);
 
-            TargetManager targets = Object.FindFirstObjectByType<TargetManager>();
+            TargetManager targets = Object.FindAnyObjectByType<TargetManager>();
             Target target = targets.GetComponentInChildren<Target>();
 
             Assert.IsNotNull(target, "Нужна хотя бы одна мишень.");
@@ -179,11 +303,11 @@ namespace AimTrainer.Tests.PlayMode {
             yield return LoadScene(SceneNames.Game);
             yield return new WaitForSeconds(0.4f);
 
-            HudController hud = Object.FindFirstObjectByType<HudController>();
+            HudController hud = Object.FindAnyObjectByType<HudController>();
             Assert.IsNotNull(hud, "HUD должен существовать в игровой сцене.");
 
             int updates = 0;
-            LevelManager level = Object.FindFirstObjectByType<LevelManager>();
+            LevelManager level = Object.FindAnyObjectByType<LevelManager>();
 
             void Count(HudSnapshot _) {
                 updates++;
@@ -204,7 +328,7 @@ namespace AimTrainer.Tests.PlayMode {
             yield return LoadScene(SceneNames.Game);
             yield return new WaitForSeconds(0.3f);
 
-            PauseModeController pause = Object.FindFirstObjectByType<PauseModeController>();
+            PauseModeController pause = Object.FindAnyObjectByType<PauseModeController>();
             Assert.IsNotNull(pause);
 
             pause.TogglePause();
@@ -223,7 +347,7 @@ namespace AimTrainer.Tests.PlayMode {
             // Уровни 6 и 7 в зоне движения не ограничивают боезапас.
             yield return StartLevel(game.Database.FindLevel(6));
 
-            WeaponController weapon = Object.FindFirstObjectByType<WeaponController>();
+            WeaponController weapon = Object.FindAnyObjectByType<WeaponController>();
             Assert.IsNotNull(weapon);
             Assert.IsTrue(weapon.HasUnlimitedShots, "У первых уровней зоны запас неограничен.");
         }
@@ -238,7 +362,7 @@ namespace AimTrainer.Tests.PlayMode {
 
             yield return StartLevel(entity);
 
-            WeaponController weapon = Object.FindFirstObjectByType<WeaponController>();
+            WeaponController weapon = Object.FindAnyObjectByType<WeaponController>();
             Assert.IsNotNull(weapon);
             Assert.IsFalse(weapon.HasUnlimitedShots, "Лимит выстрелов уровня должен действовать.");
             Assert.AreEqual(entity.shotLimit, weapon.ShotsRemaining,
@@ -255,8 +379,8 @@ namespace AimTrainer.Tests.PlayMode {
             GameManager game = StartGame();
             yield return StartLevel(game.Database.FindLevel(1));
 
-            LevelManager level = Object.FindFirstObjectByType<LevelManager>();
-            WeaponController weapon = Object.FindFirstObjectByType<WeaponController>();
+            LevelManager level = Object.FindAnyObjectByType<LevelManager>();
+            WeaponController weapon = Object.FindAnyObjectByType<WeaponController>();
 
             Assert.IsNotNull(level);
             Assert.IsNotNull(weapon);
@@ -281,9 +405,9 @@ namespace AimTrainer.Tests.PlayMode {
             LevelEntity entity = game.Database.FindLevel(1);
             yield return StartLevel(entity);
 
-            LevelManager level = Object.FindFirstObjectByType<LevelManager>();
-            WeaponController weapon = Object.FindFirstObjectByType<WeaponController>();
-            TargetManager targets = Object.FindFirstObjectByType<TargetManager>();
+            LevelManager level = Object.FindAnyObjectByType<LevelManager>();
+            WeaponController weapon = Object.FindAnyObjectByType<WeaponController>();
+            TargetManager targets = Object.FindAnyObjectByType<TargetManager>();
             Camera camera = Camera.main;
 
             Assert.IsNotNull(level);
@@ -340,7 +464,7 @@ namespace AimTrainer.Tests.PlayMode {
             GameManager game = StartGame();
             yield return StartLevel(game.Database.FindLevel(1));
 
-            TargetManager targets = Object.FindFirstObjectByType<TargetManager>();
+            TargetManager targets = Object.FindAnyObjectByType<TargetManager>();
             Assert.Greater(targets.AliveCount, 0, "Мишени должны появиться.");
 
             // Заведомо больше времени жизни, которое было настроено ошибочно.
@@ -385,7 +509,66 @@ namespace AimTrainer.Tests.PlayMode {
                 "Без результата экран результатов должен вернуть на карту уровней.");
         }
 
+        /// <summary>
+        ///     Звёзды на экране результатов рисуются спрайтом: символа «★» в шрифте
+        ///     интерфейса нет, и вместо звезды появлялся пустой квадрат.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ResultsScene_ShowsStarsAsSprites() {
+            GameManager game = StartGame();
+            game.SelectLevel(game.Database.FindLevel(1));
+            game.SubmitResult(new LevelResult {
+                levelNumber = 1,
+                score = 1200,
+                hits = 10,
+                misses = 1,
+                shots = 11,
+                accuracy = 90f,
+                elapsedSeconds = 42f,
+                bestCombo = 6,
+                stars = 2,
+                passed = true
+            });
+
+            yield return LoadScene(SceneNames.Results);
+            yield return null;
+
+            ResultsController results = Object.FindAnyObjectByType<ResultsController>();
+            Assert.IsNotNull(results, "Экран результатов не найден.");
+
+            Assert.IsNotNull(UiStar.Sprite,
+                "Спрайт звезды не загрузился: Assets/Resources/Sprites/Star.png должен импортироваться как Sprite.");
+
+            Assert.AreEqual(3, CountStarSprites(results),
+                "На экране результатов должно быть три звезды.");
+
+            AssertNoStarGlyphs(results);
+        }
+
         // ─── Помощники ────────────────────────────────────────────
+
+        /// <summary>Считает элементы, нарисованные спрайтом звезды.</summary>
+        private static int CountStarSprites(Component root) {
+            int stars = 0;
+
+            foreach (Image image in root.GetComponentsInChildren<Image>(true)) {
+                if (image.sprite == UiStar.Sprite)
+                    stars++;
+            }
+
+            return stars;
+        }
+
+        /// <summary>
+        ///     Проверяет, что звёзды не набираются текстом: символа «★» в шрифте
+        ///     нет, и TextMeshPro показывал на его месте пустой квадрат.
+        /// </summary>
+        private static void AssertNoStarGlyphs(Component root) {
+            foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true)) {
+                Assert.IsFalse(text.text.Contains("★"),
+                    $"Звёзды не должны набираться текстом: в шрифте нет символа «★» ({text.name}).");
+            }
+        }
 
         private static IEnumerator LoadScene(string sceneName) {
             SceneManager.LoadScene(sceneName);
