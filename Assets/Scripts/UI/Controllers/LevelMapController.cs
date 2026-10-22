@@ -113,9 +113,7 @@ namespace AimTrainer.UI.Controllers {
             const float spacing = 46f;
 
             for (int i = 0; i < 3; i++) {
-                card.Text($"Star{i}", "★")
-                    .Font(30, unlocked && i < stars ? Theme.Star : Theme.StarEmpty)
-                    .Align(TextAlignmentOptions.Center).Bold()
+                card.Star($"Star{i}", unlocked && i < stars ? Theme.Star : Theme.StarEmpty)
                     .At(UiEdge.MiddleLeft, 1010f + i * spacing).Size(38, 38);
             }
         }

@@ -57,6 +57,11 @@ namespace AimTrainer.UI.Components {
             return new UiText(UiKit.CreateLabel(Rect, name, caption));
         }
 
+        /// <summary>Дочерняя звезда оценки.</summary>
+        public UiStar Star(string name, Color color) {
+            return UiKit.Star(Rect, name, color);
+        }
+
         /// <summary>Дочерняя кнопка.</summary>
         public UiButton Button(string name, string caption, Color background, UnityAction onClick = null) {
             return UiKit.CreateButton(Rect, name, caption, background, onClick);

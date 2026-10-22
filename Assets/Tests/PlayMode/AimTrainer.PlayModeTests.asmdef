@@ -5,6 +5,7 @@
         "AimTrainer",
         "Unity.Localization",
         "Unity.ResourceManager",
+        "Unity.TextMeshPro",
         "UnityEditor.TestRunner",
         "UnityEngine.TestRunner"
     ],

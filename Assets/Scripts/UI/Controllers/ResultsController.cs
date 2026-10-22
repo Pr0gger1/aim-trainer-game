@@ -132,9 +132,8 @@ namespace AimTrainer.UI.Controllers {
             for (int i = 0; i < StarsPerResult; i++) {
                 bool filled = i < _result.stars;
 
-                UiText star = UiKit.Label(starsContainer, $"Star{i}", "★")
-                    .Font(76, filled ? Theme.OnAccent : Theme.StarEmpty)
-                    .Bold().Align(TextAlignmentOptions.Center)
+                UiStar star = UiKit.Star(starsContainer, $"Star{i}",
+                        filled ? Theme.Star : Theme.StarEmpty)
                     .At(UiEdge.Center, (i - 1) * spacing).Size(96, 96);
 
                 star.GameObject.AddComponent<StarReveal>().Play(i, filled);

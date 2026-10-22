@@ -39,6 +39,11 @@ namespace AimTrainer.UI.Components {
             return CreatePanel(parent, name, color);
         }
 
+        /// <summary>Звезда оценки уровня.</summary>
+        public static UiStar Star(Transform parent, string name, Color color) {
+            return CreateStar(parent, name, color);
+        }
+
         public static UiText Label(Transform parent, string name, string caption) {
             return new UiText(CreateLabel(parent, name, caption));
         }
@@ -53,6 +58,33 @@ namespace AimTrainer.UI.Components {
             Image image = rect.gameObject.AddComponent<Image>();
             image.color = color;
             return new UiPanel(rect, image);
+        }
+
+        /// <summary>
+        ///     Звезда: спрайт с цветом. Символ «★» в шрифте отсутствует,
+        ///     поэтому звезда рисуется картинкой и красится через Image.color.
+        /// </summary>
+        internal static UiStar CreateStar(Transform parent, string name, Color color) {
+            RectTransform rect = NewRect(parent, name);
+
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.sprite = UiStar.Sprite;
+            image.color = color;
+            image.preserveAspect = true;
+
+            // Звезда лежит на карточке уровня и не должна перехватывать клик.
+            image.raycastTarget = false;
+
+            if (image.sprite == null) {
+                // Без спрайта Image рисует белый квадрат — ровно то, что было
+                // вместо звезды, поэтому элемент лучше не показывать вовсе.
+                image.enabled = false;
+
+                Debug.LogError($"[UiKit] Не найден спрайт звезды '{UiStar.SpriteResourcePath}'. " +
+                               "Проверь, что файл Assets/Resources/Sprites/Star.png импортирован как Sprite.");
+            }
+
+            return new UiStar(rect, image);
         }
 
         internal static TextMeshProUGUI CreateLabel(Transform parent, string name, string caption) {
