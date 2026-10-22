@@ -136,7 +136,7 @@ class TargetVisual <<MonoBehaviour>> {
   + const SpriteResourcePath = "Sprites/TargetDisc"
   --
   - bool billboard
-  - static Sprite _sharedSprite / _fallbackSprite
+  - static Sprite _sharedSprite
   - static bool _sharedApplied
   - MaterialPropertyBlock _propertyBlock 'не используется'
   --
@@ -146,7 +146,7 @@ class TargetVisual <<MonoBehaviour>> {
   + SetLocked(bool)
   + PlayAppear() / PlayHit() / PlayExpire()
   - Awake() / - LateUpdate()
-  - CreateFallbackSprite()
+  - TryResolveSprite() / ApplySprite()
 }
 
 class TargetSpawnSettings <<readonly struct>> {

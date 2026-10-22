@@ -18,7 +18,6 @@ namespace AimTrainer.Targets {
         private const float HitAnimationDuration = 0.12f;
 
         private static Sprite _sharedSprite;
-        private static Sprite _fallbackSprite;
         private static bool _sharedApplied;
 
         private Coroutine _animation;
@@ -42,8 +41,8 @@ namespace AimTrainer.Targets {
 
         /// <summary>
         ///     Имя спрайта, который реально используется. Нужно для диагностики:
-        ///     если вместо сгенерированной мишени подставилась запасная,
-        ///     кольца пропадают и мишень выглядит однотонным кругом.
+        ///     если готовый спрайт не загрузился, кольца пропадают и мишень
+        ///     остаётся невидимой.
         /// </summary>
         public static string ActiveSpriteName {
             get {
@@ -53,7 +52,7 @@ namespace AimTrainer.Targets {
         }
 
         /// <summary>
-        ///     Половина ширины нарисованной мишени в единицах, пока масштаб равен единице.
+        ///     Половина ширины спрайта мишени в единицах, пока масштаб равен единице.
         ///     Нужна, чтобы размер из уровня задавал и картинку, и хитбокс: у разных
         ///     спрайтов он разный, и зашивать константу в логику спавна нельзя.
         /// </summary>
@@ -64,7 +63,7 @@ namespace AimTrainer.Targets {
             }
         }
 
-        /// <summary>Радиус запасной мишени: 128 пикселей при 100 PPU.</summary>
+        /// <summary>Полуразмер мишени по умолчанию: 128 пикселей при 100 PPU.</summary>
         private const float FallbackRadius = 0.64f;
 
         private void Awake() {
@@ -102,13 +101,13 @@ namespace AimTrainer.Targets {
         ///     Пытается найти спрайт мишени. Попытка повторяется, пока он не найдётся:
         ///     сразу после входа в Play Mode с отключённым Reload Domain ресурсы
         ///     ещё недоступны, и одна неудачная попытка оставила бы все мишени
-        ///     запасными — ровным кругом без колец.
+        ///     невидимыми.
         /// </summary>
         private static void TryResolveSprite() {
             if (_sharedSprite)
                 return;
 
-            // Приоритет у внешнего ассета из Asset Store, затем сгенерированный.
+            // Приоритет у внешнего ассета из Asset Store, затем готовый из Resources.
             _sharedSprite = GameAssetsAccess.Current != null ? GameAssetsAccess.Current.targetSprite : null;
 
             if (!_sharedSprite)
@@ -118,65 +117,17 @@ namespace AimTrainer.Targets {
                 _sharedApplied = false;
         }
 
-        /// <summary>Назначает мишени текущий спрайт, при неудаче — запасной.</summary>
+        /// <summary>
+        ///     Назначает мишени текущий спрайт. Запасной картинки нет: если файл
+        ///     не загрузился, мишень остаётся без изображения, а LateUpdate
+        ///     повторяет попытку.
+        /// </summary>
         private void ApplySprite() {
             TryResolveSprite();
 
             SpriteRenderer renderer = RequireRenderer();
-            renderer.sprite = _sharedSprite ? _sharedSprite : FallbackSprite();
+            renderer.sprite = _sharedSprite;
             renderer.color = _baseColor;
-        }
-
-        /// <summary>
-        ///     Запасная мишень рисуется с теми же кольцами, что и основной спрайт,
-        ///     и создаётся один раз: иначе на каждый спавн выделялась бы новая текстура.
-        /// </summary>
-        private static Sprite FallbackSprite() {
-            return _fallbackSprite ??= CreateFallbackSprite();
-        }
-
-        private static Sprite CreateFallbackSprite() {
-            const int size = 128;
-
-            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            Color[] pixels = new Color[size * size];
-            float center = (size - 1) * 0.5f;
-
-            for (int y = 0; y < size; y++) {
-                for (int x = 0; x < size; x++) {
-                    float dx = (x - center) / center;
-                    float dy = (y - center) / center;
-                    float distance = Mathf.Sqrt(dx * dx + dy * dy);
-
-                    if (distance > 1f) {
-                        pixels[y * size + x] = Color.clear;
-                        continue;
-                    }
-
-                    float shade = RingShade(distance);
-                    float alpha = Mathf.Clamp01((1f - distance) * size * 0.12f);
-                    pixels[y * size + x] = new Color(shade, shade, shade, alpha);
-                }
-            }
-
-            texture.SetPixels(pixels);
-            texture.Apply();
-
-            return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        /// <summary>Чередование светлых и тёмных колец от центра к краю.</summary>
-        private static float RingShade(float distance) {
-            float[] edges = {
-                0.16f, 0.30f, 0.44f, 0.58f, 0.72f, 0.86f, 1f
-            };
-
-            for (int i = 0; i < edges.Length; i++) {
-                if (distance < edges[i])
-                    return i % 2 == 0 ? 1f : 0.15f;
-            }
-
-            return 1f;
         }
 
         /// <summary>

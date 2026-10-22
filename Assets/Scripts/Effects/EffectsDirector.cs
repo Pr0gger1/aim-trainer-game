@@ -45,7 +45,7 @@ namespace AimTrainer.Effects {
 
             _sparkSprite = Resources.Load<Sprite>(SparkSpritePath);
 
-            // Внешняя текстура частицы из Asset Store заменяет сгенерированную.
+            // Внешняя текстура частицы из Asset Store заменяет готовый спрайт Spark.
             // Для неё нужен спрайт: у SpriteRenderer нет отдельного поля для текстуры.
             Texture2D particle = GameAssetsAccess.ParticleOrFallback(Resources.Load<Texture2D>(SparkTexturePath));
 

@@ -284,8 +284,8 @@ namespace Editor.AimTrainer {
         }
 
         /// <summary>
-        ///     Ищет готовый спрайт мишени. Если в паке нет ничего похожего,
-        ///     остаётся нарисованная кодом мишень.
+        ///     Ищет готовый спрайт мишени из подключённого пака. Свой спрайт
+        ///     лежит в `Assets/Resources/Sprites` и в поиске не участвует.
         /// </summary>
         private static Sprite FindTargetSprite() {
             string[] keywords = {
