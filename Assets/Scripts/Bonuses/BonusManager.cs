@@ -114,8 +114,6 @@ namespace AimTrainer.Bonuses {
             return _view;
         }
 
-        // ─── Внутренняя логика ───────────────────────────────────
-
         private void TriggerDueBonuses(float progress) {
             // Порядок задаёт приоритет: сначала усиление очков, затем остальные.
             TryTrigger(BonusType.DoubleScore, progress);

@@ -169,8 +169,6 @@ namespace AimTrainer.Weapons {
             return Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
         }
 
-        // ─── Реакции на стрельбу и перезарядку ────────────────────
-
         /// <summary>Отдача назад и короткая вспышка у дула.</summary>
         public void PlayShot() {
             _kick = _kickback;
@@ -185,14 +183,12 @@ namespace AimTrainer.Weapons {
             _isReloading = false;
         }
 
-        // ─── Вспышка ──────────────────────────────────────────────
-
         private void PlayFlash() {
-            if (_muzzle == null || _flashPrefab == null)
+            if (!_muzzle || !_flashPrefab)
                 return;
 
             Transform flash = RentFlash();
-            if (flash == null)
+            if (!flash)
                 return;
 
             flash.gameObject.SetActive(true);

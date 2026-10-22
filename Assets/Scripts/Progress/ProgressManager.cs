@@ -32,11 +32,7 @@ namespace AimTrainer.Progress {
 
         public static int Credits => Data.credits;
 
-        // ─── Выбор оружия ────────────────────────────────────────
-
         public static string SelectedWeaponId => Data.selectedWeaponId;
-
-        // ─── Настройки ───────────────────────────────────────────
 
         public static float MasterVolume {
             get => Data.masterVolume;
@@ -113,8 +109,6 @@ namespace AimTrainer.Progress {
             Changed?.Invoke();
         }
 
-        // ─── Доступность уровней ──────────────────────────────────
-
         public static bool IsUnlocked(LevelEntity level) {
             if (level == null)
                 return false;
@@ -125,8 +119,6 @@ namespace AimTrainer.Progress {
             // Уровень открыт, если предыдущий заработал хотя бы одну звезду.
             return StarsFor(level.number - 1) > 0;
         }
-
-        // ─── Рекорды уровней ──────────────────────────────────────
 
         public static LevelRecord GetRecord(int levelNumber) {
             List<LevelRecord> records = Data.levels;
@@ -185,8 +177,6 @@ namespace AimTrainer.Progress {
             return new LevelOutcome(record, record.stars - previousStars, newBestScore);
         }
 
-        // ─── Валюта ──────────────────────────────────────────────
-
         public static void AddCredits(int amount) {
             if (amount == 0)
                 return;
@@ -206,8 +196,6 @@ namespace AimTrainer.Progress {
             NotifyChanged();
             return true;
         }
-
-        // ─── Улучшения ───────────────────────────────────────────
 
         public static int UpgradeLevel(string upgradeId) {
             if (string.IsNullOrEmpty(upgradeId))

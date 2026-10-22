@@ -86,8 +86,6 @@ namespace Editor.AimTrainer {
             "_height", "_displacement", "_disp", "_h"
         };
 
-        // ─── Модели оружия ───────────────────────────────────────
-
         /// <summary>
         ///     Ключи файлов для каждого типа оружия. Подходит любой низкополигональный
         ///     пак: перебираются варианты по порядку, берётся первый найденный.
@@ -215,8 +213,6 @@ namespace Editor.AimTrainer {
             return null;
         }
 
-        // ─── Звук ────────────────────────────────────────────────
-
         private static AudioClip[] FindAudio(IReadOnlyList<string> keywords) {
             List<AudioClip> found = new List<AudioClip>();
 
@@ -244,8 +240,6 @@ namespace Editor.AimTrainer {
 
             return null;
         }
-
-        // ─── Спрайты и текстуры ───────────────────────────────────
 
         private static Texture2D[] FindTextures(IReadOnlyList<string> keywords) {
             List<Texture2D> found = new List<Texture2D>();
@@ -305,8 +299,6 @@ namespace Editor.AimTrainer {
 
             return null;
         }
-
-        // ─── Материалы окружения ──────────────────────────────────
 
         /// <summary>
         ///     Собирает PBR-материалы из найденных карт. Если текстур нет,
@@ -450,7 +442,6 @@ namespace Editor.AimTrainer {
             return material;
         }
 
-        // ─── Импортеры ────────────────────────────────────────────
 
         /// <summary>
         ///     Настраивает параметры импорта найденных файлов:
@@ -500,8 +491,6 @@ namespace Editor.AimTrainer {
                 _ = isMusic;
             }
         }
-
-        // ─── Общие помощники ──────────────────────────────────────
 
         private static GameAssets LoadOrCreate() {
             AssetDatabase.Refresh();

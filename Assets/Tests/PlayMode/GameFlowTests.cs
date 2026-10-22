@@ -39,8 +39,6 @@ namespace AimTrainer.Tests.PlayMode {
             return game;
         }
 
-        // ─── Экраны ───────────────────────────────────────────────
-
         [UnityTest]
         public IEnumerator MainMenuScene_LoadsWithoutErrors() {
             yield return LoadScene(SceneNames.MainMenu);
@@ -117,8 +115,6 @@ namespace AimTrainer.Tests.PlayMode {
 
             Assert.IsNotNull(Object.FindAnyObjectByType<SettingsController>());
         }
-
-        // ─── Игровая сцена ────────────────────────────────────────
 
         [UnityTest]
         public IEnumerator GameScene_StartsAttemptAndSpawnsTargets() {
@@ -489,8 +485,6 @@ namespace AimTrainer.Tests.PlayMode {
             yield return null;
         }
 
-        // ─── Экран результатов ────────────────────────────────────
-
         [UnityTest]
         public IEnumerator ResultsScene_WithoutResult_ReturnsToLevelMap() {
             // LastResult ещё не задавался: результата попытки нет.
@@ -544,8 +538,6 @@ namespace AimTrainer.Tests.PlayMode {
 
             AssertNoStarGlyphs(results);
         }
-
-        // ─── Помощники ────────────────────────────────────────────
 
         /// <summary>Считает элементы, нарисованные спрайтом звезды.</summary>
         private static int CountStarSprites(Component root) {

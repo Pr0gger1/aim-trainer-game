@@ -69,8 +69,6 @@ namespace AimTrainer.UI {
             return report.ToString();
         }
 
-        // ─── Проверки ─────────────────────────────────────────────
-
         private static void CheckOverflow(List<LabelBox> labels, List<UiLayoutIssue> issues) {
             foreach (LabelBox label in labels) {
                 Rect box = label.Rect.rect;
@@ -268,8 +266,6 @@ namespace AimTrainer.UI {
             parts.Reverse();
             return string.Join("/", parts);
         }
-
-        // ─── Сбор данных ──────────────────────────────────────────
 
         private readonly struct LabelBox {
             public LabelBox(TextMeshProUGUI text, RectTransform rect) {

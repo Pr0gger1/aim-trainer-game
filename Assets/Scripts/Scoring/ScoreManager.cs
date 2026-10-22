@@ -110,13 +110,10 @@ namespace AimTrainer.Scoring {
             };
         }
 
-        // ─── Факторы ─────────────────────────────────────────────
-
         private float WeaponScoreFactor() {
-            return _weapon != null ? _weapon.scoreMultiplier : 1f;
+            return _weapon ? _weapon.scoreMultiplier : 1f;
         }
 
-        // ─── Общие факторы начисления ─────────────────────────────
         // Объявлены статическими, чтобы генератор уровней рассчитывал пороги звёзд
         // по тем же правилам, что и сама игра.
 

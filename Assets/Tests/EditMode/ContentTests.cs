@@ -268,8 +268,6 @@ namespace AimTrainer.Tests.EditMode {
             }
         }
 
-        // ─── Работа с файлом сохранения ───────────────────────────
-
         private static byte[] ReadSaveOrNull() {
             return File.Exists(ProgressManager.SavePath) ? File.ReadAllBytes(ProgressManager.SavePath) : null;
         }

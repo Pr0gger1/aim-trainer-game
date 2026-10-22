@@ -2,7 +2,7 @@ using AimTrainer.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.UI {
+namespace AimTrainer.UI.Components {
     /// <summary>Разделы приложения, в которые ведёт навигация.</summary>
     public enum MenuDestination {
         MainMenu, LevelMap, Arsenal,

@@ -25,10 +25,25 @@ namespace Editor.AimTrainer.Content {
             };
         }
 
-        private static WeaponEntity CreateWeapon(string id, string name, string description, int order,
-            int unlockScore, float fireInterval, bool automatic, int magazine, float reload, float spread,
-            int pellets, float recoil, float scoreMultiplier, string tint) {
+        private static WeaponEntity CreateWeapon(
+            string id, 
+            string name,
+            string description, 
+            int order,
+            int unlockScore, 
+            float fireInterval,
+            bool automatic, 
+            int magazine,
+            float reload,
+            float spread,
+            int pellets,
+            float recoil, 
+            float scoreMultiplier,
+            string tint
+        ) {
+            
             WeaponEntity weapon = ScriptableObject.CreateInstance<WeaponEntity>();
+            
             weapon.name = $"Weapon_{id}";
             weapon.id = id;
             weapon.displayName = name;

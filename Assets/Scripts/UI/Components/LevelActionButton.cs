@@ -2,7 +2,7 @@ using AimTrainer.UI.Controllers;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace AimTrainer.UI {
+namespace AimTrainer.UI.Components {
     /// <summary>Действия, доступные из меню паузы.</summary>
     public enum LevelAction { Resume, Restart, ExitToMenu }
 

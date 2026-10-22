@@ -84,7 +84,6 @@ namespace AimTrainer.Core {
 
         /// <summary>
         ///     Восстанавливает оружие и уровень из сохранения.
-        ///     Публичный метод: после сброса прогресса выбор нужно пересчитать заново.
         /// </summary>
         public void RestoreSelectionFromProgress() {
             if (Database == null)
@@ -104,8 +103,6 @@ namespace AimTrainer.Core {
 
             return Array.Find(Database.weapons, weapon => weapon != null);
         }
-
-        // ─── Выбор контента ───────────────────────────────────────
 
         public void SelectWeapon(WeaponEntity weapon) {
             if (weapon == null || weapon == SelectedWeapon)
@@ -135,8 +132,6 @@ namespace AimTrainer.Core {
             return Database.TotalScore >= weapon.unlockScore;
         }
 
-        // ─── Результат уровня ─────────────────────────────────────
-
         /// <summary>
         ///     Записывает результат попытки и начисляет награду.
         ///     Политика наград задаётся базой данных, поэтому не дублируется здесь.
@@ -148,7 +143,7 @@ namespace AimTrainer.Core {
             LastResult = result;
             result.creditsAwarded = CalculateReward(result);
 
-            if (Database != null) {
+            if (Database) {
                 LevelOutcome outcome = ProgressManager.RecordResult(
                     Database.FindLevel(result.levelNumber),
                     result.score,
@@ -157,8 +152,9 @@ namespace AimTrainer.Core {
                     result.elapsedSeconds,
                     result.bestCombo);
 
-                ProgressManager.AddCredits(result.creditsAwarded
-                                           + outcome.StarsGained * Database.creditsPerStar);
+                ProgressManager.AddCredits(
+                    result.creditsAwarded + outcome.StarsGained * Database.creditsPerStar
+                );
             }
             else {
                 ProgressManager.RecordResult(null, result.score, result.stars,
@@ -175,8 +171,6 @@ namespace AimTrainer.Core {
 
             return Mathf.RoundToInt(result.score * 0.02f) + Database.creditsForRecord;
         }
-
-        // ─── Навигация ───────────────────────────────────────────
 
         public void LoadScene(string sceneName) {
             if (string.IsNullOrEmpty(sceneName))
