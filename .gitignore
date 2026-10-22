@@ -118,3 +118,7 @@ InitTestScene*.unity*
 
 # Nested JetBrains project folder
 /.idea/.idea.*/
+
+# Python cache
+__pycache__/
+*.pyc
