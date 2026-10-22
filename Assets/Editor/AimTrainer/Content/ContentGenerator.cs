@@ -1,4 +1,3 @@
-using System.IO;
 using AimTrainer.Data;
 using UnityEditor;
 using UnityEngine;
@@ -7,20 +6,16 @@ namespace Editor.AimTrainer.Content {
     /// <summary>
     ///     Точка входа генерации контента. Сами сущности создаются отдельными
     ///     классами, здесь только порядок вызовов и сборка сводной базы.
+    ///
+    ///     Префаб мишени и графика в генерации не участвуют: они лежат в проекте
+    ///     готовыми файлами (`Assets/Resources/Prefabs/Target.prefab` и
+    ///     `Assets/Resources/Sprites`). Сборка их кодом затирала ручные правки —
+    ///     состав компонентов, спрайт и настройки — и требовала перегенерации
+    ///     от любой правки алгоритма.
     /// </summary>
     public static class ContentGenerator {
-        /// <summary>Папка со сгенерированными спрайтами. Путь используется и в тестах.</summary>
-        private const string GeneratedSpriteFolder = "Assets/Resources/Sprites";
-
-        private const string GeneratedPrefabFolder = "Assets/Resources/Prefabs";
-
         [MenuItem("Tools/Aim Trainer/Generate Content", priority = 0)]
         public static void GenerateAll() {
-            EnsureFolders();
-
-            SpriteGenerator.GenerateSprites();
-            TargetPrefabFactory.Generate();
-
             var weapons = new WeaponFactory();
             var upgrades = new UpgradeFactory();
             var bonuses = new BonusFactory();
@@ -48,12 +43,6 @@ namespace Editor.AimTrainer.Content {
             Debug.Log($"[ContentGenerator] Контент готов: {weapons.Entities.Count} оружия, " +
                       $"{levels.Entities.Count} уровней, {upgrades.Entities.Count} улучшений, " +
                       $"{bonuses.Entities.Count} бонуса.");
-        }
-
-        private static void EnsureFolders() {
-            Directory.CreateDirectory(GeneratedSpriteFolder);
-            Directory.CreateDirectory(GeneratedPrefabFolder);
-            AssetDatabase.Refresh();
         }
     }
 }
