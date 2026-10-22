@@ -2,12 +2,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using AimTrainer.UI;
-using Editor.AimTrainer;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-namespace AimTrainer.EditorTools {
+namespace Editor.AimTrainer {
     /// <summary>
     ///     Проверка вёрстки экранов прямо в редакторе: открывает сцену,
     ///     включает скрытые канвасы и выводит отчёт <see cref="UiLayoutProbe" />.
