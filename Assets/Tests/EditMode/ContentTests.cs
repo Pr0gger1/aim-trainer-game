@@ -96,6 +96,65 @@ namespace AimTrainer.Tests.EditMode {
             }
         }
 
+        /// <summary>
+        ///     Ширина задаётся углом от взгляда, а не в метрах: одна и та же ширина
+        ///     на 5 м и на 10 м занимает вдвое разный кусок экрана. Уровень, ушедший
+        ///     дальше 30° в сторону, уже не попадает в кадр — до мишени у края
+        ///     приходится доворачивать, и в исчезающих испытаниях она не доживает.
+        /// </summary>
+        [Test]
+        public void SpawnArea_FitsInsideViewArc() {
+            foreach (LevelEntity level in _database.levels) {
+                float depth = Mathf.Max(0.1f, level.spawnCenter.z);
+                float angle = Mathf.Atan2(level.spawnExtents.x, depth) * Mathf.Rad2Deg;
+
+                Assert.Less(angle, 30f,
+                    $"{level.name}: стена целей уходит на {angle:0.#}° в сторону от взгляда.");
+            }
+        }
+
+        /// <summary>
+        ///     Полоса целей держится в верхней четверти кадра. Высота игровых камер
+        ///     в проекте — 78° по вертикали, половина этого 39°, и мишень,
+        ///     ушедшая к этой границе, заставляет задирать камеру вверх.
+        /// </summary>
+        [Test]
+        public void SpawnArea_StaysNearEyeLevel() {
+            // Высота камеры продублирована числом: сцена Game.unity собирается руками.
+            const float cameraEyeHeight = 1.666f;
+            const float verticalHalfFov = 39f;
+
+            foreach (LevelEntity level in _database.levels) {
+                float depth = Mathf.Max(0.1f, level.spawnCenter.z);
+                float top = level.spawnCenter.y + level.spawnExtents.y;
+                float angle = Mathf.Atan2(top - cameraEyeHeight, depth) * Mathf.Rad2Deg;
+
+                Assert.Less(angle, verticalHalfFov * 0.3f,
+                    $"{level.name}: верхняя мишень на {angle:0.#}° выше линии взгляда, " +
+                    "прицел приходится задирать вверх.");
+            }
+        }
+
+        /// <summary>
+        ///     Нижняя граница области не должна уходить в пол. Высота пола арены
+        ///     продублирована числом: сцена Game.unity собирается руками, и редакторной
+        ///     сборки в тестах нет.
+        /// </summary>
+        [Test]
+        public void SpawnArea_StaysAboveFloor() {
+            const float arenaFloorTop = 0.05f;
+
+            foreach (LevelEntity level in _database.levels) {
+                float bottom = level.spawnCenter.y - level.spawnExtents.y;
+
+                Assert.Greater(bottom, arenaFloorTop,
+                    $"{level.name}: нижняя граница области появления ушла в пол (y = {bottom:0.##}).");
+
+                Assert.Greater(bottom - level.targetSize * 0.5f, arenaFloorTop,
+                    $"{level.name}: мишень в нижней точке области режется о пол.");
+            }
+        }
+
         [Test]
         public void TrainingLevels_HaveWhiteTargets() {
             // Спрайт мишени белый, и окрашивание тренировочной зоны тоже белое:

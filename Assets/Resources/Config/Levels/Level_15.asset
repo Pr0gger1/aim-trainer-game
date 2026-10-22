@@ -18,7 +18,7 @@ MonoBehaviour:
   zone: 2
   targetCount: 15
   targetSize: 0.62
-  targetLifetime: 3.8
+  targetLifetime: 4.3
   spawnInterval: 0.78
   maxConcurrent: 4
   requireSequenceOrder: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   scoreTwoStars: 2566
   scoreThreeStars: 3585
   spawnCenter: {x: 0, y: 1.8, z: 7.9}
-  spawnExtents: {x: 7, y: 1.42, z: 1.2}
+  spawnExtents: {x: 3.85, y: 1.39, z: 1.2}
   minTargetDistance: 1.9
   targetColor: {r: 1, g: 0.3529412, b: 0.3529412, a: 1}
   accentColor: {r: 1, g: 0.6117647, b: 0.6117647, a: 1}

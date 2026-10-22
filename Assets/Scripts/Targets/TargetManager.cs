@@ -20,14 +20,37 @@ namespace AimTrainer.Targets {
         /// </summary>
         private const float SpacingBand = 1.6f;
 
-        /// <summary>Насколько близко к нужной дистанции считать попадание в цель.</summary>
-        private const float SpacingTolerance = 0.5f;
+        /// <summary>Насколько близко к центру группы считать попадание в цель.</summary>
+        private const float ClusterTolerance = 0.5f;
 
-        /// <summary>Путь префаба мишени в Resources. Создаётся генератором контента.</summary>
+        /// <summary>
+        ///     Насколько далеко слот может сдвинуться при перемешивании сетки.
+        ///     Небольшое окно держит порядок появления локальным: подряд идущие
+        ///     мишени остаются рядом и не требуют доворота через всё поле.
+        /// </summary>
+        private const int ShuffleWindow = 2;
+
+        /// <summary>
+        ///     Насколько игрок должен отойти, чтобы область появления переехала за ним.
+        ///     Меньше — и стена целей стоит на месте, больше — и мишени начинают
+        ///     появляться сбоку и за спиной.
+        /// </summary>
+        private const float AreaFollowThreshold = 0.25f;
+
+        /// <summary>
+        ///     Насколько широко относительно центра поля раскидывается первая
+        ///     мишень. Полную ширину использовать нельзя: в испытаниях на время
+        ///     игрок не успевает довернуть от края и мишень исчезает, не дождавшись
+        ///     выстрела.
+        /// </summary>
+        private const float FirstTargetSpread = 0.5f;
+
+        /// <summary>Путь готового префаба мишени в Resources.</summary>
         public const string PrefabResourcePath = "Prefabs/Target";
 
         private readonly List<Target> _alive = new List<Target>();
         private Bounds _area;
+        private Vector3 _areaAnchor;
         private Transform _playerPosition;
 
         /// <summary>Порядковый номер следующей мишени, доступной для поражения.</summary>
@@ -49,6 +72,12 @@ namespace AimTrainer.Targets {
         public int TotalCount => _level != null ? _level.targetCount : 0;
         public int RemainingToSpawn => Mathf.Max(0, TotalCount - SpawnedCount);
         public bool IsComplete => _level != null && ResolvedCount >= _level.targetCount;
+
+        /// <summary>
+        ///     Область, в которой стоят мишени. Не совпадает с spawnCenter уровня:
+        ///     уровень задаёт точку перед игроком, а не мировую координату.
+        /// </summary>
+        public Bounds SpawnArea => _area;
 
         /// <summary>Коэффициент скорости движения мишеней (бонус Slow Motion).</summary>
         public float MotionTimeScale {
@@ -95,15 +124,55 @@ namespace AimTrainer.Targets {
 
             if (_targetPrefab == null) {
                 Debug.LogError($"[TargetManager] Не найден префаб мишени по пути '{PrefabResourcePath}'. " +
-                               "Запустите Tools > Aim Trainer > Generate Content.");
+                               "Префаб лежит в проекте готовым файлом: Assets/Resources/Prefabs/Target.prefab.");
                 return;
             }
 
-            _area = new Bounds(_level.spawnCenter, _level.spawnExtents * 2f);
+            _area = new Bounds(ResolveSpawnCenter(chaser), _level.spawnExtents * 2f);
             _staticSlots = _level.motion == TargetMotionKind.None ? BuildStaticSlots() : Array.Empty<Vector3>();
             _staticSlotCursor = 0;
+            _areaAnchor = chaser != null ? chaser.position : _area.center;
 
             SpawnInitialBatch();
+        }
+
+        /// <summary>
+        ///     Держит область появления перед игроком, пока он ходит. Область, посчитанная
+        ///     один раз на старте, через пару шагов оказывалась позади: мишени появлялись
+        ///     сбоку и за спиной, а совсем близкие — прямо над головой, и прицел приходилось
+        ///     задирать вверх. Пересобирается сетка только при заметном сдвиге, чтобы
+        ///     стоящий на месте игрок не получал прыгающую стену целей.
+        /// </summary>
+        private void FollowPlayer() {
+            if (_playerPosition == null || _level == null)
+                return;
+
+            if ((_areaAnchor - _playerPosition.position).sqrMagnitude < AreaFollowThreshold * AreaFollowThreshold)
+                return;
+
+            _areaAnchor = _playerPosition.position;
+            _area = new Bounds(ResolveSpawnCenter(_playerPosition), _level.spawnExtents * 2f);
+
+            if (_level.motion == TargetMotionKind.None)
+                _staticSlots = BuildStaticSlots();
+        }
+
+        /// <summary>
+        ///     Центр области появления. Уровень задаёт его как точку перед игроком,
+        ///     а не как мировую координату: глубина в нём — это расстояние от взгляда,
+        ///     высота — от пола. Применённое буквально, поле уезжало на всю длину
+        ///     арены назад от старта, мишени выходили мелкими и требовали доворота,
+        ///     а в исчезающих испытаниях не успевали дождаться выстрела.
+        /// </summary>
+        private Vector3 ResolveSpawnCenter(Transform chaser) {
+            Vector3 center = _level.spawnCenter;
+
+            if (chaser == null)
+                return center;
+
+            return chaser.position
+                   + chaser.forward * center.z
+                   + Vector3.up * (center.y - chaser.position.y);
         }
 
         /// <summary>Убирает все мишени с поля, не вызывая событие завершения.</summary>
@@ -138,8 +207,17 @@ namespace AimTrainer.Targets {
                 AllTargetsResolved?.Invoke();
         }
 
+        /// <summary>
+        ///     Сколько мишеней появляется в момент старта уровня. Раньше пачка была
+        ///     равна предельному числу одновременных мишеней, и на подвижных уровнях
+        ///     игрок получал шесть целей в первый же кадр — в исчезающих они ещё и
+        ///     истекали, пока он находился взглядом. Полную пачку набирает таймер
+        ///     появления за первые секунды попытки.
+        /// </summary>
+        private const int InitialBatch = 2;
+
         private void SpawnInitialBatch() {
-            int batch = Mathf.Min(_level.maxConcurrent, _level.targetCount);
+            int batch = Mathf.Min(Mathf.Min(_level.maxConcurrent, _level.targetCount), InitialBatch);
 
             for (int i = 0; i < batch; i++)
                 Spawn();
@@ -147,12 +225,11 @@ namespace AimTrainer.Targets {
             _spawnTimer = _level.spawnInterval;
         }
 
-        // ─── Создание ───────────────────────────────────────────
-
         private void Spawn() {
-            // Без префаба спавнить нечего: Instantiate(null) бросил бы исключение
-            // на каждом кадре, поэтому уровень просто останется пустым и честно
-            // уйдёт по таймеру, а причина будет видна в консоли.
+            // Область догоняет игрока перед каждым появлением: за интервал между
+            // спавнами игрок успевает отойти на несколько метров.
+            FollowPlayer();
+
             if (!_level || !_targetPrefab || SpawnedCount >= _level.targetCount)
                 return;
 
@@ -214,19 +291,15 @@ namespace AimTrainer.Targets {
             if (_staticSlots.Length > 0)
                 return _staticSlots[_staticSlotCursor++ % _staticSlots.Length];
 
-            float minimum = Mathf.Max(0.01f, _level.minTargetDistance);
-            float comfortable = minimum * SpacingBand;
+            float minimum = MinimumSpacing();
+            Vector3 cluster = ClusterCenter();
 
-            // Первой мишени на поле сравниваться не с чем, поэтому она встаёт
-            // куда попала: ограничение сверху имеет смысл только рядом с соседями.
             if (_alive.Count == 0)
-                return RandomPosition();
+                return RandomPosition(FirstTargetSpread);
 
             Vector3 best = RandomPosition();
             float bestScore = float.MaxValue;
 
-            // Если разойтись так и не удалось, ставим мишень подальше от соседей:
-            // слипшаяся пара не читается игроком как две разные цели.
             Vector3 fallback = best;
             float fallbackDistance = -1f;
 
@@ -244,28 +317,55 @@ namespace AimTrainer.Targets {
                     continue;
                 }
 
-                // Из оставшихся берём ту, что ближе всех к нужному расстоянию:
-                // и слишком близко, и слишком далеко одинаково плохо.
-                float score = Mathf.Abs(distance - comfortable);
+                // Из оставшихся берём самую близкую к уже стоящим
+                float score = Vector3.Distance(candidate, cluster);
 
                 if (score < bestScore) {
                     bestScore = score;
                     best = candidate;
                 }
 
-                if (bestScore <= SpacingTolerance)
+                if (bestScore <= ClusterTolerance)
                     break;
             }
 
             return bestScore < float.MaxValue ? best : fallback;
         }
 
-        private Vector3 RandomPosition() {
+        /// <summary>
+        ///     Минимальный зазор между мишенями. Диаметр учитывается, иначе на
+        ///     мелких уровнях две цели встают друг на друга и одна не видна за другой.
+        /// </summary>
+        private float MinimumSpacing() {
+            return Mathf.Max(_level.minTargetDistance, _level.targetSize);
+        }
+
+        /// <summary>Середина группы живых мишеней: к ней и стягиваются новые.</summary>
+        private Vector3 ClusterCenter() {
+            Vector3 sum = Vector3.zero;
+            int counted = 0;
+
+            foreach (Target target in _alive) {
+                if (!target)
+                    continue;
+
+                sum += target.transform.position;
+                counted++;
+            }
+
+            return counted > 0 ? sum / counted : _area.center;
+        }
+
+        /// <summary>
+        ///     Случайная точка области. <paramref name="spread" /> сужает выборку
+        ///     к центру, саму область не меняя.
+        /// </summary>
+        private Vector3 RandomPosition(float spread = 1f) {
             // Центр берётся из уровня, а не из transform менеджера: тот стоит в сцене
             // в одной точке, а дистанция до мишеней своя у каждого уровня.
             // Иначе первое появление шло от объекта, а ClampInsideArea тут же
             // затягивал мишень обратно в область уровня, и они дёргались на границе.
-            Vector3 extents = _area.extents;
+            Vector3 extents = _area.extents * spread;
             return _area.center + new Vector3(
                 Random.Range(-extents.x, extents.x),
                 Random.Range(-extents.y, extents.y),
@@ -274,8 +374,8 @@ namespace AimTrainer.Targets {
 
         /// <summary>
         ///     Расстояние до ближайшей живой мишени. Именно расстояние, а не ответ
-        ///     «достаточно далеко»: по нему PickPosition выбирает место, и обрезать
-        ///     его сверху нельзя — тогда все кандидаты получат одну и ту же оценку.
+        ///     «достаточно далеко»: оно решает, можно ли ставить мишень вовсе,
+        ///     а место выбирается уже по близости к группе.
         /// </summary>
         private float DistanceToNearestAlive(Vector3 position) {
             float nearest = float.MaxValue;
@@ -291,46 +391,104 @@ namespace AimTrainer.Targets {
         }
 
         /// <summary>
-        ///     Фиксированные позиции для статичных испытаний: равномерная сетка,
-        ///     перемешанная случайным образом, чтобы порядок появления менялся от попытки к попытке.
+        ///     Фиксированные позиции для статичных испытаний: сетка, перемешанная
+        ///     в пределах окна, чтобы порядок появления менялся от попытки к попытке.
         /// </summary>
         private Vector3[] BuildStaticSlots() {
             int count = Mathf.Max(1, _level.targetCount);
-
-            List<Vector3> slots = new List<Vector3>(count);
-            int columns = Mathf.CeilToInt(Mathf.Sqrt(count));
-            int rows = Mathf.CeilToInt(count / (float)columns);
-
             Vector3 extents = _area.extents;
-            float stepX = columns > 1 ? extents.x * 2f / (columns - 1) : 0f;
-            float stepY = rows > 1 ? extents.y * 2f / (rows - 1) : 0f;
+
+            // Шаг берётся максимально возможным: чем он больше, тем меньше позиций
+            // помещается, а каждой мишени нужна своя. Поле, суженное до угла обзора,
+            // уже не вмещает сетку уровня на комфортном шаге, поэтому ужиматься
+            // приходится здесь, а не растягивать стену целей за края экрана.
+            float spacing = FitSpacing(extents, count);
+
+            int columns = AxisSlots(extents.x, spacing);
+            int rows = AxisSlots(extents.y, spacing);
+
+            List<Vector3> slots = new List<Vector3>(Mathf.Min(count, columns * rows));
+            float stepX = SlotStep(columns, extents.x, spacing);
+            float stepY = SlotStep(rows, extents.y, spacing);
 
             for (int row = 0; row < rows; row++) {
-                for (int column = 0; column < columns; column++) {
+                // Соседние слоты оказываются рядом, поэтому первые мишени
+                // уровня не приходят из противоположных углов сетки. Порядок по
+                // строкам давал на разрыве между рядами прыжок через всё поле.
+                bool backwards = row % 2 == 1;
+
+                for (int step = 0; step < columns; step++) {
                     if (slots.Count >= count)
                         break;
 
+                    int column = backwards ? columns - 1 - step : step;
+
+                    // Смещение от середины блока: сам блок центрируется в области,
+                    // поэтому рядом с ним остаются поля и блок не уезжает в угол.
                     Vector3 offset = new Vector3(
-                        -extents.x + stepX * column,
-                        -extents.y + stepY * row,
+                        -stepX * (column - (columns - 1) * 0.5f),
+                        -stepY * (row - (rows - 1) * 0.5f),
                         0f);
 
                     slots.Add(_area.center + offset);
                 }
             }
 
-            // Перемешивание Fisher-Yates.
+            // Перемешивание в пределах окна: порядок между попытками меняется,
+            // но далеко разлетевшиеся слоты соседними не становятся — иначе
+            // группа на экране снова рассыпалась бы по всему полю.
             System.Random random = new System.Random();
 
             for (int i = slots.Count - 1; i > 0; i--) {
-                int j = random.Next(i + 1);
+                int from = Mathf.Max(0, i - ShuffleWindow);
+                int j = random.Next(from, i + 1);
                 (slots[i], slots[j]) = (slots[j], slots[i]);
             }
 
             return slots.ToArray();
         }
 
-        // ─── Режим «по порядку» ──────────────────────────────────
+        /// <summary>
+        ///     Шаг сетки: комфортный, но не шире половины области — иначе блок
+        ///     мишеней не поместится и крайние цели окажутся за краем арены.
+        ///     Сетка центрируется, поэтому поля по краям остаются свободными.
+        /// </summary>
+        private static float SlotStep(int slotsOnAxis, float extent, float spacing) {
+            if (slotsOnAxis <= 1)
+                return 0f;
+
+            return Mathf.Min(spacing, extent * 2f / (slotsOnAxis - 1));
+        }
+
+        /// <summary>Сколько позиций помещается вдоль оси при заданном шаге.</summary>
+        private static int AxisSlots(float extent, float spacing) {
+            return Mathf.Max(1, Mathf.FloorToInt(extent * 2f / spacing) + 1);
+        }
+
+        /// <summary>
+        ///     Шаг сетки, при котором в поле влезает нужное число позиций.
+        ///     Ужимается от комфортного к минимальному зазору; если и этого мало,
+        ///     позиции начинают повторяться по второму кругу — но на уровне с
+        ///     одновременными мишенями это единственный выход, терять цели хуже.
+        /// </summary>
+        private float FitSpacing(Vector3 extents, int count) {
+            float comfortable = MinimumSpacing() * SpacingBand;
+            float floorStep = Mathf.Max(0.01f, MinimumSpacing());
+            float spacing = comfortable;
+
+            while (spacing > floorStep) {
+                int capacity = AxisSlots(extents.x, spacing) * AxisSlots(extents.y, spacing);
+
+                if (capacity >= count)
+                    return spacing;
+
+                spacing = Mathf.Max(floorStep, spacing * 0.9f);
+            }
+
+            return spacing;
+        }
+
+        // Режим «по порядку»
 
         private void AdvanceExpectedSequence() {
             if (!_sequenceOrder)

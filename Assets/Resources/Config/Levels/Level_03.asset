@@ -35,7 +35,7 @@ MonoBehaviour:
   scoreTwoStars: 816
   scoreThreeStars: 1140
   spawnCenter: {x: 0, y: 1.8, z: 5.4}
-  spawnExtents: {x: 5.4, y: 1.28, z: 1.2}
+  spawnExtents: {x: 2.63, y: 0.95, z: 1.2}
   minTargetDistance: 1.5
   targetColor: {r: 1, g: 1, b: 1, a: 1}
   accentColor: {r: 0.8509804, g: 0.8509804, b: 0.8509804, a: 1}

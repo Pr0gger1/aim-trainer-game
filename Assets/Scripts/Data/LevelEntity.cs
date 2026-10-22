@@ -56,9 +56,16 @@ namespace AimTrainer.Data {
         [Min(1)] public int scoreTwoStars = 900;
         [Min(1)] public int scoreThreeStars = 1400;
 
-        [Header("Область появления")] public Vector3 spawnCenter = new Vector3(0f, 1.7f, 20f);
+        /// <summary>
+        ///     Точка перед игроком, а не мировая координата: z — расстояние по
+        ///     направлению взгляда, y — высота над полом. Мировая позиция
+        ///     получается в TargetManager, иначе мишени стояли бы там, где оказался
+        ///     мировой ноль, а не перед игроком.
+        /// </summary>
+        [Header("Область появления")]
+        public Vector3 spawnCenter = new Vector3(0f, 2f, 6f);
 
-        public Vector3 spawnExtents = new Vector3(6f, 1.6f, 2.5f);
+        [Tooltip("Полуразмеры области появления, м.")] public Vector3 spawnExtents = new Vector3(2.75f, 1.4f, 1.2f);
 
         [Tooltip("Минимальная дистанция между двумя мишенями, м.")] [Min(0f)]
         public float minTargetDistance = 1.2f;

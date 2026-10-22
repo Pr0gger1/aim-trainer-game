@@ -22,17 +22,26 @@ namespace Editor.AimTrainer.Content {
             1.8f,
             5f,
             10f,
-            7f,
-            1.7f,
+            26f,
+            10f,
+            2f,
             1.2f,
-            5f,
-            3f,
+            5.5f,
+            3.5f,
             0.05f,
             0.02f
         );
 
         public override void Generate() {
             Entities = SaveAll(MakeAll(), $"{ConfigRoot}/Levels");
+        }
+
+        /// <summary>
+        ///     Округление до сантиметра. Ассеты уровней читаются глазами в инспекторе,
+        ///     и длинный хвост после запятой там только мешает.
+        /// </summary>
+        private static float Round(float value) {
+            return Mathf.Round(value * 100f) / 100f;
         }
 
         private static LevelEntity[] MakeAll() {
@@ -86,8 +95,8 @@ namespace Editor.AimTrainer.Content {
 
             level.spawnCenter = new Vector3(0f, SpawnSettings.Height, SpawnSettings.SpawnDepthFor(difficulty));
             level.spawnExtents = new Vector3(
-                SpawnSettings.SpawnWidthFor(level.spawnCenter.z),
-                SpawnSettings.HalfHeightFor(level.targetSize),
+                Round(SpawnSettings.SpawnWidthFor(level.spawnCenter.z)),
+                Round(SpawnSettings.HalfHeightFor(level.spawnCenter.z, level.targetSize)),
                 SpawnSettings.DepthExtent);
 
             level.minTargetDistance = Mathf.Round(Mathf.Lerp(1.4f, 2.2f, difficulty) * 10f) / 10f;

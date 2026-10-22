@@ -6,7 +6,8 @@ namespace Editor.AimTrainer.Content {
             float height,
             float depthNear,
             float depthFar,
-            float widthMax,
+            float viewHalfAngle,
+            float viewHalfAngleVertical,
             float heightExtent, 
             float depthExtent,
             float lifetimeNear,
@@ -17,7 +18,8 @@ namespace Editor.AimTrainer.Content {
             Height = height;
             DepthNear = depthNear;
             DepthFar = depthFar;
-            WidthMax = widthMax;
+            ViewHalfAngle = viewHalfAngle;
+            ViewHalfAngleVertical = viewHalfAngleVertical;
             HeightExtent = heightExtent;
             DepthExtent = depthExtent;
             LifetimeNear = lifetimeNear;
@@ -26,14 +28,32 @@ namespace Editor.AimTrainer.Content {
             FloorGap = floorGap;
         }
 
-        /// <summary>Высота центра области появления: примерно уровень глаз игрока.</summary>
+        /// <summary>
+        ///     Высота центра области появления. Выше линии глаз: область симметрична
+        ///     относительно центра, и при центре на уровне глаз всё полезное
+        ///     пространство над головой пропадало, а вниз столько не влезает.
+        /// </summary>
         public float Height { get; }
         public float DepthNear { get; }
         public float DepthFar { get; }
         
-        /// <summary>Предельная ширина области. Дальше она упирается в кадр камеры.</summary>
-        public float WidthMax { get; }
+        /// <summary>
+        ///     Половина угла обзора, в который должна помещаться стена целей по
+        ///     ширине. Задаётся углом, а не метрами: на 5 м и на 10 м от игрока
+        ///     одна и та же ширина в метрах занимает вдвое разный кусок экрана,
+        ///     и на дальних уровнях мишени уезжали за край кадра.
+        /// </summary>
+        public float ViewHalfAngle { get; }
+
+        /// <summary>
+        ///     Половина угла обзора по высоте. Задан тем же углом, что и ширина, и по
+        ///     той же причине: полоса целей должна занимать постоянный кусок кадра,
+        ///     а на ближних уровнях метры превращаются в обзор почти до потолка —
+        ///     приходится задирать камеру вверх.
+        /// </summary>
+        public float ViewHalfAngleVertical { get; }
         
+        /// <summary>Предельный полуразмер области по высоте.</summary>
         public float HeightExtent { get; }
         public float DepthExtent { get; }
 
@@ -54,18 +74,27 @@ namespace Editor.AimTrainer.Content {
             return Mathf.Round(Mathf.Lerp(DepthNear, DepthFar, difficulty) * 10f) / 10f;
         }
         
+        /// <summary>
+        ///     Полуразмер области по ширине на заданной глубине: тангенс угла
+        ///     обзора, умноженный на расстояние. Угловое положение края мишени
+        ///     от взгляда не зависит от уровня, поэтому стена всегда занимает
+        ///     одну и ту же долю кадра.
+        /// </summary>
         public float SpawnWidthFor(float depth) {
-            return Mathf.Min(WidthMax, depth);
+            return depth * Mathf.Tan(ViewHalfAngle * Mathf.Deg2Rad);
         }
 
         /// <summary>
-        ///     Полуразмер области по высоте для целевой мишени заданного размера.
-        ///     Нижняя граница области — это высота пола плюс радиус мишени и зазор:
-        ///     иначе центр мишени опускался к полу, и половина диска оказывалась под ним.
+        ///     Полуразмер области по высоте: угол обзора по вертикали, посчитанный на
+        ///     расстояние, и ограниченный полом арены. Обе границы важны: сверху нужно
+        ///     удержать мишень в верхней четверти кадра, снизу — не дать ей уйти в пол,
+        ///     где половина диска режется о землю.
         /// </summary>
-        public float HalfHeightFor(float targetSize) {
-            float floorLimit = FloorTop + targetSize * 0.5f + FloorGap;
-            return Mathf.Min(HeightExtent, Height - floorLimit);
+        public float HalfHeightFor(float depth, float targetSize) {
+            float byView = depth * Mathf.Tan(ViewHalfAngleVertical * Mathf.Deg2Rad);
+            float byFloor = Height - (FloorTop + targetSize * 0.5f + FloorGap);
+
+            return Mathf.Clamp(Mathf.Min(byView, byFloor), 0.2f, HeightExtent);
         }
 
     }
