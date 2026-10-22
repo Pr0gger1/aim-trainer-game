@@ -71,9 +71,14 @@ rm -rf Library/Bee Library/ScriptAssemblies
 
 Генерируется (`Tools → Aim Trainer → …`):
 
-- `Assets/Resources/**` — описания уровней, оружия, улучшений, бонусов, спрайты, звук, `Prefabs/Target.prefab` (`Generate Content`)
+- `Assets/Resources/Config/**` — описания уровней, оружия, улучшений, бонусов и сводная база (`Generate Content`)
 - сцены меню и результатов (`Rebuild Menu Scenes`, `Rebuild Results Scene`)
 - привязка сторонних ассетов (`Connect Imported Assets`)
+
+Спрайты, звук и префаб мишени **не генерируются**: `Assets/Resources/Sprites`,
+`Assets/Resources/Audio` и `Assets/Resources/Prefabs/Target.prefab` — готовые
+файлы в репозитории. Рисование спрайтов и сборка префаба кодом убраны: картинка
+и состав объектов менялись от любой правки алгоритма и требовали перегенерации.
 
 **`Assets/Scenes/Game.unity` собирается руками и намеренно.** Её композитор
 (`GameSceneComposer`) удалён: сцена не зависит от описаний уровней, а `NewScene()`
@@ -110,8 +115,12 @@ rm -rf Library/Bee Library/ScriptAssemblies
 совпадения имён подключится молча, без модели. Инструкция для пользователя —
 `Assets/ThirdParty/README.md`.
 
-Звуки/спрайты генерируются `Tools/generate_sfx.py` — он же перерисовывает
-спрайты мишеней кодом, поэтому вид мишени меняется только через него.
+Звуки генерируются `Tools/generate_sfx.py`. Спрайты (`TargetDisc`, `Spark`,
+`White`, `Star`) лежат в `Assets/Resources/Sprites` готовыми файлами — правятся
+в графическом редакторе, а не кодом.
+
+Знака «★» в шрифте интерфейса нет, поэтому звезда оценки — спрайт `Star`,
+а не символ текста: TMP показывал на его месте пустой квадрат.
 
 **Звуки выстрелов скрипт не генерирует:** `shot_pistol`/`shot_rifle`/
 `shot_shotgun`/`shot_sniper` приходят извне и лежат в `Assets/Resources/Audio/Sfx`,

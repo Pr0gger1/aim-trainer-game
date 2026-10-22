@@ -46,8 +46,6 @@ class ContentGenerator {
   --
   - GenerateWeapons() / GenerateLevels()
   - GenerateUpgrades() / GenerateBonuses()
-  - GenerateSprites() / GenerateAudio()
-  - GenerateTargetPrefab()
   - WriteAsset() / LoadOrCreate()
   - ZoneFor() / TypeFor()
   - SaveAll()
@@ -102,10 +100,6 @@ package "Результат генерации" #E3F9E5 {
     Weapons/*.asset
     Upgrades/*.asset
     Bonuses/*.asset
-    Prefabs/Target.prefab
-    Sprites/*.png
-    Audio/Sfx/*.wav
-    Audio/Music/*.wav
     Fonts & Materials/*.asset
   }
   object "Scenes/*.unity" as SCN {
@@ -120,6 +114,24 @@ package "Результат генерации" #E3F9E5 {
     собирается руками
     композитор удалён
   }
+}
+
+package "Готовые файлы (не генерируются)" #EFEFEF {
+  object "Assets/Resources" as READY {
+    Prefabs/Target.prefab
+    Sprites/*.png
+    Audio/Sfx/*.wav
+    Audio/Music/*.wav
+  }
+
+  note bottom of READY
+    Префаб, спрайты и звук лежат
+    в репозитории и правятся
+    в инспекторе. Сборка кодом
+    убрана: состав объектов
+    и картинка менялись от любой
+    правки алгоритма.
+  end note
 }
 
 package "Используется генератором" #FFF4E5 {
