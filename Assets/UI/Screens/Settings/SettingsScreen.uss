@@ -1,0 +1,62 @@
+/* Настройки: строки с ползунками, тумблерами и кнопкой сброса. */
+
+/* Внутренности стандартных контролов: без этих правил ползунок и тумблер
+   берут цвета темы по умолчанию и спорят с палитрой приложения. */
+.unity-base-slider__tracker {
+    background-color: rgba(255, 138, 42, 0.25);
+    height: 10px;
+    border-radius: 5px;
+}
+
+.unity-base-slider__dragger {
+    background-color: var(--accent);
+    width: 14px;
+    border-width: 0;
+    border-radius: 7px;
+}
+
+.unity-toggle__checkmark {
+    background-color: var(--button-disabled);
+    border-radius: 15px;
+    width: 32px;
+    height: 32px;
+}
+
+.unity-toggle:checked .unity-toggle__checkmark {
+    background-color: var(--accent);
+}
+
+/* Строка настройки — общий компонент для ползунков, тумблеров и действий. */
+.setting-row {
+    width: 1200px;
+    height: 72px;
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--surface);
+    padding-left: 28px;
+    padding-right: 20px;
+    margin-bottom: 14px;
+}
+
+.setting-row:hover {
+    background-color: var(--surface-raised);
+}
+
+.setting-row--action {
+    justify-content: center;
+}
+
+.setting-row__caption {
+    flex-grow: 1;
+    font-size: 24px;
+    color: var(--text-main);
+}
+
+.setting-row__slider {
+    width: 520px;
+    flex-shrink: 0;
+}
+
+.setting-row__toggle {
+    flex-shrink: 0;
+}

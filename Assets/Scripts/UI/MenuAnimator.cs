@@ -1,42 +1,57 @@
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace AimTrainer.UI {
+    /// <summary>
+    ///     Лёгкое «дыхание» главного меню: прицел медленно вращается,
+    ///     заголовок и подзаголовок плавают, акцентная черта мерцает.
+    ///
+    ///     Раньше аниматор правил RectTransform-ы, и любая перестановка
+    ///     элементов ломала ссылки в инспекторе. Теперь он ищет элементы
+    ///     по имени в дереве документа, а значения задаёт стилями: раскладка
+    ///     остаётся за USS.
+    /// </summary>
     public class MenuAnimator : MonoBehaviour {
-        [SerializeField] private RectTransform crosshair;
-        [SerializeField] private RectTransform title;
-        [SerializeField] private RectTransform subtitle;
-        [SerializeField] private Graphic accentLine;
         [SerializeField] private float crosshairSpeed = 12f;
         [SerializeField] private float titleAmplitude = 6f;
-        private float _elapsed;
-        private Vector2 _subtitleBase;
 
-        private Vector3 _titleBase;
+        private VisualElement _decor;
+        private VisualElement _title;
+        private VisualElement _subtitle;
+        private VisualElement _rule;
+        private float _elapsed;
 
         private void Start() {
-            if (title != null) _titleBase = title.localPosition;
-            if (subtitle != null) _subtitleBase = subtitle.anchoredPosition;
+            UIDocument document = GetComponent<UIDocument>();
+            VisualElement root = document != null ? document.rootVisualElement : null;
+
+            if (root == null)
+                return;
+
+            _decor = root.Q("decor");
+            _title = root.Q("title");
+            _subtitle = root.Q("subtitle");
+            _rule = root.Q("rule");
         }
 
         private void Update() {
             _elapsed += Time.unscaledDeltaTime;
 
-            if (crosshair != null)
-                crosshair.localRotation = Quaternion.Euler(0f, 0f, _elapsed * crosshairSpeed);
+            if (_decor != null)
+                _decor.style.rotate = new Rotate(new Angle(_elapsed * crosshairSpeed));
 
-            if (title != null)
-                title.localPosition = _titleBase + new Vector3(0f, Mathf.Sin(_elapsed * 1.4f) * titleAmplitude, 0f);
+            if (_title != null) {
+                float offset = Mathf.Sin(_elapsed * 1.4f) * titleAmplitude;
+                _title.style.translate = new Translate(0f, new Length(offset, LengthUnit.Pixel));
+            }
 
-            if (subtitle != null)
-                subtitle.anchoredPosition = _subtitleBase + new Vector2(0f, Mathf.Cos(_elapsed * 1.1f) * 4f);
+            if (_subtitle != null) {
+                float offset = Mathf.Cos(_elapsed * 1.1f) * 4f;
+                _subtitle.style.translate = new Translate(0f, new Length(offset, LengthUnit.Pixel));
+            }
 
-            if (accentLine == null)
-                return;
-            
-            Color c = accentLine.color;
-            c.a = 0.7f + Mathf.Sin(_elapsed * 1.8f) * 0.3f;
-            accentLine.color = c;
+            if (_rule != null)
+                _rule.style.opacity = 0.7f + Mathf.Sin(_elapsed * 1.8f) * 0.3f;
         }
     }
 }

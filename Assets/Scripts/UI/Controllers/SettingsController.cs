@@ -1,85 +1,177 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using AimTrainer.Audio;
 using AimTrainer.Core;
 using AimTrainer.Progress;
-using AimTrainer.UI.Components;
-using TMPro;
+using AimTrainer.UI.Toolkit;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
     ///     Экран настроек.
-    ///     Список собирается декларативно: каждая строка — один вызов,
-    ///     возвращающий готовый виджет.
+    ///     Строки — общие шаблоны UXML (ползунок, тумблер, действие), поэтому
+    ///     пять одинаковых по устройству настроек не собираются кодом по одной.
+    ///     Контроллер только связывает элементы с прогрессом.
     /// </summary>
-    public sealed class SettingsController : MonoBehaviour {
-        [SerializeField] private Transform content;
-        [SerializeField] private TextMeshProUGUI creditsLabel;
-        [SerializeField] private TextMeshProUGUI savePathLabel;
+    public sealed class SettingsController : ToolkitScreen {
+        private readonly List<SliderBinding> _sliders = new List<SliderBinding>();
+        private readonly List<ToggleBinding> _toggles = new List<ToggleBinding>();
 
-        private GameManager _game;
+        private IEnumerator Start() {
+            yield return Localization.WaitForReady();
 
-        private void Start() {
-            _game = GameManager.Ensure();
-            Build();
+            // Менеджер создаёт GameManager, AudioManager и UiManager, если их
+            // ещё нет в сцене: экран может открыться первым.
+            GameManager.Ensure();
 
-            if (savePathLabel != null) {
-                // Полный путь не помещается в подвал, поэтому показываем имя файла:
-                // этого достаточно, чтобы игрок нашёл сохранение вручную.
-                savePathLabel.text = Localization.F(Localization.SettingsScreen.SavePath, Path.GetFileName(ProgressManager.SavePath));
+            if (!HasRoot) {
+                Debug.LogError("[Settings] UIDocument не построил дерево: " +
+                               "проверьте panelSettings и visualTreeAsset на объекте сцены.");
+                yield break;
             }
-        }
 
-        private void OnEnable() {
-            ProgressManager.Changed += RefreshCredits;
+            BindHeader(Localization.SettingsScreen.Title, Localization.SettingsScreen.Subtitle);
+            BindSliders();
+            BindToggles();
+            BindButtons();
+
+            ProgressManager.Changed += RefreshSummary;
+            RefreshSummary();
         }
 
         private void OnDisable() {
-            ProgressManager.Changed -= RefreshCredits;
+            ProgressManager.Changed -= RefreshSummary;
         }
 
-        private void Build() {
-            if (content == null)
-                return;
+        private void BindSliders() {
+            BindSlider("masterVolume", Localization.SettingsScreen.MasterVolume, 0f, 1f,
+                () => ProgressManager.MasterVolume,
+                value => ProgressManager.MasterVolume = value,
+                ApplyAudioVolumes);
 
-            UiPanel root = UiKit.Panel(content, "Settings", Theme.WithAlpha(Theme.Surface, 0f));
-            MakeVerticalLayout(root);
+            BindSlider("sfxVolume", Localization.SettingsScreen.SfxVolume, 0f, 1f,
+                () => ProgressManager.SfxVolume,
+                value => ProgressManager.SfxVolume = value,
+                ApplyAudioVolumes);
 
-            root.SliderRow(Localization.T(Localization.SettingsScreen.MasterVolume), ProgressManager.MasterVolume, 0f, 1f,
-                value => ProgressManager.MasterVolume = value, ApplyAudioVolumes);
+            BindSlider("musicVolume", Localization.SettingsScreen.MusicVolume, 0f, 1f,
+                () => ProgressManager.MusicVolume,
+                value => ProgressManager.MusicVolume = value,
+                ApplyAudioVolumes);
 
-            root.SliderRow(Localization.T(Localization.SettingsScreen.SfxVolume), ProgressManager.SfxVolume, 0f, 1f,
-                value => ProgressManager.SfxVolume = value, ApplyAudioVolumes);
-
-            root.SliderRow(Localization.T(Localization.SettingsScreen.MusicVolume), ProgressManager.MusicVolume, 0f, 1f,
-                value => ProgressManager.MusicVolume = value, ApplyAudioVolumes);
-
-            root.SliderRow(Localization.T(Localization.SettingsScreen.Sensitivity), ProgressManager.MouseSensitivity, 0.2f, 6f,
+            BindSlider("sensitivity", Localization.SettingsScreen.Sensitivity, 0.2f, 6f,
+                () => ProgressManager.MouseSensitivity,
                 value => ProgressManager.MouseSensitivity = value);
 
-            root.SliderRow(Localization.T(Localization.SettingsScreen.CrosshairScale), ProgressManager.CrosshairScale, 0.5f, 2f,
+            BindSlider("crosshairScale", Localization.SettingsScreen.CrosshairScale, 0.5f, 2f,
+                () => ProgressManager.CrosshairScale,
                 value => ProgressManager.CrosshairScale = value);
-
-            root.ToggleRow(Localization.T(Localization.SettingsScreen.InvertPitch), ProgressManager.InvertPitch,
-                value => ProgressManager.InvertPitch = value);
-
-            root.ToggleRow(Localization.T(Localization.SettingsScreen.ShowFps), ProgressManager.ShowFps,
-                value => ProgressManager.ShowFps = value);
-
-            root.ActionRow(Localization.T(Localization.SettingsScreen.ResetProgress), Localization.T(Localization.SettingsScreen.Reset), Theme.SurfaceDanger, ResetProgress);
-
-            RefreshCredits();
         }
 
-        private static void MakeVerticalLayout(UiPanel panel) {
-            VerticalLayoutGroup layout = panel.GameObject.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 14f;
-            layout.childAlignment = TextAnchor.UpperCenter;
-            layout.childControlHeight = true;
-            layout.childControlWidth = true;
-            layout.childForceExpandHeight = false;
-            layout.childForceExpandWidth = false;
+        private void BindToggles() {
+            BindToggle("invertPitch", Localization.SettingsScreen.InvertPitch,
+                () => ProgressManager.InvertPitch,
+                value => ProgressManager.InvertPitch = value);
+
+            BindToggle("showFps", Localization.SettingsScreen.ShowFps,
+                () => ProgressManager.ShowFps,
+                value => ProgressManager.ShowFps = value);
+        }
+
+        private void BindButtons() {
+            BindFooter("back", Localization.Common.Back, MenuDestination.MainMenu);
+
+            VisualElement resetRow = Get("reset");
+            Button reset = resetRow?.Q<Button>("action");
+
+            if (reset == null) {
+                LogMissing("reset.action");
+                return;
+            }
+
+            reset.text = Localization.T(Localization.SettingsScreen.Reset);
+            HookFeedback(reset);
+            reset.clicked += ResetProgress;
+        }
+
+        private void BindSlider(string rowName, string captionKey, float minimum, float maximum,
+            Func<float> read, Action<float> write, Action onApplied = null) {
+            VisualElement row = Get(rowName);
+            Slider slider = row?.Q<Slider>("slider");
+
+            if (slider == null) {
+                Debug.LogWarning($"[Settings] В шаблоне строки '{rowName}' нет Slider.");
+                return;
+            }
+
+            SetCaption(row, captionKey);
+
+            slider.lowValue = minimum;
+            slider.highValue = maximum;
+
+            // Значение выставляется до подписки: иначе первый же SetValue
+            // записал бы настройку обратно в прогресс и сохранил файл при открытии.
+            slider.SetValueWithoutNotify(Mathf.Clamp(read(), minimum, maximum));
+            slider.RegisterValueChangedCallback(evt => {
+                write(evt.newValue);
+                onApplied?.Invoke();
+            });
+
+            _sliders.Add(new SliderBinding(slider, read, minimum, maximum));
+        }
+
+        private void BindToggle(string rowName, string captionKey, Func<bool> read, Action<bool> write) {
+            VisualElement row = Get(rowName);
+            Toggle toggle = row?.Q<Toggle>("toggle");
+
+            if (toggle == null) {
+                Debug.LogWarning($"[Settings] В шаблоне строки '{rowName}' нет Toggle.");
+                return;
+            }
+
+            SetCaption(row, captionKey);
+            toggle.SetValueWithoutNotify(read());
+            toggle.RegisterValueChangedCallback(evt => write(evt.newValue));
+
+            _toggles.Add(new ToggleBinding(toggle, read));
+        }
+
+        /// <summary>Возвращает элементы к значениям прогресса после сброса настроек.</summary>
+        private void SyncControls() {
+            foreach (SliderBinding binding in _sliders)
+                binding.Slider.SetValueWithoutNotify(Mathf.Clamp(binding.Read(), binding.Minimum, binding.Maximum));
+
+            foreach (ToggleBinding binding in _toggles)
+                binding.Toggle.SetValueWithoutNotify(binding.Read());
+        }
+
+        private void RefreshSummary() {
+            SetText("savePath", Localization.F(Localization.SettingsScreen.SavePath,
+                Path.GetFileName(ProgressManager.SavePath)));
+
+            SetText("credits", Localization.F(Localization.Common.Credits, $"{ProgressManager.Credits:N0}"));
+        }
+
+        private void ResetProgress() {
+            ProgressManager.ResetAll();
+
+            if (AudioManager.Exists)
+                AudioManager.Instance.PlaySfx(Sfx.UiDenied);
+
+            GameManager.Instance?.RestoreSelectionFromProgress();
+
+            SyncControls();
+            RefreshSummary();
+        }
+
+        private void SetCaption(VisualElement row, string captionKey) {
+            Label caption = row?.Q<Label>("caption");
+
+            if (caption != null)
+                caption.text = Localization.T(captionKey);
         }
 
         private static void ApplyAudioVolumes() {
@@ -87,20 +179,28 @@ namespace AimTrainer.UI.Controllers {
                 AudioManager.Instance.ApplyVolumes();
         }
 
-        private void ResetProgress() {
-            ProgressManager.ResetAll();
+        private readonly struct SliderBinding {
+            public SliderBinding(Slider slider, Func<float> read, float minimum, float maximum) {
+                Slider = slider;
+                Read = read;
+                Minimum = minimum;
+                Maximum = maximum;
+            }
 
-            AudioManager.Instance?.PlaySfx(Sfx.UiDenied);
-            RefreshCredits();
-
-            // Экран остаётся открытым, но остальные разделы перестроится
-            // при следующем посещении.
-            _game.RestoreSelectionFromProgress();
+            public Slider Slider { get; }
+            public Func<float> Read { get; }
+            public float Minimum { get; }
+            public float Maximum { get; }
         }
 
-        private void RefreshCredits() {
-            if (creditsLabel != null)
-                creditsLabel.text = Localization.F(Localization.Common.Credits, $"{ProgressManager.Credits:N0}");
+        private readonly struct ToggleBinding {
+            public ToggleBinding(Toggle toggle, Func<bool> read) {
+                Toggle = toggle;
+                Read = read;
+            }
+
+            public Toggle Toggle { get; }
+            public Func<bool> Read { get; }
         }
     }
 }

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using AimTrainer.Core;
 using AimTrainer.UI;
 using AimTrainer.UI.Controllers;
@@ -7,16 +8,31 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace AimTrainer.Tests.PlayMode {
     /// <summary>
-    ///     Проверка вёрстки на экранах, которые полностью собираются во время выполнения.
-    ///     Здесь видны и списки, созданные контроллерами, поэтому проверка дополняет
-    ///     редакторный аудит статичной разметки.
+    ///     Проверка вёрстки на экранах, которые полностью собираются во время
+    ///     выполнения: списки уровней, оружия и улучшений строятся из данных,
+    ///     и их размеры видны только после первого расчёта раскладки.
+    ///
+    ///     Экран на UI Toolkit раскладывается флексбоксом, поэтому соседние
+    ///     элементы не могут перекрываться по построению — такое возможно
+    ///     только при ошибке в USS (например, абсолютное позиционирование
+    ///     там, где нужен поток). Тест как раз ловит такие ошибки.
     /// </summary>
     public sealed class LayoutTests {
         private static readonly string[] Screens = {
             SceneNames.MainMenu, SceneNames.LevelMap, SceneNames.Arsenal, SceneNames.Upgrades, SceneNames.Settings, SceneNames.Game, SceneNames.Results
+        };
+
+        /// <summary>
+        ///     Контейнеры, чьи дети обязаны помещаться внутрь: у них нет прокрутки,
+        ///     и выход за границы означает обрезанный или наложенный текст.
+        /// </summary>
+        private static readonly string[] FittedClasses = {
+            "screen", "menu__panel", "screen__footer", "results__panel", "results", "zone",
+            "weapon-card", "upgrade-row", "setting-row", "pause__panel", "hud__topbar"
         };
 
         [UnityTest]
@@ -25,6 +41,7 @@ namespace AimTrainer.Tests.PlayMode {
 
             foreach (string screen in Screens) {
                 yield return WaitForTransitions();
+                yield return Localization.WaitForReady();
 
                 SceneManager.LoadScene(screen);
                 yield return null;
@@ -34,7 +51,7 @@ namespace AimTrainer.Tests.PlayMode {
             }
 
             if (problems.Count > 0)
-                Assert.Fail("Наложения и переполнения текста:\n" + string.Join("\n", problems));
+                Assert.Fail("Ошибки раскладки:\n" + string.Join("\n", problems));
         }
 
         /// <summary>
@@ -44,6 +61,7 @@ namespace AimTrainer.Tests.PlayMode {
         [UnityTest]
         public IEnumerator PauseMenu_HasNoLayoutIssues() {
             yield return WaitForTransitions();
+            yield return Localization.WaitForReady();
 
             GameManager game = GameManager.Ensure();
             game.SelectLevel(game.Database.FindLevel(1));
@@ -58,18 +76,16 @@ namespace AimTrainer.Tests.PlayMode {
             pause.TogglePause();
             yield return null;
             yield return null;
-            Canvas.ForceUpdateCanvases();
 
-            // Канвас паузы лежит отдельным объектом сцены, а не внутри контроллера.
-            Canvas pauseCanvas = FindCanvas("PauseCanvas");
-            Assert.IsNotNull(pauseCanvas, "Канвас меню паузы не найден.");
+            UIDocument document = pause.GetComponent<UIDocument>();
+            Assert.IsNotNull(document, "У меню паузы нет UIDocument.");
 
-            List<UiLayoutIssue> issues = UiLayoutProbe.FindIssues(pauseCanvas.transform);
+            List<string> issues = CollectIssues("Game/Pause", document.rootVisualElement);
 
             pause.Continue();
 
             if (issues.Count > 0)
-                Assert.Fail(UiLayoutProbe.BuildReport("Game/Pause", issues));
+                Assert.Fail(string.Join("\n", issues));
         }
 
         /// <summary>
@@ -83,33 +99,89 @@ namespace AimTrainer.Tests.PlayMode {
                 yield return null;
         }
 
-        /// <summary>Ищет канвас по имени: имена заданы в готовых сценах.</summary>
-        private static Canvas FindCanvas(string objectName) {
-            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>()) {
-                if (canvas.gameObject.name == objectName)
-                    return canvas;
-            }
-
-            return null;
-        }
-
         private static IEnumerable<string> CollectIssues(string screen) {
-            Canvas.ForceUpdateCanvases();
+            var problems = new List<string>();
 
-            List<string> problems = new List<string>();
+            foreach (UIDocument document in Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Include)) {
+                VisualElement root = document.rootVisualElement;
 
-            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include)) {
-                if (!canvas.isActiveAndEnabled)
+                if (root == null) {
+                    problems.Add($"{screen}: UIDocument без дерева.");
                     continue;
+                }
 
-                List<UiLayoutIssue> issues = UiLayoutProbe.FindIssues(canvas.transform);
-                if (issues.Count == 0)
-                    continue;
-
-                problems.Add(UiLayoutProbe.BuildReport(screen, issues).TrimEnd());
+                problems.AddRange(CollectIssues($"{screen}/{document.gameObject.name}", root));
             }
 
             return problems;
+        }
+
+        private static List<string> CollectIssues(string label, VisualElement root) {
+            var problems = new List<string>();
+
+            if (root.layout.width < 1f || root.layout.height < 1f) {
+                problems.Add($"{label}: корень документа нулевого размера " +
+                             $"({root.layout.width:0}×{root.layout.height:0}).");
+                return problems;
+            }
+
+            Walk(root, label, problems);
+            return problems;
+        }
+
+        private static void Walk(VisualElement parent, string path, List<string> problems) {
+            List<VisualElement> flow = parent.Children()
+                .Where(child => child.resolvedStyle.display == DisplayStyle.Flex)
+                .Where(child => child.resolvedStyle.position == Position.Relative)
+                .Where(child => child.layout.width > 0.5f && child.layout.height > 0.5f)
+                .ToList();
+
+            for (int i = 0; i < flow.Count; i++) {
+                for (int j = i + 1; j < flow.Count; j++) {
+                    Rect overlap = Intersect(flow[i].worldBound, flow[j].worldBound);
+
+                    if (overlap.width > 1f && overlap.height > 1f) {
+                        problems.Add($"{path}: {Describe(flow[i])} перекрывает {Describe(flow[j])} " +
+                                     $"на {overlap.width:0}×{overlap.height:0} px.");
+                    }
+                }
+            }
+
+            if (IsFitted(parent)) {
+                foreach (VisualElement child in flow) {
+                    Rect bounds = parent.worldBound;
+
+                    if (child.worldBound.xMin < bounds.xMin - 1f || child.worldBound.xMax > bounds.xMax + 1f ||
+                        child.worldBound.yMin < bounds.yMin - 1f || child.worldBound.yMax > bounds.yMax + 1f) {
+                        problems.Add($"{path}: {Describe(child)} выходит за границы родителя " +
+                                     $"({child.worldBound.xMin:0},{child.worldBound.yMin:0}.." +
+                                     $"{child.worldBound.xMax:0},{child.worldBound.yMax:0} " +
+                                     $"при {bounds.xMin:0},{bounds.yMin:0}..{bounds.xMax:0},{bounds.yMax:0}).");
+                    }
+                }
+            }
+
+            foreach (VisualElement child in flow)
+                Walk(child, $"{path}/{Describe(child)}", problems);
+        }
+
+        private static bool IsFitted(VisualElement element) {
+            return FittedClasses.Any(element.ClassListContains);
+        }
+
+        private static Rect Intersect(Rect a, Rect b) {
+            return Rect.MinMaxRect(
+                Mathf.Max(a.xMin, b.xMin),
+                Mathf.Max(a.yMin, b.yMin),
+                Mathf.Min(a.xMax, b.xMax),
+                Mathf.Min(a.yMax, b.yMax));
+        }
+
+        private static string Describe(VisualElement element) {
+            if (!string.IsNullOrEmpty(element.name))
+                return element.name;
+
+            return element.GetClasses().FirstOrDefault() ?? element.GetType().Name;
         }
     }
 }

@@ -1,38 +1,73 @@
+using System.Collections;
 using System.Collections.Generic;
 using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Progress;
-using AimTrainer.UI.Components;
-using TMPro;
+using AimTrainer.UI.Toolkit;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
     ///     Карта уровней.
     ///     Показывает последовательность из 25 испытаний, разбитых на зоны,
     ///     с номером, доступностью, лучшим счётом, звёздами и типом испытания.
+    ///
+    ///     Строки не строятся кодом: они клонируются из шаблона LevelRow.uxml,
+    ///     поэтому оформление строки правится в UXML, а контроллер заполняет
+    ///     только данные.
     /// </summary>
-    public sealed class LevelMapController : MonoBehaviour {
-        private const float ZoneWidth = 1444f;
-
-        [SerializeField] private Transform content;
-        [SerializeField] private TextMeshProUGUI summaryLabel;
-        [SerializeField] private TextMeshProUGUI creditsLabel;
+    public sealed class LevelMapController : ToolkitScreen {
+        [SerializeField] private VisualTreeAsset rowTemplate;
+        [SerializeField] private VisualTreeAsset zoneTemplate;
 
         private GameManager _game;
 
-        private void Start() {
+        private IEnumerator Start() {
+            yield return Localization.WaitForReady();
+
             _game = GameManager.Ensure();
+
+            if (!HasRoot) {
+                Debug.LogError("[LevelMap] UIDocument не построил дерево: " +
+                               "проверьте panelSettings и visualTreeAsset на объекте сцены.");
+                yield break;
+            }
+
+            BindHeader(Localization.LevelMapScreen.Title, Localization.LevelMapScreen.Subtitle);
+            BindFooter("back", Localization.Common.Back, MenuDestination.MainMenu);
             Build();
         }
 
         private void Build() {
+            VisualElement content = Get("content");
+
+            if (content == null) {
+                LogMissing("content");
+                return;
+            }
+
+            content.Clear();
+
             if (_game?.Database == null)
                 return;
 
-            foreach (KeyValuePair<LevelZone, List<LevelEntity>> zone in GroupByZone())
-                BuildZone(zone.Key, zone.Value);
+            if (rowTemplate == null || zoneTemplate == null) {
+                Debug.LogError("[LevelMap] Не назначены шаблоны строки и зоны (rowTemplate, zoneTemplate).");
+                return;
+            }
+
+            foreach (KeyValuePair<LevelZone, List<LevelEntity>> zone in GroupByZone()) {
+                TemplateContainer section = zoneTemplate.Instantiate();
+                SetText(section, "zoneTitle", zone.Value[0].ZoneLabel.ToUpperInvariant());
+
+                VisualElement rows = section.Q("rows");
+
+                foreach (LevelEntity level in zone.Value)
+                    rows.Add(BuildRow(level));
+
+                content.Add(section);
+            }
 
             RefreshSummary();
         }
@@ -56,86 +91,49 @@ namespace AimTrainer.UI.Controllers {
             return zones;
         }
 
-        private void BuildZone(LevelZone zone, List<LevelEntity> levels) {
-            UiPanel section = UiKit.Panel(content, $"Zone_{zone}", Theme.WithAlpha(Theme.Surface, 0.6f));
-            section.Rect.sizeDelta = new Vector2(ZoneWidth, 60f + levels.Count * 120f);
-            MakeVerticalLayout(section, 28, 14);
+        private VisualElement BuildRow(LevelEntity level) {
+            TemplateContainer row = rowTemplate.Instantiate();
 
-            section.Text("ZoneTitle", levels[0].ZoneLabel.ToUpperInvariant())
-                .Font(Theme.FontHeading, Theme.Accent).Bold()
-                .At(UiEdge.StretchTop, 28, -20).Size(0f, 46);
-
-            foreach (LevelEntity level in levels)
-                BuildCard(section, level);
-        }
-
-        private void BuildCard(UiPanel parent, LevelEntity level) {
             bool unlocked = ProgressManager.IsUnlocked(level);
             bool completed = ProgressManager.IsCompleted(level.number);
             int stars = ProgressManager.StarsFor(level.number);
 
-            UiPanel card = parent.Row($"Level{level.number}", CardColor(unlocked, completed), ZoneWidth, 104);
-            card.Stripe(level.accentColor).At(UiEdge.MiddleLeft, 26).Size(6, 64);
+            ApplyClass(row, "level-row--locked", !unlocked);
+            ApplyClass(row, "level-row--completed", unlocked && completed);
 
-            card.Text("Number", level.number.ToString("00"))
-                .Font(46, unlocked ? Theme.TextMain : Theme.TextDim).Bold()
-                .At(UiEdge.MiddleLeft, 48).Size(90, 60);
+            VisualElement stripe = row.Q("stripe");
 
-            card.Text("Title", unlocked
+            if (stripe != null)
+                stripe.style.backgroundColor = level.accentColor;
+
+            SetText(row, "number", level.number.ToString("00"));
+
+            SetText(row, "title", unlocked
                 ? Localization.T(level.title).ToUpperInvariant()
-                : Localization.T(Localization.Common.Locked))
-                .Font(26, unlocked ? Theme.TextMain : Theme.TextDim).Bold()
-                .At(UiEdge.MiddleLeft, 140, 18).Size(430, 34);
+                : Localization.T(Localization.Common.Locked));
 
-            card.Text("Type", level.TypeLabel.ToUpperInvariant())
-                .Font(Theme.FontCaption, unlocked ? Theme.TextDim : Theme.WithAlpha(Theme.TextDim, 0.5f))
-                .At(UiEdge.MiddleLeft, 140, -18).Size(430, 26);
+            SetText(row, "type", level.TypeLabel.ToUpperInvariant());
 
-            card.Text("Best", completed
+            SetText(row, "best", completed
                 ? Localization.F(Localization.Common.Record, $"{ProgressManager.BestScoreFor(level.number):N0}")
-                : Localization.T(Localization.Common.NoResult))
-                .Font(Theme.FontBody, unlocked ? Theme.Positive : Theme.TextDim)
-                .At(UiEdge.MiddleLeft, 620).Size(300, 34);
-
-            BuildStars(card, unlocked ? stars : 0, unlocked);
-
-            Button button = card.GameObject.AddComponent<Button>();
-            button.targetGraphic = card.Image;
-            UiKit.ApplyButtonColors(button);
-            card.GameObject.AddComponent<UiFeedback>();
-
-            button.interactable = unlocked;
-            if (unlocked)
-                button.onClick.AddListener(() => OnLevelSelected(level));
-        }
-
-        private static void BuildStars(UiPanel card, int stars, bool unlocked) {
-            const float spacing = 46f;
+                : Localization.T(Localization.Common.NoResult));
 
             for (int i = 0; i < 3; i++) {
-                card.Star($"Star{i}", unlocked && i < stars ? Theme.Star : Theme.StarEmpty)
-                    .At(UiEdge.MiddleLeft, 1010f + i * spacing).Size(38, 38);
+                Image star = row.Q<Image>($"star{i}");
+
+                if (star == null)
+                    continue;
+
+                star.sprite = ToolkitImages.Star;
+                star.tintColor = unlocked && i < stars ? Theme.Star : Theme.StarEmpty;
             }
-        }
 
-        private static Color CardColor(bool unlocked, bool completed) {
-            return !unlocked ? Theme.SurfaceDim
-                : completed ? Theme.SurfaceRaised
-                : Theme.Surface;
-        }
+            if (unlocked) {
+                HookFeedback(row);
+                OnClick(row, () => OnLevelSelected(level));
+            }
 
-        private static void MakeVerticalLayout(UiPanel panel, float padding, float spacing) {
-            VerticalLayoutGroup layout = panel.GameObject.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = spacing;
-            layout.padding = new RectOffset((int)padding, (int)padding, (int)padding, (int)padding);
-            layout.childAlignment = TextAnchor.UpperCenter;
-            layout.childControlHeight = true;
-            layout.childControlWidth = true;
-            layout.childForceExpandHeight = false;
-            layout.childForceExpandWidth = false;
-
-            ContentSizeFitter fitter = panel.GameObject.AddComponent<ContentSizeFitter>();
-            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            return row;
         }
 
         private void OnLevelSelected(LevelEntity level) {
@@ -144,11 +142,13 @@ namespace AimTrainer.UI.Controllers {
         }
 
         private void RefreshSummary() {
-            if (summaryLabel != null)
-                summaryLabel.text = Localization.F(Localization.Common.Stars, _game.Database.EarnedStars, _game.Database.TotalStars);
+            if (_game?.Database == null)
+                return;
 
-            if (creditsLabel != null)
-                creditsLabel.text = Localization.F(Localization.Common.Credits, $"{ProgressManager.Credits:N0}");
+            SetText("summary",
+                Localization.F(Localization.Common.Stars, _game.Database.EarnedStars, _game.Database.TotalStars));
+
+            SetText("credits", Localization.F(Localization.Common.Credits, $"{ProgressManager.Credits:N0}"));
         }
     }
 }

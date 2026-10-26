@@ -4,94 +4,122 @@ using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Progress;
 using AimTrainer.Scoring;
-using AimTrainer.UI.Components;
-using TMPro;
+using AimTrainer.UI.Toolkit;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
     ///     Экран результатов уровня.
     ///     Показывает итоговый счёт, точность, время, попадания, промахи,
     ///     оценку звёздами и полученную награду.
+    ///
+    ///     Звёзды — три готовых элемента Image из разметки, а не созданные кодом:
+    ///     их всегда ровно три, и появление каждой анимируется масштабом.
     /// </summary>
-    public sealed class ResultsController : MonoBehaviour {
+    public sealed class ResultsController : ToolkitScreen {
         private const int StarsPerResult = 3;
-        [SerializeField] private TextMeshProUGUI titleLabel;
-        [SerializeField] private TextMeshProUGUI levelLabel;
-        [SerializeField] private TextMeshProUGUI verdictLabel;
-        [SerializeField] private RectTransform starsContainer;
-        [SerializeField] private Button nextLevelButton;
-        [SerializeField] private TextMeshProUGUI nextLevelCaption;
-
-        [SerializeField] private TextMeshProUGUI scoreLabel;
-        [SerializeField] private TextMeshProUGUI accuracyLabel;
-        [SerializeField] private TextMeshProUGUI timeLabel;
-        [SerializeField] private TextMeshProUGUI hitsLabel;
-        [SerializeField] private TextMeshProUGUI missesLabel;
-        [SerializeField] private TextMeshProUGUI comboLabel;
-        [SerializeField] private TextMeshProUGUI rewardLabel;
-        [SerializeField] private TextMeshProUGUI recordLabel;
 
         private GameManager _game;
         private LevelResult _result;
+        private Image[] _stars;
+        private Button _next;
 
-        private void Start() {
+        private IEnumerator Start() {
+            // Результат забираем до ожидания перевода: за время загрузки
+            // таблицы его могут сбросить (так делает TearDown тестов), и экран
+            // молча ушёл бы на карту уровней вместо показа итогов.
             _game = GameManager.Ensure();
             _result = _game.LastResult;
 
+            yield return Localization.WaitForReady();
+
             if (_result == null) {
                 _game.GoToLevelMap();
-                return;
+                yield break;
+            }
+
+            if (!HasRoot) {
+                Debug.LogError("[Results] UIDocument не построил дерево: " +
+                               "проверьте panelSettings и visualTreeAsset на объекте сцены.");
+                yield break;
             }
 
             if (AudioManager.Exists)
                 AudioManager.Instance.PlayMusic("MenuTheme");
 
+            Tabulate();
             Fill();
+        }
+
+        /// <summary>Подписи колонок — из таблицы переводов, значения — из результата.</summary>
+        private void Tabulate() {
+            SetText("title", Localization.T(Localization.Results.Title));
+            SetText("scoreCaption", Localization.T(Localization.Results.Score));
+            SetText("accuracyCaption", Localization.T(Localization.Results.StatAccuracy));
+            SetText("timeCaption", Localization.T(Localization.Results.Time));
+            SetText("hitsCaption", Localization.T(Localization.Results.StatHits));
+            SetText("missesCaption", Localization.T(Localization.Results.StatMisses));
+            SetText("comboCaption", Localization.T(Localization.Results.BestCombo));
+
+            BindFooter("menu", Localization.Common.Back, MenuDestination.MainMenu);
+            BindFooter("again", Localization.Common.Repeat, MenuDestination.ReloadLevel);
+
+            _next = GetButton("next");
+
+            if (_next == null) {
+                LogMissing("next");
+                return;
+            }
+
+            HookFeedback(_next);
+            _next.clicked += () => ToolkitNavigation.Go(MenuDestination.StartLevel);
         }
 
         private void Fill() {
             bool passed = _result.passed;
 
-            if (titleLabel != null) {
-                titleLabel.text = passed ? Localization.T(Localization.Results.Passed) : Localization.T(Localization.Results.Failed);
-                titleLabel.color = passed ? Theme.Positive : Theme.Negative;
+            SetText("headline", passed
+                ? Localization.T(Localization.Results.Passed)
+                : Localization.T(Localization.Results.Failed));
+
+            Label headline = GetLabel("headline");
+
+            if (headline != null)
+                headline.style.color = passed ? Theme.Positive : Theme.Negative;
+
+            if (_game.SelectedLevel != null) {
+                SetText("level", Localization.F(Localization.Results.LevelLine,
+                    _result.levelNumber,
+                    _game.SelectedLevel.TypeLabel.ToUpperInvariant()));
             }
 
-            if (levelLabel != null && _game.SelectedLevel != null) {
-                levelLabel.text =
-                    Localization.F(Localization.Results.LevelLine,
-                        _result.levelNumber,
-                        _game.SelectedLevel.TypeLabel.ToUpperInvariant());
-            }
+            SetText("verdict", StarEvaluator.Label(_result.stars).ToUpperInvariant());
 
-            if (verdictLabel != null)
-                verdictLabel.text = StarEvaluator.Label(_result.stars).ToUpperInvariant();
+            SetText("score", _result.score.ToString("N0"));
+            SetText("accuracy", $"{_result.accuracy:0.#}%");
+            SetText("time", _result.FormatTime());
+            SetText("hits", _result.hits.ToString());
+            SetText("misses", _result.misses.ToString());
+            SetText("combo", _result.bestCombo.ToString());
 
-            BuildStars();
+            SetText("reward", Localization.F(Localization.Results.Reward, $"{_result.creditsAwarded:N0}"));
 
-            Set(scoreLabel, _result.score.ToString("N0"));
-            Set(accuracyLabel, $"{_result.accuracy:0.#}%");
-            Set(timeLabel, _result.FormatTime());
-            Set(hitsLabel, _result.hits.ToString());
-            Set(missesLabel, _result.misses.ToString());
-            Set(comboLabel, _result.bestCombo.ToString());
+            Label reward = GetLabel("reward");
 
-            if (rewardLabel != null) {
-                rewardLabel.text = Localization.F(Localization.Results.Reward, $"{_result.creditsAwarded:N0}");
-                rewardLabel.color = _result.creditsAwarded > 0 ? Theme.Positive : Theme.TextDim;
-            }
+            if (reward != null)
+                reward.style.color = _result.creditsAwarded > 0 ? Theme.Positive : Theme.TextDim;
 
-            if (recordLabel != null)
-                recordLabel.text = BuildRecordNote() + BuildBestTimeNote();
+            SetText("note", BuildRecordNote() + BuildBestTimeNote());
 
+            FillStars();
             SetupNextLevel();
         }
 
         /// <summary>Подсказывает, чего не хватило до зачёта, либо сообщает о новом рекорде.</summary>
         private string BuildRecordNote() {
             LevelEntity level = _game.SelectedLevel;
+
             if (level == null)
                 return string.Empty;
 
@@ -115,80 +143,78 @@ namespace AimTrainer.UI.Controllers {
         /// <summary>Показывает лучшее время уровня, если оно уже зафиксировано.</summary>
         private string BuildBestTimeNote() {
             float best = ProgressManager.BestTimeFor(_result.levelNumber);
+
             return best > 0f
                 ? Localization.F(Localization.Results.BestTime, LevelResult.FormatSeconds(best))
                 : string.Empty;
         }
 
-        private void BuildStars() {
-            if (starsContainer == null)
-                return;
-
-            for (int i = starsContainer.childCount - 1; i >= 0; i--)
-                Destroy(starsContainer.GetChild(i).gameObject);
-
-            const float spacing = 120f;
+        private void FillStars() {
+            _stars = new[] {Get<Image>("star0"), Get<Image>("star1"), Get<Image>("star2")};
 
             for (int i = 0; i < StarsPerResult; i++) {
+                Image star = _stars[i];
+
+                if (star == null)
+                    continue;
+
                 bool filled = i < _result.stars;
 
-                UiStar star = UiKit.Star(starsContainer, $"Star{i}",
-                        filled ? Theme.Star : Theme.StarEmpty)
-                    .At(UiEdge.Center, (i - 1) * spacing).Size(96, 96);
-
-                star.GameObject.AddComponent<StarReveal>().Play(i, filled);
+                star.sprite = ToolkitImages.Star;
+                star.tintColor = filled ? Theme.Star : Theme.StarEmpty;
             }
+
+            StartCoroutine(RevealStars());
+        }
+
+        /// <summary>Появление звезды с небольшой задержкой: подчёркивает награду.</summary>
+        private IEnumerator RevealStars() {
+            for (int i = 0; i < StarsPerResult; i++)
+                SetStarScale(i, i < _result.stars ? 0.3f : 0.6f);
+
+            float elapsed = 0f;
+
+            while (elapsed < 0.18f * StarsPerResult + 0.25f) {
+                elapsed += Time.unscaledDeltaTime;
+
+                for (int i = 0; i < StarsPerResult; i++) {
+                    if (i >= _result.stars)
+                        continue;
+
+                    float progress = Mathf.Clamp01((elapsed - i * 0.18f) / 0.25f);
+                    float scale = Mathf.Lerp(0.3f, 1f, 1f - (1f - progress) * (1f - progress));
+
+                    SetStarScale(i, scale);
+                }
+
+                yield return null;
+            }
+
+            for (int i = 0; i < StarsPerResult; i++)
+                SetStarScale(i, i < _result.stars ? 1f : 0.6f);
+        }
+
+        private void SetStarScale(int index, float scale) {
+            if (_stars == null || _stars[index] == null)
+                return;
+
+            _stars[index].style.scale = new Scale(new Vector2(scale, scale));
         }
 
         private void SetupNextLevel() {
-            if (nextLevelButton == null)
+            if (_next == null)
                 return;
 
-            LevelEntity next = _game.Database != null ? _game.Database.FindLevel(_result.levelNumber + 1) : null;
+            LevelEntity next = _game.Database != null
+                ? _game.Database.FindLevel(_result.levelNumber + 1)
+                : null;
 
             bool available = next != null && ProgressManager.IsUnlocked(next);
 
-            nextLevelButton.interactable = available;
-            if (nextLevelCaption != null)
-                nextLevelCaption.text = available ? Localization.T(Localization.Common.Next) : Localization.T(Localization.Common.LevelsLocked);
-        }
-
-        private static void Set(TextMeshProUGUI label, string value) {
-            if (label != null)
-                label.text = value;
-        }
-    }
-
-    /// <summary>Появление звезды результата с небольшой задержкой.</summary>
-    public sealed class StarReveal : MonoBehaviour {
-        public void Play(int index, bool filled) {
-            if (!filled) {
-                transform.localScale = Vector3.one * 0.6f;
-                return;
-            }
-
-            StartCoroutine(Animate(index));
-        }
-
-        private IEnumerator Animate(int index) {
-            float delay = index * 0.18f;
-
-            while (delay > 0f) {
-                delay -= Time.unscaledDeltaTime;
-                yield return null;
-            }
-
-            float elapsed = 0f;
-            const float duration = 0.25f;
-
-            while (elapsed < duration) {
-                elapsed += Time.unscaledDeltaTime;
-                float progress = Mathf.Clamp01(elapsed / duration);
-                float scale = Mathf.Lerp(0.3f, 1f, 1f - (1f - progress) * (1f - progress));
-
-                transform.localScale = Vector3.one * scale;
-                yield return null;
-            }
+            _next.SetEnabled(available);
+            _next.text = available
+                ? Localization.T(Localization.Common.Next)
+                : Localization.T(Localization.Common.LevelsLocked);
         }
     }
 }

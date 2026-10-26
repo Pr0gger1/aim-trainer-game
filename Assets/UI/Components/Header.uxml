@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="header" class="screen__header">
+        <ui:Label name="title" class="screen__title" />
+        <ui:Label name="subtitle" class="screen__subtitle" />
+        <ui:VisualElement name="rule" class="screen__rule" />
+    </ui:VisualElement>
+</ui:UXML>

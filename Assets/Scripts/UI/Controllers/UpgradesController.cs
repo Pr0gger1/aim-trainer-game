@@ -1,133 +1,186 @@
+using System.Collections;
 using System.Collections.Generic;
 using AimTrainer.Audio;
 using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Progress;
-using AimTrainer.UI.Components;
+using AimTrainer.UI.Toolkit;
 using AimTrainer.Upgrades;
-using TMPro;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
     ///     Экран улучшений.
     ///     Каждое улучшение имеет несколько уровней и растущую стоимость;
     ///     покупка списывает игровую валюту и сразу влияет на следующий уровень.
-    ///     Разметка строки задана декларативно через <see cref="UiKit" />:
-    ///     координаты заданы один раз и не требуют ручной правки якорей и пивотов.
+    ///
+    ///     ListView переиспользует строки при прокрутке, поэтому подписки на
+    ///     кнопку навешиваются в makeItem (один раз на элемент), а данные —
+    ///     в bindItem. Подписка в bindItem накапливалась бы с каждым
+    ///     переиспользованием: одно нажатие покупало бы несколько уровней.
     /// </summary>
-    public sealed class UpgradesController : MonoBehaviour {
-        private const float RowWidth = 1400f;
+    public sealed class UpgradesController : ToolkitScreen {
+        /// <summary>Высота строки вместе с отступом снизу — её требует фиксированная виртуализация.</summary>
         private const float RowHeight = 190f;
 
-        [SerializeField] private Transform content;
-        [SerializeField] private TextMeshProUGUI creditsLabel;
-        private readonly List<RowWidgets> _rows = new List<RowWidgets>();
+        [SerializeField] private VisualTreeAsset rowTemplate;
+
+        private readonly List<UpgradeEntity> _upgrades = new List<UpgradeEntity>();
 
         private GameManager _game;
+        private ListView _list;
 
-        private void Start() {
+        private IEnumerator Start() {
+            yield return Localization.WaitForReady();
+
             _game = GameManager.Ensure();
-            Build();
-        }
 
-        private void OnEnable() {
+            if (!HasRoot) {
+                Debug.LogError("[Upgrades] UIDocument не построил дерево: " +
+                               "проверьте panelSettings и visualTreeAsset на объекте сцены.");
+                yield break;
+            }
+
+            BindHeader(Localization.UpgradesScreen.Title, Localization.UpgradesScreen.Subtitle);
+            BindFooter("back", Localization.Common.Back, MenuDestination.MainMenu);
+            FillUpgrades();
+            BindList();
+
             ProgressManager.Changed += Refresh;
+            Refresh();
         }
 
         private void OnDisable() {
             ProgressManager.Changed -= Refresh;
         }
 
-        private void Build() {
+        private void FillUpgrades() {
+            _upgrades.Clear();
+
             if (_game?.Database?.upgrades == null)
                 return;
 
             foreach (UpgradeEntity upgrade in _game.Database.upgrades) {
                 if (upgrade != null)
-                    _rows.Add(BuildRow(upgrade));
+                    _upgrades.Add(upgrade);
+            }
+        }
+
+        private void BindList() {
+            _list = Get<ListView>("list");
+
+            if (_list == null) {
+                LogMissing("list");
+                return;
+            }
+
+            if (rowTemplate == null) {
+                Debug.LogError("[Upgrades] Не назначен шаблон строки rowTemplate.");
+                return;
+            }
+
+            _list.fixedItemHeight = RowHeight;
+            _list.selectionType = SelectionType.None;
+            _list.itemsSource = _upgrades;
+
+            _list.makeItem = () => {
+                TemplateContainer item = rowTemplate.Instantiate();
+                Button buy = item.Q<Button>("buy");
+
+                // Элемент переиспользуется для разных улучшений, поэтому обработчик
+                // один и берёт данные из userData, а не из замыкания на index.
+                buy.RegisterCallback<ClickEvent>(_ => Purchase(item.userData as UpgradeEntity));
+                HookFeedback(buy);
+
+                return item;
+            };
+
+            _list.bindItem = (element, index) => {
+                UpgradeEntity upgrade = _upgrades[index];
+                element.userData = upgrade;
+                BindRow(element, upgrade);
+            };
+        }
+
+        private void BindRow(VisualElement row, UpgradeEntity upgrade) {
+            int level = UpgradeManager.LevelOf(upgrade);
+            bool maxed = UpgradeManager.IsMaxed(upgrade);
+            int cost = maxed ? 0 : UpgradeManager.NextCost(upgrade);
+            bool affordable = ProgressManager.Credits >= cost;
+
+            SetText(row, "title", Localization.T(upgrade.displayName).ToUpperInvariant());
+            SetText(row, "description", Localization.T(upgrade.description));
+            SetText(row, "effect", DescribeEffect(upgrade, level));
+
+            VisualElement stripe = row.Q("stripe");
+
+            if (stripe != null)
+                stripe.style.backgroundColor = upgrade.iconColor;
+
+            BuildPips(row.Q("pips"), upgrade.EffectiveMaxLevel, level);
+
+            Button buy = row.Q<Button>("buy");
+            buy.text = maxed
+                ? Localization.T(Localization.Common.Maximized)
+                : Localization.F(Localization.Common.BuyLevel, level + 1);
+            buy.SetEnabled(!maxed && affordable);
+
+            Label costLabel = row.Q<Label>("cost");
+            costLabel.text = maxed
+                ? string.Empty
+                : Localization.F(Localization.Common.CreditsCost, $"{cost:N0}");
+            costLabel.style.color = affordable ? Theme.TextDim : Theme.Negative;
+        }
+
+        /// <summary>
+        ///     Покупка уровня. Метод публичный, чтобы PlayMode-тест проверял её
+        ///     напрямую: эмуляция настоящего клика в UI Toolkit требует событий панели.
+        /// </summary>
+        public void Purchase(UpgradeEntity upgrade) {
+            bool purchased = UpgradeManager.TryPurchase(upgrade);
+
+            if (AudioManager.Exists) {
+                AudioManager.Instance.PlaySfx(purchased ? Sfx.StarEarned : Sfx.UiDenied,
+                    purchased ? 0.6f : 1f);
             }
 
             Refresh();
         }
 
-        private RowWidgets BuildRow(UpgradeEntity upgrade) {
-            UiPanel row = UiKit.Row(content, upgrade.id, Theme.Surface, RowWidth, RowHeight);
-
-            row.Stripe(upgrade.iconColor).At(UiEdge.MiddleLeft, 24).Size(6, 96);
-
-            row.Text("Title", Localization.T(upgrade.displayName).ToUpperInvariant())
-                .Font(28, Theme.TextMain).Bold().Wrap()
-                .At(UiEdge.MiddleLeft, 48, 66).Size(540, 46);
-
-            row.Text("Description", Localization.T(upgrade.description))
-                .Font(Theme.FontCaption, Theme.TextDim).Wrap()
-                .At(UiEdge.MiddleLeft, 48, 8).Size(540, 58);
-
-            UiPanel[] pips = row.Pips(upgrade.EffectiveMaxLevel, Theme.ButtonDisabled,
-                UiEdge.MiddleLeft, 48, -64, 28, 8, 36);
-
-            UiText effect = row.Text("Effect", string.Empty)
-                .Font(Theme.FontBody, Theme.Accent)
-                .At(UiEdge.MiddleLeft, 640, 40).Size(340, 40);
-
-            UiButton buy = row.Button("Buy", Localization.T(Localization.UpgradesScreen.Buy), Theme.Accent, () => Purchase(upgrade))
-                .At(UiEdge.MiddleLeft, 1100, 40).Size(260, 70);
-
-            UiText cost = row.Text("Cost", string.Empty)
-                .Font(Theme.FontCaption, Theme.TextDim)
-                .At(UiEdge.MiddleLeft, 1100, -40).Size(260, 28);
-
-            return new RowWidgets {
-                Upgrade = upgrade,
-                Pips = pips,
-                Effect = effect,
-                Buy = buy,
-                Cost = cost
-            };
-        }
-
-        private void Purchase(UpgradeEntity upgrade) {
-            bool purchased = UpgradeManager.TryPurchase(upgrade);
-
-            if (purchased)
-                AudioManager.Instance?.PlaySfx(Sfx.StarEarned, 0.6f);
-            else
-                AudioManager.Instance?.PlaySfx(Sfx.UiDenied);
-        }
-
-        /// <summary>Обновляет состояние всех строк после покупки.</summary>
         private void Refresh() {
-            if (!_game?.Database)
+            if (_list == null)
                 return;
 
-            foreach (RowWidgets row in _rows)
-                RefreshRow(row);
+            // Перерисовываются только видимые строки: остальные получат данные
+            // при прокрутке.
+            _list.RefreshItems();
 
-            if (creditsLabel)
-                creditsLabel.text = Localization.F(Localization.Common.Credits, $"{ProgressManager.Credits:N0}");
+            SetText("credits", Localization.F(Localization.Common.Credits, $"{ProgressManager.Credits:N0}"));
         }
 
-        private static void RefreshRow(RowWidgets row) {
-            int level = UpgradeManager.LevelOf(row.Upgrade);
-            bool maxed = UpgradeManager.IsMaxed(row.Upgrade);
-            int cost = maxed ? 0 : UpgradeManager.NextCost(row.Upgrade);
-            bool affordable = ProgressManager.Credits >= cost;
+        private static void BuildPips(VisualElement host, int maximum, int level) {
+            if (host == null)
+                return;
 
-            for (int i = 0; i < row.Pips.Length; i++)
-                row.Pips[i].Background(i < level ? Theme.Accent : Theme.ButtonDisabled);
+            host.Clear();
 
-            row.Effect.Caption(DescribeEffect(row.Upgrade, level));
+            for (int i = 0; i < maximum; i++) {
+                var pip = new VisualElement();
+                pip.AddToClassList("pip");
 
-            row.Buy.Caption(maxed ? Localization.T(Localization.Common.Maximized) : Localization.F(Localization.Common.BuyLevel, level + 1))
-                .Interactable(!maxed && affordable);
+                if (i < level)
+                    pip.AddToClassList("pip--on");
 
-            row.Cost.Caption(maxed ? string.Empty : Localization.F(Localization.Common.CreditsCost, $"{cost:N0}"))
-                .Font(Theme.FontCaption, affordable ? Theme.TextDim : Theme.Negative);
+                host.Add(pip);
+            }
         }
 
-        /// <summary>Человекочитаемое описание текущего эффекта улучшения.</summary>
-        private static string DescribeEffect(UpgradeEntity upgrade, int level) {
+        /// <summary>
+        ///     Человекочитаемое описание текущего эффекта улучшения.
+        ///     Публичный, чтобы тест проверял ту же формулировку, что видит игрок.
+        /// </summary>
+        public static string DescribeEffect(UpgradeEntity upgrade, int level) {
             if (level <= 0)
                 return Localization.T(Localization.Common.NotBought);
 
@@ -155,14 +208,6 @@ namespace AimTrainer.UI.Controllers {
 
         private static string Percent(float value) {
             return $"{value * 100f:0}%";
-        }
-
-        private sealed class RowWidgets {
-            public UiButton Buy;
-            public UiText Cost;
-            public UiText Effect;
-            public UiPanel[] Pips;
-            public UpgradeEntity Upgrade;
         }
     }
 }

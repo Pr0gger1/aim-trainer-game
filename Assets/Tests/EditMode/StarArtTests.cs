@@ -1,5 +1,5 @@
 using System.IO;
-using AimTrainer.UI.Components;
+using AimTrainer.UI.Toolkit;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -37,10 +37,10 @@ namespace AimTrainer.Tests.EditMode {
         public void StarSprite_PathMatchesRuntimeLookup() {
             // Путь в Resources дублируется литералом: тесты не видят редакторскую
             // сборку, а расхождение путей оставило бы звезду без картинки.
-            Assert.AreEqual("Sprites/Star", UiStar.SpriteResourcePath,
-                "Путь загрузки спрайта в UiStar должен совпадать с папкой Resources.");
+            Assert.AreEqual("Sprites/Star", ToolkitImages.StarResourcePath,
+                "Путь загрузки спрайта в ToolkitImages должен совпадать с папкой Resources.");
 
-            Assert.AreEqual("Assets/Resources/" + UiStar.SpriteResourcePath + ".png", SpritePath,
+            Assert.AreEqual("Assets/Resources/" + ToolkitImages.StarResourcePath + ".png", SpritePath,
                 "Файл спрайта должен лежать по тому же пути, что и ресурсная ссылка.");
         }
 

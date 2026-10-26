@@ -1,0 +1,24 @@
+/* Служебный слой поверх всего: затемнение перехода и счётчик кадров. */
+
+.overlay {
+    flex-grow: 1;
+}
+
+.overlay__fade {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--bg);
+    opacity: 0;
+}
+
+.overlay__fps {
+    position: absolute;
+    right: 24px;
+    top: 16px;
+    font-size: 18px;
+    color: var(--text-dim);
+    display: none;
+}

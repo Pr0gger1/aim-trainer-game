@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="row" class="setting-row">
+        <ui:Label name="caption" class="setting-row__caption" />
+        <ui:Toggle name="toggle" class="setting-row__toggle" />
+    </ui:VisualElement>
+</ui:UXML>

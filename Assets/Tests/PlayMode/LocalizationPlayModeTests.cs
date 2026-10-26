@@ -14,7 +14,9 @@ namespace AimTrainer.Tests.PlayMode {
     public sealed class LocalizationPlayModeTests {
         [UnityTest]
         public IEnumerator Strings_ResolveWithoutManualLocaleSetup() {
-            yield return LocalizationSettings.InitializationOperation;
+            // Таблица грузится асинхронно: на WebGL синхронный WaitForCompletion
+            // запрещён, поэтому T до готовности вернул бы ключ.
+            yield return Localization.WaitForReady();
 
             Assert.IsTrue(LocalizationSettings.HasSettings,
                 "Нет настроек локализации. Запустите Tools > Aim Trainer > Build Localization Table.");

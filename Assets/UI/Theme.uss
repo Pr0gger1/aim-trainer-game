@@ -1,0 +1,173 @@
+/* Палитра UI Toolkit.
+   Значения должны совпадать с Assets/Scripts/Core/Theme.cs: это единственный
+   способ, которым USS и палитра приложения остаются одним целым. Совпадение
+   проверяет EditMode-тест ToolkitThemeTests — иначе два источника цвета тихо
+   разъедутся, и заметить это можно только глазами.
+
+   Здесь только общее: палитра, шрифт, каркас экрана и элементы, которые
+   повторяются на нескольких экранах. Стили конкретного экрана лежат в его
+   папке: Assets/UI/Screens/<Screen>/<Screen>Screen.uss. */
+
+:root {
+    --bg: #0A0E16;
+    --surface: #121826;
+    --surface-raised: #1A2233;
+    --surface-dim: #0E1320;
+    --surface-danger: #3A2028;
+    --accent: #FF8A2A;
+    --accent-dim: #B05A14;
+    --on-accent: #1A1408;
+    --text-main: #F5F7FB;
+    --text-dim: #8A93A6;
+    --star: #FFC44D;
+    --star-empty: #2A3345;
+    --positive: #4FD08A;
+    --negative: #FF5A5A;
+    --button-normal: #1D2637;
+    --button-highlighted: #2A364C;
+    --button-disabled: #151B27;
+}
+
+/* Шрифт берётся из исходного TTF, а не из TMP-ассета: в пути
+   «Fonts & Materials/LiberationSans SDF» есть «&», и url() такой путь
+   не находит — Unity пишет «Font not found» и оставляет дефолтный шрифт.
+   Гарнитура та же, что у игровых подписей в мире. */
+.root {
+    flex-grow: 1;
+    -unity-font-definition: url("project://database/Assets/TextMesh%20Pro/Fonts/LiberationSans.ttf");
+}
+
+.screen {
+    background-color: var(--bg);
+    padding: 32px 64px 24px 64px;
+}
+
+.screen__header {
+    flex-shrink: 0;
+}
+
+.screen__title {
+    font-size: 64px;
+    -unity-font-style: bold;
+    color: var(--text-main);
+}
+
+.screen__subtitle {
+    font-size: 18px;
+    color: var(--text-dim);
+    margin-top: 6px;
+}
+
+/* Акцентная черта под заголовком: единственный декор шапки, общий для всех экранов. */
+.screen__rule {
+    width: 360px;
+    height: 3px;
+    background-color: var(--accent);
+    margin-top: 14px;
+}
+
+.screen__scroll {
+    flex-grow: 1;
+    margin-top: 24px;
+}
+
+.screen__content {
+    align-items: center;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.screen__footer {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 72px;
+    margin-top: 16px;
+}
+
+/* Три кнопки в подвале: назад слева, действие справа. */
+.screen__footer--split {
+    justify-content: space-between;
+}
+
+.screen__spacer {
+    flex-grow: 1;
+}
+
+.summary {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--text-main);
+    -unity-text-align: middle-center;
+}
+
+.summary--accent {
+    color: var(--accent);
+}
+
+.summary--small {
+    font-size: 18px;
+}
+
+/* Кнопка: размеры задаются модификатором, цвет — состоянием. */
+.button {
+    height: 56px;
+    padding: 0 24px;
+    font-size: 24px;
+    color: var(--text-main);
+    background-color: var(--button-normal);
+    -unity-text-align: middle-center;
+    border-width: 0;
+    border-radius: 6px;
+}
+
+.button:hover {
+    background-color: var(--button-highlighted);
+}
+
+.button:disabled {
+    background-color: var(--button-disabled);
+    color: var(--text-dim);
+}
+
+.button--accent {
+    background-color: var(--accent);
+    color: var(--on-accent);
+    -unity-font-style: bold;
+}
+
+.button--accent:hover {
+    background-color: var(--accent-dim);
+}
+
+.button--accent:disabled {
+    background-color: var(--button-disabled);
+    color: var(--text-dim);
+}
+
+.button--danger {
+    background-color: var(--surface-danger);
+}
+
+.button--large {
+    height: 66px;
+    font-size: 26px;
+}
+
+.button--footer {
+    width: 300px;
+}
+
+.button--wide {
+    width: 420px;
+}
+
+.caption {
+    font-size: 18px;
+    color: var(--text-dim);
+    margin-left: 16px;
+}
+
+.caption--accent {
+    color: var(--accent);
+}

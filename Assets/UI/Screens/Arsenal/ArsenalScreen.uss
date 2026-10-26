@@ -1,0 +1,77 @@
+/* Арсенал: карточка оружия с колонкой характеристик. */
+
+.weapon-card {
+    width: 1400px;
+    height: 220px;
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--surface);
+    margin-bottom: 20px;
+    padding-right: 24px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+}
+
+.weapon-card:hover {
+    background-color: var(--surface-raised);
+}
+
+.weapon-card--selected {
+    background-color: var(--surface-raised);
+    border-color: var(--accent);
+}
+
+.weapon-card--locked {
+    background-color: var(--surface-dim);
+}
+
+.weapon-card__stripe {
+    width: 6px;
+    height: 130px;
+    margin-left: 24px;
+    margin-right: 18px;
+}
+
+.weapon-card__text {
+    width: 520px;
+    flex-shrink: 0;
+}
+
+.weapon-card__title {
+    font-size: 34px;
+    -unity-font-style: bold;
+    color: var(--text-main);
+    white-space: normal;
+}
+
+.weapon-card__description {
+    font-size: 18px;
+    color: var(--text-dim);
+    white-space: normal;
+    margin-top: 8px;
+}
+
+.weapon-card__stats {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.weapon-card__column {
+    flex-grow: 1;
+}
+
+.weapon-card__stat {
+    font-size: 18px;
+    color: var(--text-dim);
+    white-space: normal;
+    margin-bottom: 18px;
+}
+
+.weapon-card--locked .weapon-card__title,
+.weapon-card--locked .weapon-card__stat {
+    color: var(--text-dim);
+}
+
+.weapon-card--locked .weapon-card__description {
+    color: rgba(138, 147, 166, 0.45);
+}

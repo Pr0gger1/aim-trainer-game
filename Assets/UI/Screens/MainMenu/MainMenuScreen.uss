@@ -1,0 +1,74 @@
+/* Главное меню: карточка по центру, декоративный прицел над кнопками. */
+
+.menu {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+.menu__decor {
+    width: 120px;
+    height: 120px;
+    margin-bottom: 20px;
+}
+
+.menu__decor-bar {
+    position: absolute;
+    background-color: var(--text-dim);
+}
+
+.menu__decor-bar--horizontal {
+    left: 0;
+    right: 0;
+    top: 59px;
+    height: 2px;
+}
+
+.menu__decor-bar--vertical {
+    top: 0;
+    bottom: 0;
+    left: 59px;
+    width: 2px;
+}
+
+.menu__decor-dot {
+    position: absolute;
+    left: 57px;
+    top: 57px;
+    width: 6px;
+    height: 6px;
+    background-color: var(--accent);
+}
+
+.menu__panel {
+    width: 520px;
+    background-color: var(--surface);
+    align-items: center;
+    padding: 24px 50px 30px 50px;
+}
+
+.menu__button {
+    width: 420px;
+    height: 74px;
+    margin-bottom: 18px;
+    font-size: 28px;
+}
+
+.menu__stats {
+    flex-direction: row;
+    height: 40px;
+    margin-top: 8px;
+}
+
+.menu__stat {
+    flex-grow: 1;
+    font-size: 18px;
+    color: var(--text-dim);
+    -unity-text-align: middle-center;
+}
+
+.menu__version {
+    font-size: 16px;
+    color: var(--text-dim);
+    -unity-text-align: middle-center;
+}

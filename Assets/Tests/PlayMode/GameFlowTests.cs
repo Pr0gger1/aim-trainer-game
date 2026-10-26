@@ -7,30 +7,39 @@ using AimTrainer.Progress;
 using AimTrainer.Scoring;
 using AimTrainer.Targets;
 using AimTrainer.UI;
-using AimTrainer.UI.Components;
 using AimTrainer.UI.Controllers;
+using AimTrainer.UI.Toolkit;
 using AimTrainer.Weapons;
 using NUnit.Framework;
-using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace AimTrainer.Tests.PlayMode {
     /// <summary>
     ///     Проверка игрового процесса в реальной сцене: загрузка экранов,
     ///     запуск попытки, появление мишеней и обновление интерфейса.
+    ///
+    ///     Экраны собраны на UI Toolkit, поэтому вместо обхода Transform-ов
+    ///     тест смотрит в дерево документа: имена элементов заданы разметкой,
+    ///     и проверка не зависит от того, как контроллер создал объекты.
     /// </summary>
     public sealed class GameFlowTests {
         private readonly byte[] _saveBackup = ReadSaveOrNull();
 
         [TearDown]
         public void TearDown() {
+            GameManager.Ensure().ClearResult();
+
             if (_saveBackup == null)
                 ProgressStore.Delete();
             else
                 File.WriteAllBytes(ProgressManager.SavePath, _saveBackup);
+
+            // Файл вернули, но ProgressManager держит данные в памяти:
+            // без перечитывания следующий тест увидит правки предыдущего.
+            ProgressManager.Reload();
         }
 
         private static GameManager StartGame() {
@@ -48,15 +57,18 @@ namespace AimTrainer.Tests.PlayMode {
         }
 
         [UnityTest]
-        public IEnumerator LevelMapScene_BuildsCardForEveryLevel() {
+        public IEnumerator LevelMapScene_BuildsRowForEveryLevel() {
             yield return LoadScene(SceneNames.LevelMap);
             yield return null;
 
             LevelMapController map = Object.FindAnyObjectByType<LevelMapController>();
             Assert.IsNotNull(map, "Карта уровней не найдена.");
 
-            int cards = map.GetComponentsInChildren<Image>(true).Length;
-            Assert.Greater(cards, 0, "Карта должна содержать карточки уровней.");
+            VisualElement tree = Tree(map);
+
+            Assert.IsNotNull(tree.Q<Label>("title"), "У карты нет заголовка: разметка не собралась.");
+            Assert.AreEqual(StartGame().Database.SortedLevels.Length, tree.Query("row").ToList().Count,
+                "Карта должна показать строку для каждого уровня.");
         }
 
         /// <summary>
@@ -71,11 +83,11 @@ namespace AimTrainer.Tests.PlayMode {
             LevelMapController map = Object.FindAnyObjectByType<LevelMapController>();
             Assert.IsNotNull(map, "Карта уровней не найдена.");
 
-            Assert.IsNotNull(UiStar.Sprite,
+            Assert.IsNotNull(ToolkitImages.Star,
                 "Спрайт звезды не загрузился: Assets/Resources/Sprites/Star.png должен импортироваться как Sprite.");
 
-            Assert.Greater(CountStarSprites(map), 0, "На карте уровней должны быть звёзды.");
-            AssertNoStarGlyphs(map);
+            Assert.Greater(CountStarSprites(Tree(map)), 0, "На карте уровней должны быть звёзды.");
+            AssertNoStarGlyphs(Tree(map));
         }
 
         [UnityTest]
@@ -86,7 +98,7 @@ namespace AimTrainer.Tests.PlayMode {
             ArsenalController arsenal = Object.FindAnyObjectByType<ArsenalController>();
             Assert.IsNotNull(arsenal);
 
-            Transform content = FindChild(arsenal.transform, "Content");
+            VisualElement content = Tree(arsenal).Q("content");
             Assert.IsNotNull(content, "Контейнер списка оружия не найден.");
 
             int expected = StartGame().Database.weapons.Length;
@@ -101,10 +113,10 @@ namespace AimTrainer.Tests.PlayMode {
             UpgradesController upgrades = Object.FindAnyObjectByType<UpgradesController>();
             Assert.IsNotNull(upgrades);
 
-            Transform content = FindChild(upgrades.transform, "Content");
-            Assert.IsNotNull(content, "Контейнер списка улучшений не найден.");
+            ListView list = Tree(upgrades).Q<ListView>("list");
+            Assert.IsNotNull(list, "Контейнер списка улучшений не найден.");
 
-            Assert.AreEqual(StartGame().Database.upgrades.Length, content.childCount,
+            Assert.AreEqual(StartGame().Database.upgrades.Length, list.itemsSource.Count,
                 "Экран должен показать все улучшения.");
         }
 
@@ -153,8 +165,8 @@ namespace AimTrainer.Tests.PlayMode {
             foreach (Target target in spawned) {
                 Vector3 position = target.transform.position;
                 bool inside = position.x >= min.x && position.x <= max.x
-                                                  && position.y >= min.y && position.y <= max.y
-                                                  && position.z >= min.z && position.z <= max.z;
+                                                   && position.y >= min.y && position.y <= max.y
+                                                   && position.z >= min.z && position.z <= max.z;
 
                 Assert.IsTrue(inside, $"Мишень вне области появления: {position}.");
             }
@@ -337,6 +349,31 @@ namespace AimTrainer.Tests.PlayMode {
         }
 
         [UnityTest]
+        public IEnumerator PauseMenu_ShowsPanel() {
+            GameManager game = StartGame();
+            game.SelectLevel(game.Database.FindLevel(1));
+
+            yield return LoadScene(SceneNames.Game);
+            yield return new WaitForSeconds(0.3f);
+
+            PauseModeController pause = Object.FindAnyObjectByType<PauseModeController>();
+            Assert.IsNotNull(pause);
+
+            pause.TogglePause();
+            yield return null;
+
+            VisualElement panel = Tree(pause).Q(className: "pause");
+
+            Assert.IsNotNull(panel, "В документе HUD нет панели .pause.");
+            Assert.AreEqual(DisplayStyle.Flex, panel.resolvedStyle.display,
+                "Панель паузы должна стать видимой, а не оставаться внутри скрытой обёртки шаблона.");
+            Assert.Greater(panel.layout.width, 0f, "У панели паузы нулевая ширина.");
+            Assert.Greater(panel.layout.height, 0f, "У панели паузы нулевая высота.");
+
+            pause.Continue();
+        }
+
+        [UnityTest]
         public IEnumerator GameScene_LimitedLevel_RestrictsShots() {
             GameManager game = StartGame();
 
@@ -382,6 +419,13 @@ namespace AimTrainer.Tests.PlayMode {
             Assert.IsNotNull(weapon);
 
             int shotsBefore = level.Score.Shots;
+            Camera camera = Camera.main;
+            Assert.IsNotNull(camera);
+
+            // Стреляем в стену позади игрока: иначе луч идёт по прицелу
+            // и может задеть мишень, а проверяется именно промах.
+            AimAt(camera, camera.transform.position - camera.transform.forward * 10f);
+
             Assert.IsTrue(weapon.TryFire(), "Оружие должно быть готово к выстрелу.");
 
             Assert.AreEqual(shotsBefore + 1, level.Score.Shots,
@@ -410,36 +454,96 @@ namespace AimTrainer.Tests.PlayMode {
             Assert.IsNotNull(weapon);
             Assert.IsNotNull(camera);
 
-            int guard = 0;
-            while (targets.ResolvedCount < entity.targetCount && guard++ < 400) {
+            // В batchmode кадры идут намного чаще, чем в редакторе, поэтому
+            // ограничение по числу кадров давало всего пару выстрелов за попытку.
+            // Считаем по игровому времени: появление и перезарядка живут в нём.
+            float deadline = Time.time + 40f;
+            float readyAt = 0f;
+            Target current = null;
+            int resolved = 0;
+
+            while (Time.time < deadline) {
                 Target target = FindAliveTarget(targets);
+
                 if (target == null) {
                     // Мишень ещё не появилась: ждём следующего спавна.
+                    current = null;
+                    yield return null;
+                    continue;
+                }
+
+                if (target != current) {
+                    current = target;
+
+                    // У мишени есть анимация появления: маленький коллайдер
+                    // в этот момент ловит луч только случайно, поэтому даём
+                    // ей дорасти — иначе точность падает ниже порога уровня.
+                    readyAt = Time.time + 0.2f;
+                }
+
+                if (Time.time < readyAt) {
                     yield return null;
                     continue;
                 }
 
                 AimAt(camera, target.transform.position);
-                yield return new WaitForFixedUpdate();
 
+                // Целимся и стреляем в одном кадре: FirstPersonController
+                // каждый Update возвращает камере своё направление взгляда,
+                // поэтому поворот из прошлого кадра к выстрелу уже потерян.
                 weapon.TryFire();
+                resolved = targets.ResolvedCount;
+
+                if (resolved >= entity.targetCount)
+                    break;
+
                 yield return null;
             }
 
-            Assert.GreaterOrEqual(targets.ResolvedCount, entity.targetCount,
-                $"Не все мишени поражены: {targets.ResolvedCount} из {entity.targetCount}.");
+            // Уровень завершается в Update следующим кадром. Результат читаем
+            // сразу, как он появился: сцена итогов загружается следом и
+            // LevelManager вместе с ней выгружается.
+            LevelResult result = null;
+            int hits = 0;
+            int shots = 0;
+            float accuracy = 0f;
 
-            Assert.AreEqual(entity.targetCount, level.Score.Hits,
+            while (level != null && Time.time < deadline) {
+                if (level.Result != null) {
+                    result = level.Result;
+                    hits = level.Score.Hits;
+                    shots = level.Score.Shots;
+                    accuracy = level.Score.Accuracy;
+                    break;
+                }
+
+                yield return null;
+            }
+
+            // Завершённый уровень сам уходит на экран итогов. Ждём перехода
+            // здесь: иначе корутина затемнения доиграет уже в следующем тесте
+            // и подменит ему сцену.
+            float transitionUntil = Time.realtimeSinceStartup + 5f;
+
+            while (SceneManager.GetActiveScene().name == SceneNames.Game &&
+                   Time.realtimeSinceStartup < transitionUntil) {
+                yield return null;
+            }
+
+            Assert.GreaterOrEqual(resolved, entity.targetCount,
+                $"Не все мишени поражены: {resolved} из {entity.targetCount}.");
+
+            Assert.AreEqual(entity.targetCount, hits,
                 "Все мишени должны засчитываться как попадания.");
 
-            Assert.Greater(level.Score.Shots, 0, "Выстрелы должны учитываться в счётчике.");
-            Assert.GreaterOrEqual(level.Score.Accuracy, entity.minAccuracy,
-                $"Точность {level.Score.Accuracy:0.#}% ниже требуемой {entity.minAccuracy}%.");
+            Assert.Greater(shots, 0, "Выстрелы должны учитываться в счётчике.");
+            Assert.GreaterOrEqual(accuracy, entity.minAccuracy,
+                $"Точность {accuracy:0.#}% ниже требуемой {entity.minAccuracy}%.");
 
-            Assert.IsNotNull(level.Result, "После завершения должен быть результат.");
-            Assert.GreaterOrEqual(level.Result.stars, 1,
-                $"Уровень не засчитан: счёт {level.Result.score}, звёзд {level.Result.stars}, " +
-                $"точность {level.Result.accuracy:0.#}%.");
+            Assert.IsNotNull(result, "После завершения должен быть результат.");
+            Assert.GreaterOrEqual(result.stars, 1,
+                $"Уровень не засчитан: счёт {result.score}, звёзд {result.stars}, " +
+                $"точность {result.accuracy:0.#}%.");
         }
 
         private static Target FindAliveTarget(TargetManager targets) {
@@ -477,18 +581,38 @@ namespace AimTrainer.Tests.PlayMode {
 
             Assert.IsTrue(UiManager.Exists, "Менеджер интерфейса должен существовать.");
 
+            // Служебный слой лежит поверх экранов, поэтому не должен
+            // перехватывать клики: иначе кнопки нижней панели не нажимаются.
+            UIDocument overlay = null;
+
+            foreach (UIDocument document in Object.FindObjectsByType<UIDocument>(
+                         FindObjectsSortMode.None)) {
+                if (document.rootVisualElement?.Q("fade") != null) {
+                    overlay = document;
+                    break;
+                }
+            }
+
+            Assert.IsNotNull(overlay, "Служебный слой с затемнением должен быть построен.");
+            Assert.AreEqual(PickingMode.Ignore, overlay.rootVisualElement.pickingMode,
+                "Корень служебного слоя не должен перехватывать клики.");
+
+            Assert.AreEqual(PickingMode.Ignore, overlay.rootVisualElement.Q("fade").pickingMode,
+                "Затемнение не должно перехватывать клики.");
+
             UiManager.SetCursorLocked(false);
 
-            Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "Курсор должен быть освобождён.");
-            Assert.IsTrue(Cursor.visible);
+            Assert.AreEqual(CursorLockMode.None, UnityEngine.Cursor.lockState, "Курсор должен быть освобождён.");
+            Assert.IsTrue(UnityEngine.Cursor.visible);
 
             yield return null;
         }
 
         [UnityTest]
         public IEnumerator ResultsScene_WithoutResult_ReturnsToLevelMap() {
-            // LastResult ещё не задавался: результата попытки нет.
-            StartGame();
+            // LastResult живёт в GameManager между тестами, поэтому «нет
+            // результата» задаётся явно, а не порядком выполнения.
+            GameManager.Ensure().ClearResult();
 
             yield return LoadScene(SceneNames.Results);
 
@@ -530,39 +654,51 @@ namespace AimTrainer.Tests.PlayMode {
             ResultsController results = Object.FindAnyObjectByType<ResultsController>();
             Assert.IsNotNull(results, "Экран результатов не найден.");
 
-            Assert.IsNotNull(UiStar.Sprite,
+            Assert.IsNotNull(ToolkitImages.Star,
                 "Спрайт звезды не загрузился: Assets/Resources/Sprites/Star.png должен импортироваться как Sprite.");
 
-            Assert.AreEqual(3, CountStarSprites(results),
+            Assert.AreEqual(3, CountStarSprites(Tree(results)),
                 "На экране результатов должно быть три звезды.");
 
-            AssertNoStarGlyphs(results);
+            AssertNoStarGlyphs(Tree(results));
+        }
+
+        /// <summary>Корень документа экрана: разметка — единственный источник имён элементов.</summary>
+        private static VisualElement Tree(Component controller) {
+            UIDocument document = controller.GetComponent<UIDocument>();
+
+            Assert.IsNotNull(document, $"У {controller.GetType().Name} нет UIDocument.");
+            Assert.IsNotNull(document.rootVisualElement, "UIDocument не построил дерево: проверьте PanelSettings.");
+
+            return document.rootVisualElement;
         }
 
         /// <summary>Считает элементы, нарисованные спрайтом звезды.</summary>
-        private static int CountStarSprites(Component root) {
+        private static int CountStarSprites(VisualElement root) {
             int stars = 0;
 
-            foreach (Image image in root.GetComponentsInChildren<Image>(true)) {
-                if (image.sprite == UiStar.Sprite)
+            root.Query<Image>().ForEach(image => {
+                if (image.sprite == ToolkitImages.Star)
                     stars++;
-            }
+            });
 
             return stars;
         }
 
         /// <summary>
         ///     Проверяет, что звёзды не набираются текстом: символа «★» в шрифте
-        ///     нет, и TextMeshPro показывал на его месте пустой квадрат.
+        ///     нет, и вместо него остаётся пустой квадрат.
         /// </summary>
-        private static void AssertNoStarGlyphs(Component root) {
-            foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true)) {
-                Assert.IsFalse(text.text.Contains("★"),
-                    $"Звёзды не должны набираться текстом: в шрифте нет символа «★» ({text.name}).");
-            }
+        private static void AssertNoStarGlyphs(VisualElement root) {
+            root.Query<Label>().ForEach(label => Assert.IsFalse(label.text.Contains("★"),
+                $"Звёзды не должны набираться текстом: в шрифте нет символа «★» ({label.name})."));
         }
 
         private static IEnumerator LoadScene(string sceneName) {
+            // Экраны заполняют подписи после асинхронной загрузки таблицы:
+            // без ожидания тест увидел бы разметку до работы контроллера.
+            yield return Localization.WaitForReady();
+
             SceneManager.LoadScene(sceneName);
             yield return null;
             yield return null;
@@ -570,26 +706,13 @@ namespace AimTrainer.Tests.PlayMode {
 
         /// <summary>Запускает игровую сцену с выбранным уровнем и ждёт её инициализации.</summary>
         private static IEnumerator StartLevel(LevelEntity level) {
+            yield return Localization.WaitForReady();
+
             GameManager.Ensure().SelectLevel(level);
 
             SceneManager.LoadScene(SceneNames.Game);
             yield return null;
             yield return new WaitForSeconds(0.4f);
-        }
-
-        /// <summary>Ищет потомка по имени на любой глубине: Transform.Find ищет только по прямым детям.</summary>
-        private static Transform FindChild(Transform root, string name) {
-            for (int i = 0; i < root.childCount; i++) {
-                Transform child = root.GetChild(i);
-                if (child.name == name)
-                    return child;
-
-                Transform deep = FindChild(child, name);
-                if (deep != null)
-                    return deep;
-            }
-
-            return null;
         }
 
         private static byte[] ReadSaveOrNull() {

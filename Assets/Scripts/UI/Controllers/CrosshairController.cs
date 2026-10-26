@@ -1,80 +1,58 @@
 using AimTrainer.Core;
 using AimTrainer.Progress;
-using AimTrainer.Weapons;
+using AimTrainer.UI.Toolkit;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
     ///     Прицел в центре экрана.
-    ///     Реагирует на выстрел, показывает заряд патрона и автоматически
-    ///     скрывается, когда поверх игры открыт интерфейс.
+    ///     Тускнеет без патронов и скрывается, когда поверх игры открыт
+    ///     интерфейс. Размер задаётся настройкой и от выстрела не меняется.
     /// </summary>
-    public sealed class CrosshairController : MonoBehaviour {
-        [SerializeField] private LevelManager level;
-        [SerializeField] private RectTransform crosshair;
-        [SerializeField] private Image[] segments;
-
-        [Header("Реакция на выстрел")] [SerializeField]
-        private float kickAmount = 14f;
-
-        [SerializeField] private float kickRecovery = 9f;
+    public sealed class CrosshairController : ToolkitScreen {
+        private LevelManager _level;
+        private VisualElement _crosshair;
         private float _baseScale = 1f;
 
-        private float _kick;
-
-        private void Awake() {
+        private void Start() {
+            _level = FindAnyObjectByType<LevelManager>();
             _baseScale = ProgressManager.CrosshairScale;
 
-            if (crosshair != null)
-                crosshair.localScale = Vector3.one * _baseScale;
+            if (!HasRoot) {
+                Debug.LogError("[Crosshair] UIDocument не построил дерево: " +
+                               "проверьте panelSettings и visualTreeAsset на объекте сцены.");
+                return;
+            }
+
+            _crosshair = Get("crosshair");
+            ApplyScale();
         }
 
         private void Update() {
-            if (!crosshair)
+            if (_crosshair == null)
                 return;
-
-            _kick = Mathf.MoveTowards(_kick, 0f, kickRecovery * Time.deltaTime);
-
-            float scale = _baseScale * (1f + _kick * 0.05f);
-            crosshair.localScale = Vector3.one * scale;
 
             UpdateColor();
         }
 
-        private void OnEnable() {
-            // Ссылка на оружие валидна сразу: это компонент той же сцены,
-            // поэтому подписка не зависит от порядка запуска менеджеров.
-            if (level?.Weapon != null)
-                level.Weapon.ShotFired += OnShotFired;
-        }
-
-        private void OnDisable() {
-            if (level?.Weapon != null)
-                level.Weapon.ShotFired -= OnShotFired;
-        }
-
-        private void OnShotFired() {
-            _kick = Mathf.Min(_kick + kickAmount, kickAmount * 4f);
-        }
-
-        /// <summary>Прицел тускнеет, когда патроны закончились.</summary>
-        private void UpdateColor() {
-            if (segments == null || segments.Length == 0 || level?.Weapon == null)
+        private void ApplyScale() {
+            if (_crosshair == null)
                 return;
 
-            WeaponController weapon = level.Weapon;
-            Color color = weapon.IsOutOfAmmo ? Theme.Negative : Theme.TextMain;
+            _crosshair.style.scale = new Scale(new Vector2(_baseScale, _baseScale));
+        }
 
-            foreach (Image segment in segments) {
-                if (segment != null)
-                    segment.color = color;
-            }
+        /// <summary>Прицел краснеет, когда патроны закончились.</summary>
+        private void UpdateColor() {
+            if (_level?.Weapon == null)
+                return;
+
+            ApplyClass(_crosshair, "crosshair--empty", _level.Weapon.IsOutOfAmmo);
         }
 
         public void SetVisible(bool visible) {
-            if (crosshair != null)
-                crosshair.gameObject.SetActive(visible);
+            Show(_crosshair, visible);
         }
     }
 }

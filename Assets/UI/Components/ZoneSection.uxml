@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="section" class="zone">
+        <ui:Label name="zoneTitle" class="zone__title" />
+        <ui:VisualElement name="rows" />
+    </ui:VisualElement>
+</ui:UXML>

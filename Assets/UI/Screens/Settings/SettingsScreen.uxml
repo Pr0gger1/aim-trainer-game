@@ -1,0 +1,31 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Template name="ActionRow" src="project://database/Assets/UI/Components/ActionRow.uxml?fileID=9197481963319205126&amp;guid=c8f7d810cf67881459f956533603f8cb&amp;type=3#ActionRow"/>
+    <ui:Template name="Header" src="project://database/Assets/UI/Components/Header.uxml?fileID=9197481963319205126&amp;guid=c0eb3632e40f99090991b939887dcd8f&amp;type=3#Header"/>
+    <ui:Template name="SliderRow" src="project://database/Assets/UI/Components/SliderRow.uxml?fileID=9197481963319205126&amp;guid=1694496d9daf9a4deae492dc00370e80&amp;type=3#SliderRow"/>
+    <ui:Template name="ToggleRow" src="project://database/Assets/UI/Components/ToggleRow.uxml?fileID=9197481963319205126&amp;guid=c3ceb4c7e5eafa7ebb2d6706605d50b6&amp;type=3#ToggleRow"/>
+    <Style src="../../Theme.uss" />
+    <Style src="SettingsScreen.uss" />
+    <ui:VisualElement name="screen" class="root screen">
+        <ui:Instance template="Header" name="header"/>
+        <ui:ScrollView name="scroll" mode="Vertical" class="screen__scroll">
+            <ui:VisualElement name="content" class="screen__content">
+                <ui:Instance template="SliderRow" name="masterVolume"/>
+                <ui:Instance template="SliderRow" name="sfxVolume"/>
+                <ui:Instance template="SliderRow" name="musicVolume"/>
+                <ui:Instance template="SliderRow" name="sensitivity"/>
+                <ui:Instance template="SliderRow" name="crosshairScale"/>
+                <ui:Instance template="ToggleRow" name="invertPitch">
+                    <AttributeOverrides element-name="toggle" value="false"/>
+                </ui:Instance>
+                <ui:Instance template="ToggleRow" name="showFps"/>
+                <ui:Instance template="ActionRow" name="reset"/>
+            </ui:VisualElement>
+        </ui:ScrollView>
+        <ui:VisualElement name="footer" class="screen__footer">
+            <ui:Button name="back" class="button button--large button--footer"/>
+            <ui:VisualElement name="spacer" class="screen__spacer"/>
+            <ui:Label name="savePath" class="caption"/>
+            <ui:Label name="credits" class="caption caption--accent"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

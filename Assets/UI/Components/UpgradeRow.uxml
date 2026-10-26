@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="row" class="upgrade-row">
+        <ui:VisualElement name="stripe" class="upgrade-row__stripe" />
+
+        <ui:VisualElement name="text" class="upgrade-row__text">
+            <ui:Label name="title" class="upgrade-row__title" />
+            <ui:Label name="description" class="upgrade-row__description" />
+            <ui:VisualElement name="pips" class="upgrade-row__pips" />
+        </ui:VisualElement>
+
+        <ui:Label name="effect" class="upgrade-row__effect" />
+
+        <ui:VisualElement name="buyBlock" class="upgrade-row__buy">
+            <ui:Button name="buy" class="button upgrade-row__buy-button" />
+            <ui:Label name="cost" class="upgrade-row__cost" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

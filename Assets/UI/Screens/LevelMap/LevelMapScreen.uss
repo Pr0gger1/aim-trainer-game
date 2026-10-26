@@ -1,0 +1,95 @@
+/* Карта уровней: зона — общая карточка, внутри неё строки испытаний. */
+
+.zone {
+    width: 1444px;
+    background-color: rgba(18, 24, 38, 0.6);
+    padding: 20px 28px 14px 28px;
+    margin-bottom: 20px;
+}
+
+.zone__title {
+    font-size: 34px;
+    -unity-font-style: bold;
+    color: var(--accent);
+    margin-bottom: 14px;
+}
+
+.level-row {
+    width: 1388px;
+    height: 104px;
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--surface);
+    margin-bottom: 14px;
+    padding-right: 24px;
+}
+
+.level-row:hover {
+    background-color: var(--surface-raised);
+}
+
+.level-row--completed {
+    background-color: var(--surface-raised);
+}
+
+.level-row--locked {
+    background-color: var(--surface-dim);
+}
+
+.level-row__stripe {
+    width: 6px;
+    height: 64px;
+    margin-left: 26px;
+    margin-right: 16px;
+}
+
+.level-row__number {
+    width: 90px;
+    font-size: 46px;
+    -unity-font-style: bold;
+    color: var(--text-main);
+}
+
+.level-row__text {
+    flex-grow: 1;
+}
+
+.level-row__title {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: var(--text-main);
+}
+
+.level-row__type {
+    font-size: 18px;
+    color: var(--text-dim);
+    margin-top: 4px;
+}
+
+.level-row__best {
+    width: 300px;
+    font-size: 24px;
+    color: var(--positive);
+}
+
+.level-row__stars {
+    flex-direction: row;
+    width: 160px;
+    flex-shrink: 0;
+}
+
+.level-row__star {
+    width: 38px;
+    height: 38px;
+    margin-right: 8px;
+}
+
+.level-row--locked .level-row__number,
+.level-row--locked .level-row__title,
+.level-row--locked .level-row__best {
+    color: var(--text-dim);
+}
+
+.level-row--locked .level-row__type {
+    color: rgba(138, 147, 166, 0.5);
+}

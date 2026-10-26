@@ -1,0 +1,24 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="card" class="weapon-card">
+        <ui:VisualElement name="stripe" class="weapon-card__stripe" />
+
+        <ui:VisualElement class="weapon-card__text">
+            <ui:Label name="title" class="weapon-card__title" />
+            <ui:Label name="description" class="weapon-card__description" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="weapon-card__stats">
+            <ui:VisualElement class="weapon-card__column">
+                <ui:Label name="stat0" class="weapon-card__stat" />
+                <ui:Label name="stat1" class="weapon-card__stat" />
+                <ui:Label name="stat2" class="weapon-card__stat" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="weapon-card__column">
+                <ui:Label name="stat3" class="weapon-card__stat" />
+                <ui:Label name="stat4" class="weapon-card__stat" />
+                <ui:Label name="stat5" class="weapon-card__stat" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

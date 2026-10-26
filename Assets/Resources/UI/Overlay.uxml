@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="../../UI/Theme.uss" />
+    <Style src="Overlay.uss" />
+
+    <ui:VisualElement name="overlay" class="root overlay" picking-mode="Ignore">
+        <ui:VisualElement name="fade" class="overlay__fade" picking-mode="Ignore" />
+        <ui:Label name="fps" class="overlay__fps" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

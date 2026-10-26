@@ -1,0 +1,88 @@
+/* Результаты: карточка с итогом, звёздами и таблицей чисел. */
+
+.results {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+.results__panel {
+    align-items: center;
+}
+
+.results__headline {
+    font-size: 34px;
+    -unity-font-style: bold;
+    color: var(--text-main);
+}
+
+.results__level {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--text-dim);
+    margin-top: 6px;
+}
+
+.results__stars {
+    flex-direction: row;
+    align-items: center;
+    height: 120px;
+    margin-top: 18px;
+    margin-bottom: 10px;
+}
+
+.results__star {
+    width: 96px;
+    height: 96px;
+    margin-left: 12px;
+    margin-right: 12px;
+}
+
+.results__verdict {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--accent);
+}
+
+.results__note {
+    font-size: 18px;
+    color: var(--text-dim);
+    margin-top: 8px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    max-width: 1200px;
+}
+
+.results__reward {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--text-dim);
+    margin-top: 6px;
+}
+
+.results__stats {
+    flex-direction: row;
+    margin-top: 20px;
+}
+
+.results__stat {
+    width: 240px;
+    align-items: center;
+}
+
+.results__stat-value {
+    font-size: 34px;
+    -unity-font-style: bold;
+    color: var(--text-main);
+}
+
+.results__stat-value--secondary {
+    font-size: 24px;
+    color: var(--text-dim);
+}
+
+.results__stat-caption {
+    font-size: 18px;
+    color: var(--text-dim);
+    margin-top: 2px;
+}

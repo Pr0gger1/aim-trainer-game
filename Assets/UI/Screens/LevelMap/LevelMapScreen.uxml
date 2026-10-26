@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="../../Theme.uss" />
+    <Style src="LevelMapScreen.uss" />
+
+    <ui:Template name="Header" src="../../Components/Header.uxml" />
+
+    <ui:VisualElement name="screen" class="root screen">
+        <ui:Instance template="Header" name="header" />
+
+        <ui:Label name="summary" class="summary" />
+        <ui:Label name="credits" class="summary summary--accent summary--small" />
+
+        <ui:ScrollView name="scroll" class="screen__scroll" mode="Vertical">
+            <ui:VisualElement name="content" class="screen__content" />
+        </ui:ScrollView>
+
+        <ui:VisualElement name="footer" class="screen__footer">
+            <ui:Button name="back" class="button button--large button--footer" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

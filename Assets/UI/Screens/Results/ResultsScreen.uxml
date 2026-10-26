@@ -1,0 +1,60 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="../../Theme.uss" />
+    <Style src="ResultsScreen.uss" />
+
+    <ui:Template name="Header" src="../../Components/Header.uxml" />
+
+    <ui:VisualElement name="screen" class="root screen">
+        <ui:Instance template="Header" name="header" />
+
+        <ui:VisualElement name="body" class="results">
+            <ui:VisualElement name="panel" class="results__panel">
+                <ui:Label name="headline" class="results__headline" />
+                <ui:Label name="level" class="results__level" />
+
+                <ui:VisualElement name="stars" class="results__stars">
+                    <ui:Image name="star0" class="results__star" />
+                    <ui:Image name="star1" class="results__star" />
+                    <ui:Image name="star2" class="results__star" />
+                </ui:VisualElement>
+
+                <ui:Label name="verdict" class="results__verdict" />
+                <ui:Label name="note" class="results__note" />
+                <ui:Label name="reward" class="results__reward" />
+
+                <ui:VisualElement name="stats" class="results__stats">
+                    <ui:VisualElement class="results__stat">
+                        <ui:Label name="score" class="results__stat-value" />
+                        <ui:Label name="scoreCaption" class="results__stat-caption" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="results__stat">
+                        <ui:Label name="accuracy" class="results__stat-value" />
+                        <ui:Label name="accuracyCaption" class="results__stat-caption" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="results__stat">
+                        <ui:Label name="time" class="results__stat-value" />
+                        <ui:Label name="timeCaption" class="results__stat-caption" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="results__stat">
+                        <ui:Label name="hits" class="results__stat-value results__stat-value--secondary" />
+                        <ui:Label name="hitsCaption" class="results__stat-caption" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="results__stat">
+                        <ui:Label name="misses" class="results__stat-value results__stat-value--secondary" />
+                        <ui:Label name="missesCaption" class="results__stat-caption" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="results__stat">
+                        <ui:Label name="combo" class="results__stat-value results__stat-value--secondary" />
+                        <ui:Label name="comboCaption" class="results__stat-caption" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="footer" class="screen__footer screen__footer--split">
+            <ui:Button name="menu" class="button button--large button--footer" />
+            <ui:Button name="again" class="button button--large button--footer" />
+            <ui:Button name="next" class="button button--large button--footer button--accent" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

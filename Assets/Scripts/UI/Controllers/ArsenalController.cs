@@ -1,45 +1,83 @@
+using System.Collections;
 using System.Collections.Generic;
 using AimTrainer.Core;
 using AimTrainer.Data;
-using AimTrainer.UI.Components;
-using TMPro;
+using AimTrainer.UI.Toolkit;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
     ///     Арсенал.
     ///     Показывает характеристики каждого типа оружия и позволяет выбрать,
     ///     с каким оружием пройти выбранный уровень.
+    ///
+    ///     Карточка оружия — шаблон WeaponCard.uxml. Выбранная карточка получает
+    ///     класс состояния, а не отдельную рамку-компонент: подсветка задана
+    ///     в USS рядом с остальными цветами.
     /// </summary>
-    public sealed class ArsenalController : MonoBehaviour {
-        private const float CardWidth = 1400f;
-        private const float CardHeight = 220f;
+    public sealed class ArsenalController : ToolkitScreen {
+        [SerializeField] private VisualTreeAsset cardTemplate;
 
-        /// <summary>Характеристики оружия раскладываются в две колонки по три строки.</summary>
-        private static readonly UiGrid StatGrid = UiGrid.Even(
-            2, 620, 50, 390, 32, 400, 44);
-
-        [SerializeField] private Transform content;
-        [SerializeField] private TextMeshProUGUI levelLabel;
-        [SerializeField] private TextMeshProUGUI totalScoreLabel;
-        [SerializeField] private Button startButton;
-        [SerializeField] private GameObject startHint;
-        private readonly List<CardWidgets> _cards = new List<CardWidgets>();
-
+        private readonly List<CardBinding> _cards = new List<CardBinding>();
         private GameManager _game;
+        private Button _start;
 
-        private void Start() {
+        private IEnumerator Start() {
+            yield return Localization.WaitForReady();
+
             _game = GameManager.Ensure();
+
+            if (!HasRoot) {
+                Debug.LogError("[Arsenal] UIDocument не построил дерево: " +
+                               "проверьте panelSettings и visualTreeAsset на объекте сцены.");
+                yield break;
+            }
+
+            BindHeader(Localization.ArsenalScreen.Title, Localization.ArsenalScreen.Subtitle);
+            BindFooter("back", Localization.Common.Back, MenuDestination.MainMenu);
+            BindStart();
             Build();
         }
 
+        private void BindStart() {
+            _start = GetButton("start");
+
+            if (_start == null) {
+                LogMissing("start");
+                return;
+            }
+
+            _start.text = Localization.T(Localization.MainMenu.Start);
+            HookFeedback(_start);
+            _start.clicked += () => ToolkitNavigation.Go(MenuDestination.StartLevel);
+        }
+
         private void Build() {
+            VisualElement content = Get("content");
+
+            if (content == null) {
+                LogMissing("content");
+                return;
+            }
+
+            content.Clear();
+            _cards.Clear();
+
             if (_game?.Database == null)
                 return;
 
-            foreach (WeaponEntity weapon in OrderedWeapons())
-                _cards.Add(BuildCard(weapon));
+            if (cardTemplate == null) {
+                Debug.LogError("[Arsenal] Не назначен шаблон карточки cardTemplate.");
+                return;
+            }
+
+            foreach (WeaponEntity weapon in OrderedWeapons()) {
+                TemplateContainer card = cardTemplate.Instantiate();
+                BindCard(card, weapon);
+                content.Add(card);
+                _cards.Add(new CardBinding(weapon, card));
+            }
 
             RefreshSelection();
         }
@@ -59,65 +97,35 @@ namespace AimTrainer.UI.Controllers {
             return weapons;
         }
 
-        private CardWidgets BuildCard(WeaponEntity weapon) {
+        private void BindCard(VisualElement card, WeaponEntity weapon) {
             bool unlocked = _game.IsWeaponUnlocked(weapon);
-            bool selected = _game.SelectedWeapon == weapon;
 
-            UiPanel card = UiKit.Row(content, weapon.id, BackgroundFor(selected, unlocked), CardWidth, CardHeight);
+            ApplyClass(card, "weapon-card--locked", !unlocked);
 
-            card.Stripe(weapon.tint).At(UiEdge.MiddleLeft, 24).Size(6, 130);
+            VisualElement stripe = card.Q("stripe");
 
-            // Название и описание переносятся: без переноса длинный текст
-            // выходит за карточку и наезжает на колонку характеристик.
-            card.Text("Title", TitleFor(weapon, unlocked))
-                .Font(34, unlocked ? Theme.TextMain : Theme.TextDim).Bold().Wrap()
-                .At(UiEdge.MiddleLeft, 48, 60).Size(520, 96);
+            if (stripe != null)
+                stripe.style.backgroundColor = weapon.tint;
 
-            card.Text("Description", DescriptionFor(weapon, unlocked))
-                .Font(Theme.FontCaption, Theme.TextDim).Wrap()
-                .At(UiEdge.MiddleLeft, 48, -50).Size(520, 60);
+            SetText(card, "title", TitleFor(weapon, unlocked));
+            SetText(card, "description", DescriptionFor(weapon, unlocked));
 
             string[] stats = StatsFor(weapon);
-            for (int i = 0; i < stats.Length; i++) {
-                card.Text($"Stat{i}", stats[i])
-                    .Font(Theme.FontCaption, unlocked ? Theme.TextDim : Theme.WithAlpha(Theme.TextDim, 0.45f))
-                    .Wrap()
-                    .AtCell(StatGrid, i);
+
+            for (int i = 0; i < stats.Length; i++)
+                SetText(card, $"stat{i}", stats[i]);
+
+            if (unlocked) {
+                HookFeedback(card);
+                OnClick(card, () => Select(weapon));
             }
-
-            Outline outline = card.GameObject.AddComponent<Outline>();
-            outline.effectColor = Theme.Accent;
-            outline.effectDistance = new Vector2(2f, -2f);
-            outline.enabled = selected;
-
-            card.GameObject.AddComponent<Button>();
-            card.GameObject.AddComponent<UiFeedback>();
-
-            Button button = card.GameObject.GetComponent<Button>();
-            button.targetGraphic = card.Image;
-            UiKit.ApplyButtonColors(button);
-            button.interactable = unlocked;
-
-            if (unlocked)
-                button.onClick.AddListener(() => Select(weapon));
-
-            return new CardWidgets {
-                Weapon = weapon,
-                Outline = outline,
-                Button = button
-            };
-        }
-
-        private static Color BackgroundFor(bool selected, bool unlocked) {
-            return selected ? Theme.SurfaceRaised
-                : unlocked ? Theme.Surface
-                : Theme.SurfaceDim;
         }
 
         private static string TitleFor(WeaponEntity weapon, bool unlocked) {
             return unlocked
                 ? Localization.T(weapon.displayName).ToUpperInvariant()
-                : Localization.F(Localization.ArsenalScreen.LockedTitle, Localization.T(weapon.displayName).ToUpperInvariant());
+                : Localization.F(Localization.ArsenalScreen.LockedTitle,
+                    Localization.T(weapon.displayName).ToUpperInvariant());
         }
 
         private static string DescriptionFor(WeaponEntity weapon, bool unlocked) {
@@ -143,30 +151,32 @@ namespace AimTrainer.UI.Controllers {
         }
 
         private void RefreshSelection() {
-            foreach (CardWidgets card in _cards)
-                card.Outline.enabled = card.Weapon == _game.SelectedWeapon;
+            foreach (CardBinding card in _cards)
+                ApplyClass(card.Card, "weapon-card--selected", card.Weapon == _game.SelectedWeapon);
 
-            if (levelLabel != null && _game.SelectedLevel != null) {
-                levelLabel.text =
+            if (_game.SelectedLevel != null) {
+                SetText("level",
                     Localization.F(Localization.ArsenalScreen.SelectedLevel,
                         _game.SelectedLevel.number,
-                        _game.SelectedLevel.TypeLabel.ToUpperInvariant());
+                        _game.SelectedLevel.TypeLabel.ToUpperInvariant()));
             }
 
-            if (totalScoreLabel != null && _game.Database != null)
-                totalScoreLabel.text = Localization.F(Localization.ArsenalScreen.TotalScore, $"{_game.Database.TotalScore:N0}");
+            if (_game.Database != null)
+                SetText("totalScore", Localization.F(Localization.ArsenalScreen.TotalScore,
+                    $"{_game.Database.TotalScore:N0}"));
 
-            if (startButton != null)
-                startButton.interactable = _game.SelectedLevel != null;
-
-            if (startHint != null)
-                startHint.SetActive(_game.SelectedLevel == null);
+            if (_start != null)
+                _start.SetEnabled(_game.SelectedLevel != null);
         }
 
-        private sealed class CardWidgets {
-            public Button Button;
-            public Outline Outline;
-            public WeaponEntity Weapon;
+        private readonly struct CardBinding {
+            public CardBinding(WeaponEntity weapon, VisualElement card) {
+                Weapon = weapon;
+                Card = card;
+            }
+
+            public WeaponEntity Weapon { get; }
+            public VisualElement Card { get; }
         }
     }
 }

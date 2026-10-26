@@ -1,45 +1,71 @@
+using System.Collections;
 using AimTrainer.Audio;
 using AimTrainer.Core;
-using TMPro;
+using AimTrainer.UI.Toolkit;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace AimTrainer.UI.Controllers {
     /// <summary>
     ///     Главное меню.
-    ///     Навигация между разделами задана в сцене постоянными слушателями,
-    ///     поэтому в коде остаются запуск музыки и сводка по прогрессу.
+    ///     Кнопки и их звук наведения описаны разметкой; контроллер подписывает
+    ///     их на разделы по перечислению и обновляет сводку прогресса.
     /// </summary>
-    public sealed class MainMenuController : MonoBehaviour {
-        [SerializeField] private TextMeshProUGUI creditsLabel;
-        [SerializeField] private TextMeshProUGUI starsLabel;
-        [SerializeField] private TextMeshProUGUI weaponLabel;
+    public sealed class MainMenuController : ToolkitScreen {
+        private GameManager _game;
 
-        private void Start() {
-            GameManager game = GameManager.Ensure();
+        private IEnumerator Start() {
+            yield return Localization.WaitForReady();
+
+            _game = GameManager.Ensure();
+
+            if (!HasRoot) {
+                Debug.LogError("[MainMenu] UIDocument не построил дерево: " +
+                               "проверьте panelSettings и visualTreeAsset на объекте сцены.");
+                yield break;
+            }
 
             if (AudioManager.Exists)
                 AudioManager.Instance.PlayMusic("MenuTheme");
 
-            RefreshSummary(game);
+            BindHeader(Localization.MainMenu.Title, Localization.MainMenu.Subtitle);
+            SetText("version", Localization.T(Localization.MainMenu.Version));
+
+            BindButton("start", Localization.MainMenu.Start, MenuDestination.StartLevel);
+            BindButton("levelMap", Localization.MainMenu.LevelMap, MenuDestination.LevelMap);
+            BindButton("arsenal", Localization.MainMenu.Arsenal, MenuDestination.Arsenal);
+            BindButton("upgrades", Localization.MainMenu.Upgrades, MenuDestination.Upgrades);
+            BindButton("settings", Localization.MainMenu.Settings, MenuDestination.Settings);
+            BindButton("quit", Localization.MainMenu.Quit, MenuDestination.Quit);
+
+            RefreshSummary(_game);
+        }
+
+        private void BindButton(string elementName, string key, MenuDestination destination) {
+            Button button = GetButton(elementName);
+
+            if (button == null) {
+                LogMissing(elementName);
+                return;
+            }
+
+            button.text = Localization.T(key);
+            HookFeedback(button);
+            button.clicked += () => ToolkitNavigation.Go(destination);
         }
 
         private void RefreshSummary(GameManager game) {
             if (game?.Database == null)
                 return;
 
-            if (creditsLabel != null)
-                creditsLabel.text = Localization.F(Localization.Common.Credits, $"{game.Credits:N0}");
+            SetText("credits", Localization.F(Localization.Common.Credits, $"{game.Credits:N0}"));
+            SetText("stars", Localization.F(Localization.Common.Stars, game.Database.EarnedStars, game.Database.TotalStars));
 
-            if (starsLabel != null)
-                starsLabel.text = Localization.F(Localization.Common.Stars, game.Database.EarnedStars, game.Database.TotalStars);
+            string weapon = game.SelectedWeapon != null
+                ? Localization.T(game.SelectedWeapon.displayName).ToUpperInvariant()
+                : "—";
 
-            if (weaponLabel != null) {
-                string name = game.SelectedWeapon != null
-                    ? Localization.T(game.SelectedWeapon.displayName).ToUpperInvariant()
-                    : "—";
-                
-                weaponLabel.text = Localization.F(Localization.MainMenu.Weapon, name);
-            }
+            SetText("weapon", Localization.F(Localization.MainMenu.Weapon, weapon));
         }
     }
 }

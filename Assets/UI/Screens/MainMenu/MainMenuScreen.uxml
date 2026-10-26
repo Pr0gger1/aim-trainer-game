@@ -1,0 +1,35 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="../../Theme.uss" />
+    <Style src="MainMenuScreen.uss" />
+
+    <ui:Template name="Header" src="../../Components/Header.uxml" />
+
+    <ui:VisualElement name="screen" class="root screen">
+        <ui:Instance template="Header" name="header" />
+
+        <ui:VisualElement name="body" class="menu">
+            <ui:VisualElement name="decor" class="menu__decor">
+                <ui:VisualElement class="menu__decor-bar menu__decor-bar--horizontal" />
+                <ui:VisualElement class="menu__decor-bar menu__decor-bar--vertical" />
+                <ui:VisualElement class="menu__decor-dot" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="panel" class="menu__panel">
+                <ui:Button name="start" class="button button--accent menu__button" />
+                <ui:Button name="levelMap" class="button menu__button" />
+                <ui:Button name="arsenal" class="button menu__button" />
+                <ui:Button name="upgrades" class="button menu__button" />
+                <ui:Button name="settings" class="button menu__button" />
+                <ui:Button name="quit" class="button menu__button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="stats" class="menu__stats">
+            <ui:Label name="credits" class="menu__stat" />
+            <ui:Label name="stars" class="menu__stat" />
+            <ui:Label name="weapon" class="menu__stat" />
+        </ui:VisualElement>
+
+        <ui:Label name="version" class="menu__version" />
+    </ui:VisualElement>
+</ui:UXML>

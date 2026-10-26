@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="wrapper" class="pause__wrapper">
+        <ui:VisualElement name="pause" class="pause">
+            <ui:VisualElement class="pause__dim"/>
+            <ui:VisualElement name="panel" class="pause__panel">
+                <ui:Label name="title" class="pause__title"/>
+                <ui:Label name="subtitle" class="pause__subtitle"/>
+                <ui:Button name="resume" class="button button--large button--accent pause__button"/>
+                <ui:Button name="restart" class="button button--large pause__button"/>
+                <ui:Button name="exit" class="button button--large pause__button"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

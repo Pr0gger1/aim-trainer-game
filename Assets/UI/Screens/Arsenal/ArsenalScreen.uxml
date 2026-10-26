@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="../../Theme.uss" />
+    <Style src="ArsenalScreen.uss" />
+
+    <ui:Template name="Header" src="../../Components/Header.uxml" />
+
+    <ui:VisualElement name="screen" class="root screen">
+        <ui:Instance template="Header" name="header" />
+
+        <ui:Label name="level" class="summary summary--small" />
+        <ui:Label name="totalScore" class="summary summary--accent summary--small" />
+
+        <ui:ScrollView name="scroll" class="screen__scroll" mode="Vertical">
+            <ui:VisualElement name="content" class="screen__content" />
+        </ui:ScrollView>
+
+        <ui:VisualElement name="footer" class="screen__footer screen__footer--split">
+            <ui:Button name="back" class="button button--large button--wide" />
+            <ui:Button name="start" class="button button--large button--wide button--accent" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

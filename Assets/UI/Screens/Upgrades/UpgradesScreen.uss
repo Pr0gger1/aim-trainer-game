@@ -1,0 +1,84 @@
+/* Список улучшений: ListView переиспользует один и тот же элемент строки,
+   поэтому вся раскладка строки живёт в USS, а не в коде контроллера. */
+
+.upgrade-list {
+    flex-grow: 1;
+    margin-top: 24px;
+}
+
+.upgrade-row {
+    height: 176px;
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--surface);
+    margin-bottom: 14px;
+    padding-left: 24px;
+    padding-right: 20px;
+}
+
+.upgrade-row:hover {
+    background-color: var(--surface-raised);
+}
+
+.upgrade-row__stripe {
+    width: 6px;
+    height: 96px;
+    margin-right: 18px;
+}
+
+.upgrade-row__text {
+    flex-grow: 1;
+}
+
+.upgrade-row__title {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: var(--text-main);
+}
+
+.upgrade-row__description {
+    font-size: 18px;
+    color: var(--text-dim);
+    white-space: normal;
+    margin-top: 6px;
+}
+
+.upgrade-row__pips {
+    flex-direction: row;
+    margin-top: 10px;
+}
+
+.pip {
+    width: 28px;
+    height: 8px;
+    margin-right: 8px;
+    background-color: var(--button-disabled);
+}
+
+.pip--on {
+    background-color: var(--accent);
+}
+
+.upgrade-row__effect {
+    width: 340px;
+    font-size: 24px;
+    color: var(--accent);
+    margin-left: 24px;
+}
+
+.upgrade-row__buy {
+    width: 260px;
+    margin-left: 24px;
+}
+
+.upgrade-row__buy-button {
+    height: 70px;
+    -unity-text-align: middle-center;
+}
+
+.upgrade-row__cost {
+    font-size: 18px;
+    color: var(--text-dim);
+    -unity-text-align: middle-center;
+    margin-top: 6px;
+}

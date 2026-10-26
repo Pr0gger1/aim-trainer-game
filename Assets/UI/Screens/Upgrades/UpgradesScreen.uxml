@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="../../Theme.uss" />
+    <Style src="UpgradesScreen.uss" />
+
+    <ui:Template name="Header" src="../../Components/Header.uxml" />
+
+    <ui:VisualElement name="screen" class="root screen">
+        <ui:Instance template="Header" name="header" />
+
+        <ui:ListView name="list" class="upgrade-list" />
+
+        <ui:VisualElement name="footer" class="screen__footer">
+            <ui:Button name="back" class="button button--large button--footer" />
+            <ui:VisualElement name="spacer" class="screen__spacer" />
+            <ui:Label name="credits" class="caption caption--accent" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

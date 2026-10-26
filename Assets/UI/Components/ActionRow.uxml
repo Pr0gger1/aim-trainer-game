@@ -1,0 +1,5 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="row" class="setting-row setting-row--action">
+        <ui:Button name="action" class="button button--danger" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,217 @@
+/* Игровой интерфейс: панели по краям, центр свободен для прицела. */
+
+.hud {
+    flex-grow: 1;
+}
+
+.hud__topbar {
+    height: 150px;
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(10, 14, 22, 0.85);
+    padding-left: 32px;
+    padding-right: 32px;
+}
+
+.hud__level {
+    width: 33%;
+    font-size: 18px;
+    color: var(--text-dim);
+}
+
+.hud__timer {
+    width: 34%;
+    font-size: 66px;
+    -unity-font-style: bold;
+    color: var(--text-main);
+    -unity-text-align: middle-center;
+}
+
+.hud__score {
+    width: 33%;
+    font-size: 50px;
+    -unity-font-style: bold;
+    color: var(--accent);
+    -unity-text-align: middle-right;
+}
+
+.hud__panel {
+    position: absolute;
+    background-color: rgba(10, 14, 22, 0.8);
+    padding: 16px;
+}
+
+.hud__stats {
+    left: 60px;
+    bottom: 60px;
+    width: 330px;
+    height: 200px;
+}
+
+.hud__weapon {
+    right: 60px;
+    bottom: 60px;
+    width: 360px;
+    height: 170px;
+}
+
+.hud__line {
+    font-size: 18px;
+    color: var(--text-main);
+    margin-bottom: 6px;
+}
+
+.hud__line--dim {
+    color: var(--text-dim);
+}
+
+.hud__line--accent {
+    color: var(--accent);
+}
+
+.hud__bar {
+    height: 4px;
+    background-color: var(--button-normal);
+    margin-top: 8px;
+}
+
+.hud__bar-fill {
+    height: 100%;
+    width: 0;
+    background-color: var(--accent);
+}
+
+.hud__bonuses {
+    position: absolute;
+    left: 25%;
+    right: 25%;
+    bottom: 230px;
+    align-items: center;
+}
+
+.hud__bonus {
+    display: none;
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: var(--star);
+}
+
+/* Прицел. Обёртка центрирует его по экрану, а масштаб задаётся настройкой
+   на самом прицеле — иначе он масштабировался бы от угла экрана. */
+.crosshair-anchor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.crosshair {
+    width: 120px;
+    height: 120px;
+}
+
+.crosshair__arm {
+    position: absolute;
+    background-color: var(--text-main);
+}
+
+.crosshair__arm--top {
+    left: 59px;
+    top: 46px;
+    width: 2px;
+    height: 10px;
+}
+
+.crosshair__arm--bottom {
+    left: 59px;
+    top: 64px;
+    width: 2px;
+    height: 10px;
+}
+
+.crosshair__arm--left {
+    left: 46px;
+    top: 59px;
+    width: 10px;
+    height: 2px;
+}
+
+.crosshair__arm--right {
+    left: 64px;
+    top: 59px;
+    width: 10px;
+    height: 2px;
+}
+
+.crosshair__dot {
+    position: absolute;
+    left: 58px;
+    top: 58px;
+    width: 4px;
+    height: 4px;
+    background-color: var(--accent);
+}
+
+.crosshair--empty .crosshair__arm {
+    background-color: var(--negative);
+}
+
+.pause-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.pause__wrapper {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pause {
+    flex-grow: 1;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+.pause__dim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(10, 14, 22, 0.9);
+}
+
+.pause__panel {
+    width: 540px;
+    background-color: var(--surface);
+    align-items: center;
+    padding: 32px 0 36px 0;
+}
+
+.pause__title {
+    font-size: 64px;
+    -unity-font-style: bold;
+    color: var(--text-main);
+}
+
+.pause__subtitle {
+    font-size: 24px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    margin-bottom: 10px;
+}
+
+.pause__button {
+    width: 380px;
+    height: 66px;
+    margin-top: 16px;
+}

@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="row" class="level-row">
+        <ui:VisualElement name="stripe" class="level-row__stripe" />
+
+        <ui:Label name="number" class="level-row__number" />
+
+        <ui:VisualElement class="level-row__text">
+            <ui:Label name="title" class="level-row__title" />
+            <ui:Label name="type" class="level-row__type" />
+        </ui:VisualElement>
+
+        <ui:Label name="best" class="level-row__best" />
+
+        <ui:VisualElement name="stars" class="level-row__stars">
+            <ui:Image name="star0" class="level-row__star" />
+            <ui:Image name="star1" class="level-row__star" />
+            <ui:Image name="star2" class="level-row__star" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

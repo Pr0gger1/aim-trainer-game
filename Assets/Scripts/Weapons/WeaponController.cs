@@ -185,9 +185,12 @@ namespace AimTrainer.Weapons {
         }
 
         private Vector3 ComputeDirection(ref Vector3 origin) {
-            // При захваченном курсоре луч идёт по центру экрана,
-            // иначе — по реальному положению указателя мыши.
-            if (aimCamera != null && Cursor.lockState != CursorLockMode.Locked && Mouse.current != null) {
+            // При захваченном курсоре луч идёт по центру экрана, иначе — по
+            // реальному положению указателя мыши. Проверяется и видимость:
+            // в headless-прогоне захват курсора невозможен, lockState остаётся
+            // None, и без этой проверки выстрел уходил в точку (0,0) мимо цели.
+            if (aimCamera != null && Cursor.visible &&
+                Cursor.lockState != CursorLockMode.Locked && Mouse.current != null) {
                 Ray pointerRay = aimCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
                 origin = pointerRay.origin;
                 return pointerRay.direction;
