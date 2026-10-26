@@ -611,6 +611,26 @@ MonoBehaviour:
     m_Key: level.title.25
     m_Metadata:
       m_Items: []
+  - m_Id: 6159291047161856
+    m_Key: pause.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6159291080716288
+    m_Key: pause.subtitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6159291080716289
+    m_Key: pause.resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6159291080716290
+    m_Key: pause.restart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6159291080716291
+    m_Key: pause.exit
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

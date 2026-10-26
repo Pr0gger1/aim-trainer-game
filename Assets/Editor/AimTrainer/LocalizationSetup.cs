@@ -21,8 +21,7 @@ namespace Editor.AimTrainer {
         private static readonly string TablePath = $"Assets/Localization/Tables/{TableName}_ru.asset";
 
         [MenuItem("Tools/Aim Trainer/Create Localization Structure", priority = 60)]
-        public static void CreateStructure() {
-            Directory.CreateDirectory(TablesFolder);
+        public static void CreateStructure() {            Directory.CreateDirectory(TablesFolder);
 
             EnsureSettings();
             Locale russian = EnsureLocale();
@@ -53,6 +52,54 @@ namespace Editor.AimTrainer {
                     missing.Add(key);
 
             return missing;
+        }
+
+        /// <summary>
+        ///     Русский текст для ключей, появившихся после создания таблицы.
+        ///     Таблица — ассет переводчика, поэтому затирать её целиком нельзя:
+        ///     добавляются только отсутствующие ключи.
+        /// </summary>
+        private static readonly (string Key, string Value)[] NewRuEntries = {
+            (Localization.Pause.Title, "ПАУЗА"),
+            (Localization.Pause.Subtitle, "ТРЕНИРОВКА ПРИОСТАНОВЛЕНА"),
+            (Localization.Pause.Resume, "ПРОДОЛЖИТЬ"),
+            (Localization.Pause.Restart, "НАЧАТЬ ЗАНОВО"),
+            (Localization.Pause.Exit, "ВЫЙТИ В МЕНЮ")
+        };
+
+        [MenuItem("Tools/Aim Trainer/Seed New Translations", priority = 61)]
+        public static void SeedNewTranslations() {
+            StringTable table = AssetDatabase.LoadAssetAtPath<StringTable>(TablePath);
+
+            if (table == null) {
+                Debug.LogError($"[LocalizationSetup] Нет таблицы {TablePath}.");
+                return;
+            }
+
+            var present = new HashSet<string>();
+
+            foreach (SharedTableData.SharedTableEntry entry in table.SharedData.Entries)
+                present.Add(entry.Key);
+
+            int added = 0;
+
+            foreach ((string key, string value) in NewRuEntries) {
+                if (present.Contains(key))
+                    continue;
+
+                table.AddEntry(key, value);
+                added++;
+            }
+
+            EditorUtility.SetDirty(table);
+
+            // Ключи живут в отдельном ассете общей таблицы (Game Shared Data):
+            // без его пометки AddEntry меняет только строковую таблицу, а ключи
+            // на диске не появляются — при следующем запуске их снова «нет».
+            EditorUtility.SetDirty(table.SharedData);
+            AssetDatabase.SaveAssets();
+
+            Debug.Log($"[LocalizationSetup] Добавлено переводов: {added} из {NewRuEntries.Length}.");
         }
 
         /// <summary>

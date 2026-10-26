@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System;
 using System.Reflection;
@@ -19,20 +20,78 @@ namespace AimTrainer.Core {
     ///
     ///     Ключ, которого нет в таблице, показывается как есть — так сломанная
     ///     ссылка видна сразу, а не молча исчезает.
+    ///
+    ///     Таблицы лежат в Addressables. На WebGL синхронная загрузка запрещена
+    ///     (WaitForCompletion бросает исключение), поэтому таблица один раз
+    ///     читается асинхронно в словарь, а T/F дальше работают без обращений
+    ///     к Addressables. Экраны ждут готовности через WaitForReady.
     /// </summary>
     public static class Localization {
         /// <summary>Имя коллекции таблиц в настройках локализации.</summary>
         public const string TableName = "Game";
 
+        private static readonly Dictionary<string, string> Strings = new Dictionary<string, string>();
+
+        private static AsyncOperationHandle<StringTable> _tableHandle;
+        private static bool _ready;
+        private static bool _loadFailed;
+
+        /// <summary>Готова ли таблица. До готовности T/F возвращают сам ключ.</summary>
+        public static bool IsReady => _ready;
+
         /// <summary>
-        ///     Ждёт готовности базы: она поднимается асинхронно, и синхронный
-        ///     запрос до готовности вернул бы пустую строку.
+        ///     Ждёт загрузки таблицы. Вызывать из корутины экрана до первой
+        ///     подписи: на WebGL таблица приходит только асинхронно, и до этого
+        ///     момента переводить нечем.
         /// </summary>
-        private static void WaitForInit() {
+        public static IEnumerator WaitForReady() {
+            if (_ready)
+                yield break;
+
+            if (!LocalizationSettings.HasSettings) {
+                _ready = true;
+                yield break;
+            }
+
             AsyncOperationHandle init = LocalizationSettings.InitializationOperation;
 
             if (init.IsValid() && !init.IsDone)
-                init.WaitForCompletion();
+                yield return init;
+
+            // экраны в сцене стартуют одновременно, и без этого каждый обращался бы таблицу заново.
+            if (!_tableHandle.IsValid())
+                _tableHandle = LocalizationSettings.StringDatabase.GetTableAsync(TableName);
+
+            if (_tableHandle.IsValid() && !_tableHandle.IsDone)
+                yield return _tableHandle;
+
+            if (_ready)
+                yield break;
+
+            if (_tableHandle.IsValid() && _tableHandle.Status == AsyncOperationStatus.Succeeded) {
+                Cache(_tableHandle.Result);
+            } else if (!_loadFailed) {
+                _loadFailed = true;
+                Debug.LogError("[Localization] Не удалось загрузить таблицу '" + TableName +
+                               "' из Addressables: интерфейс покажет ключи вместо переводов. " +
+                               "Проверьте, что контент Addressables собран для платформы сборки.");
+            }
+
+            _ready = true;
+        }
+
+        private static void Cache(StringTable table) {
+            Strings.Clear();
+
+            if (table == null)
+                return;
+
+            foreach (StringTableEntry entry in table.Values) {
+                if (entry == null || string.IsNullOrEmpty(entry.Key) || string.IsNullOrEmpty(entry.Value))
+                    continue;
+
+                Strings[entry.Key] = entry.Value;
+            }
         }
 
         /// <summary>
@@ -71,41 +130,31 @@ namespace AimTrainer.Core {
 
         /// <summary>Текст по ключу. Неизвестный ключ возвращается без изменений.</summary>
         public static string T(string key) {
-            if (!LocalizationSettings.HasSettings)
-                return key;
+            if (string.IsNullOrEmpty(key))
+                return string.Empty;
 
-            WaitForInit();
-
-            return Resolve(key, null);
+            return TryResolve(key, out string value) ? value : key;
         }
 
         /// <summary>Текст по ключу с подстановкой аргументов вместо {0}, {1} и так далее.</summary>
         public static string F(string key, params object[] args) {
-            if (args.Length == 0)
+            if (args == null || args.Length == 0)
                 return T(key);
 
-            if (!LocalizationSettings.HasSettings)
+            if (!TryResolve(key, out string value))
                 return key;
 
-            WaitForInit();
-
-            return Resolve(key, args);
+            // Форматирование то же, что у StringDatabase: запятые, склонения
+            // и прочие расширения SmartFormat должны работать одинаково.
+            return LocalizationSettings.StringDatabase.SmartFormatter.Format(value, args);
         }
 
-        /// <summary>
-        ///     Таблицы лежат в Addressables и грузятся лениво, поэтому синхронный
-        ///     GetLocalizedString до загрузки отдаёт пустую строку. Запрос идёт
-        ///     асинхронно и блокируется до готовности.
-        /// </summary>
-        private static string Resolve(string key, object[] args) {
-            AsyncOperationHandle<string> handle = args == null
-                ? LocalizationSettings.StringDatabase.GetLocalizedStringAsync(TableName, key)
-                : LocalizationSettings.StringDatabase.GetLocalizedStringAsync(TableName, key, null,
-                    FallbackBehavior.UseProjectSettings, args);
+        private static bool TryResolve(string key, out string value) {
+            if (_ready && Strings.TryGetValue(key, out value) && !string.IsNullOrEmpty(value))
+                return true;
 
-            string value = handle.WaitForCompletion();
-
-            return string.IsNullOrEmpty(value) ? key : value;
+            value = null;
+            return false;
         }
 
 
@@ -218,6 +267,15 @@ namespace AimTrainer.Core {
             public const string NewRecord = "results.newRecord";
             public const string BestScore = "results.bestScore";
             public const string BestTime = "results.bestTime";
+        }
+
+        /// <summary>Меню паузы во время тренировки.</summary>
+        public static class Pause {
+            public const string Title = "pause.title";
+            public const string Subtitle = "pause.subtitle";
+            public const string Resume = "pause.resume";
+            public const string Restart = "pause.restart";
+            public const string Exit = "pause.exit";
         }
 
         /// <summary>Названия типов испытаний — их показывает и HUD, и архив.</summary>

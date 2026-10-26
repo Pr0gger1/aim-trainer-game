@@ -98,6 +98,15 @@ namespace AimTrainer.Progress {
             ProgressStore.Save(Data);
         }
 
+        /// <summary>
+        ///     Перечитывает прогресс с диска и забывает данные в памяти.
+        ///     Нужен, когда файл сохранения заменён извне: иначе кэш продолжает
+        ///     отдавать старые значения, и правка файла выглядит «не применилась».
+        /// </summary>
+        public static void Reload() {
+            _data = null;
+        }
+
         public static void ResetAll() {
             _data = new ProgressData();
             ProgressStore.Delete();

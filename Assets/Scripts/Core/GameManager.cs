@@ -113,8 +113,13 @@ namespace AimTrainer.Core {
         }
 
         public void SelectLevel(LevelEntity level) {
-            if (level != null)
-                SelectedLevel = level;
+            if (level == null)
+                return;
+
+            SelectedLevel = level;
+
+            // Итог прошлой попытки к новому уровню отношения не имеет.
+            ClearResult();
         }
 
         /// <summary>
@@ -170,6 +175,14 @@ namespace AimTrainer.Core {
                 return 0;
 
             return Mathf.RoundToInt(result.score * 0.02f) + Database.creditsForRecord;
+        }
+
+        /// <summary>
+        ///     Забывает итог прошлой попытки. Экран результатов не должен
+        ///     показывать устаревший итог, если новая попытка ещё не завершилась.
+        /// </summary>
+        public void ClearResult() {
+            LastResult = null;
         }
 
         public void LoadScene(string sceneName) {
