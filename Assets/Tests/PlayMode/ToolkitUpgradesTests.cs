@@ -163,7 +163,7 @@ namespace AimTrainer.Tests.PlayMode {
         private static IEnumerator LoadScreen(System.Action<UpgradesController> onLoaded) {
             yield return Localization.WaitForReady();
 
-            SceneManager.LoadScene(SceneNames.Upgrades);
+            SceneManager.LoadScene(GameScene.Upgrades);
             yield return null;
             yield return null;
 

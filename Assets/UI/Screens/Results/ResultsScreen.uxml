@@ -52,9 +52,9 @@
         </ui:VisualElement>
 
         <ui:VisualElement name="footer" class="screen__footer screen__footer--split">
-            <ui:Button name="menu" class="button button--large button--footer" />
-            <ui:Button name="again" class="button button--large button--footer" />
-            <ui:Button name="next" class="button button--large button--footer button--accent" />
+            <ui:Button name="menu" class="button button--large" />
+            <ui:Button name="again" class="button button--large" />
+            <ui:Button name="next" class="button button--large button--accent" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

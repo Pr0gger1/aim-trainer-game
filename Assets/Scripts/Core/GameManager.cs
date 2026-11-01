@@ -209,37 +209,50 @@ namespace AimTrainer.Core {
         }
 
         public void GoToMainMenu() {
-            LoadScene(SceneNames.MainMenu);
+            LoadScene(GameScene.MainMenu);
         }
 
         public void GoToLevelMap() {
-            LoadScene(SceneNames.LevelMap);
+            LoadScene(GameScene.LevelMap);
         }
 
         public void GoToArsenal() {
-            LoadScene(SceneNames.Arsenal);
+            LoadScene(GameScene.Arsenal);
         }
 
         public void GoToUpgrades() {
-            LoadScene(SceneNames.Upgrades);
+            LoadScene(GameScene.Upgrades);
         }
 
         public void GoToSettings() {
-            LoadScene(SceneNames.Settings);
+            LoadScene(GameScene.Settings);
         }
 
         public void StartSelectedLevel() {
-            LoadScene(SceneNames.Game);
+            LoadScene(GameScene.Game);
+        }
+
+        public void GoToNextLevel() {
+            LevelEntity next = SelectedLevel && Database 
+                ? Database.FindLevel(SelectedLevel.number + 1) 
+                : null;
+
+            if (!(next && ProgressManager.IsUnlocked(next))) {
+                return;
+            }
+            
+            SelectLevel(next);
+            LoadScene(GameScene.Game);
         }
 
         /// <summary>Показывает экран итогов последней попытки.</summary>
         public void ShowResults() {
-            LoadScene(SceneNames.Results);
+            LoadScene(GameScene.Results);
         }
 
         /// <summary>Перезапускает текущий уровень с начала попытки.</summary>
         public void ReloadLevel() {
-            LoadScene(SceneNames.Game);
+            LoadScene(GameScene.Game);
         }
 
         public void QuitApplication() {

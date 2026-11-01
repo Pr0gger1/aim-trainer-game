@@ -2,15 +2,6 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace AimTrainer.UI {
-    /// <summary>
-    ///     Лёгкое «дыхание» главного меню: прицел медленно вращается,
-    ///     заголовок и подзаголовок плавают, акцентная черта мерцает.
-    ///
-    ///     Раньше аниматор правил RectTransform-ы, и любая перестановка
-    ///     элементов ломала ссылки в инспекторе. Теперь он ищет элементы
-    ///     по имени в дереве документа, а значения задаёт стилями: раскладка
-    ///     остаётся за USS.
-    /// </summary>
     public class MenuAnimator : MonoBehaviour {
         [SerializeField] private float crosshairSpeed = 12f;
         [SerializeField] private float titleAmplitude = 6f;

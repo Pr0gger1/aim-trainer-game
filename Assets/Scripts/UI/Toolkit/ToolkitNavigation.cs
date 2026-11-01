@@ -5,6 +5,7 @@ namespace AimTrainer.UI.Toolkit {
     public enum MenuDestination {
         MainMenu, LevelMap, Arsenal,
         Upgrades, Settings, StartLevel,
+        StartNextLevel, 
         ReloadLevel, Quit
     }
 
@@ -44,6 +45,9 @@ namespace AimTrainer.UI.Toolkit {
                     break;
                 case MenuDestination.Quit:
                     game.QuitApplication();
+                    break;
+                case MenuDestination.StartNextLevel:
+                    game.GoToNextLevel();
                     break;
             }
         }

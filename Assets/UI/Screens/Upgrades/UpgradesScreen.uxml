@@ -10,7 +10,7 @@
         <ui:ListView name="list" class="upgrade-list" />
 
         <ui:VisualElement name="footer" class="screen__footer">
-            <ui:Button name="back" class="button button--large button--footer" />
+            <ui:Button name="back" class="button button--large" />
             <ui:VisualElement name="spacer" class="screen__spacer" />
             <ui:Label name="credits" class="caption caption--accent" />
         </ui:VisualElement>

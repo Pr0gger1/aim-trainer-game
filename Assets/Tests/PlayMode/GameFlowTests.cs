@@ -50,7 +50,7 @@ namespace AimTrainer.Tests.PlayMode {
 
         [UnityTest]
         public IEnumerator MainMenuScene_LoadsWithoutErrors() {
-            yield return LoadScene(SceneNames.MainMenu);
+            yield return LoadScene(GameScene.MainMenu);
 
             Assert.IsTrue(Object.FindAnyObjectByType<MainMenuController>() != null,
                 "Контроллер главного меню должен существовать в сцене.");
@@ -58,7 +58,7 @@ namespace AimTrainer.Tests.PlayMode {
 
         [UnityTest]
         public IEnumerator LevelMapScene_BuildsRowForEveryLevel() {
-            yield return LoadScene(SceneNames.LevelMap);
+            yield return LoadScene(GameScene.LevelMap);
             yield return null;
 
             LevelMapController map = Object.FindAnyObjectByType<LevelMapController>();
@@ -77,7 +77,7 @@ namespace AimTrainer.Tests.PlayMode {
         /// </summary>
         [UnityTest]
         public IEnumerator LevelMapScene_ShowsStarsAsSprites() {
-            yield return LoadScene(SceneNames.LevelMap);
+            yield return LoadScene(GameScene.LevelMap);
             yield return null;
 
             LevelMapController map = Object.FindAnyObjectByType<LevelMapController>();
@@ -92,7 +92,7 @@ namespace AimTrainer.Tests.PlayMode {
 
         [UnityTest]
         public IEnumerator ArsenalScene_ShowsAllWeapons() {
-            yield return LoadScene(SceneNames.Arsenal);
+            yield return LoadScene(GameScene.Arsenal);
             yield return null;
 
             ArsenalController arsenal = Object.FindAnyObjectByType<ArsenalController>();
@@ -107,7 +107,7 @@ namespace AimTrainer.Tests.PlayMode {
 
         [UnityTest]
         public IEnumerator UpgradesScene_ShowsAllUpgrades() {
-            yield return LoadScene(SceneNames.Upgrades);
+            yield return LoadScene(GameScene.Upgrades);
             yield return null;
 
             UpgradesController upgrades = Object.FindAnyObjectByType<UpgradesController>();
@@ -122,7 +122,7 @@ namespace AimTrainer.Tests.PlayMode {
 
         [UnityTest]
         public IEnumerator SettingsScene_LoadsWithoutErrors() {
-            yield return LoadScene(SceneNames.Settings);
+            yield return LoadScene(GameScene.Settings);
             yield return null;
 
             Assert.IsNotNull(Object.FindAnyObjectByType<SettingsController>());
@@ -133,7 +133,7 @@ namespace AimTrainer.Tests.PlayMode {
             GameManager game = StartGame();
             game.SelectLevel(game.Database.FindLevel(1));
 
-            yield return LoadScene(SceneNames.Game);
+            yield return LoadScene(GameScene.Game);
             yield return new WaitForSeconds(0.4f);
 
             LevelManager level = Object.FindAnyObjectByType<LevelManager>();
@@ -148,7 +148,7 @@ namespace AimTrainer.Tests.PlayMode {
             GameManager game = StartGame();
             game.SelectLevel(game.Database.FindLevel(6));
 
-            yield return LoadScene(SceneNames.Game);
+            yield return LoadScene(GameScene.Game);
             yield return new WaitForSeconds(0.4f);
 
             TargetManager targets = Object.FindAnyObjectByType<TargetManager>();
@@ -292,7 +292,7 @@ namespace AimTrainer.Tests.PlayMode {
             GameManager game = StartGame();
             game.SelectLevel(game.Database.FindLevel(1));
 
-            yield return LoadScene(SceneNames.Game);
+            yield return LoadScene(GameScene.Game);
             yield return new WaitForSeconds(0.4f);
 
             TargetManager targets = Object.FindAnyObjectByType<TargetManager>();
@@ -308,7 +308,7 @@ namespace AimTrainer.Tests.PlayMode {
             GameManager game = StartGame();
             game.SelectLevel(game.Database.FindLevel(1));
 
-            yield return LoadScene(SceneNames.Game);
+            yield return LoadScene(GameScene.Game);
             yield return new WaitForSeconds(0.4f);
 
             HudController hud = Object.FindAnyObjectByType<HudController>();
@@ -333,7 +333,7 @@ namespace AimTrainer.Tests.PlayMode {
             GameManager game = StartGame();
             game.SelectLevel(game.Database.FindLevel(1));
 
-            yield return LoadScene(SceneNames.Game);
+            yield return LoadScene(GameScene.Game);
             yield return new WaitForSeconds(0.3f);
 
             PauseModeController pause = Object.FindAnyObjectByType<PauseModeController>();
@@ -353,7 +353,7 @@ namespace AimTrainer.Tests.PlayMode {
             GameManager game = StartGame();
             game.SelectLevel(game.Database.FindLevel(1));
 
-            yield return LoadScene(SceneNames.Game);
+            yield return LoadScene(GameScene.Game);
             yield return new WaitForSeconds(0.3f);
 
             PauseModeController pause = Object.FindAnyObjectByType<PauseModeController>();
@@ -525,7 +525,7 @@ namespace AimTrainer.Tests.PlayMode {
             // и подменит ему сцену.
             float transitionUntil = Time.realtimeSinceStartup + 5f;
 
-            while (SceneManager.GetActiveScene().name == SceneNames.Game &&
+            while (SceneManager.GetActiveScene().name == GameScene.Game &&
                    Time.realtimeSinceStartup < transitionUntil) {
                 yield return null;
             }
@@ -614,16 +614,16 @@ namespace AimTrainer.Tests.PlayMode {
             // результата» задаётся явно, а не порядком выполнения.
             GameManager.Ensure().ClearResult();
 
-            yield return LoadScene(SceneNames.Results);
+            yield return LoadScene(GameScene.Results);
 
             // Переход между сценами идёт через затемнение, поэтому ждём смены сцены.
             float deadline = Time.realtimeSinceStartup + 3f;
-            while (SceneManager.GetActiveScene().name != SceneNames.LevelMap &&
+            while (SceneManager.GetActiveScene().name != GameScene.LevelMap &&
                    Time.realtimeSinceStartup < deadline) {
                 yield return null;
             }
 
-            Assert.AreEqual(SceneNames.LevelMap, SceneManager.GetActiveScene().name,
+            Assert.AreEqual(GameScene.LevelMap, SceneManager.GetActiveScene().name,
                 "Без результата экран результатов должен вернуть на карту уровней.");
         }
 
@@ -648,7 +648,7 @@ namespace AimTrainer.Tests.PlayMode {
                 passed = true
             });
 
-            yield return LoadScene(SceneNames.Results);
+            yield return LoadScene(GameScene.Results);
             yield return null;
 
             ResultsController results = Object.FindAnyObjectByType<ResultsController>();
@@ -710,7 +710,7 @@ namespace AimTrainer.Tests.PlayMode {
 
             GameManager.Ensure().SelectLevel(level);
 
-            SceneManager.LoadScene(SceneNames.Game);
+            SceneManager.LoadScene(GameScene.Game);
             yield return null;
             yield return new WaitForSeconds(0.4f);
         }

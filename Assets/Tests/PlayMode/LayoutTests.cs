@@ -23,7 +23,7 @@ namespace AimTrainer.Tests.PlayMode {
     /// </summary>
     public sealed class LayoutTests {
         private static readonly string[] Screens = {
-            SceneNames.MainMenu, SceneNames.LevelMap, SceneNames.Arsenal, SceneNames.Upgrades, SceneNames.Settings, SceneNames.Game, SceneNames.Results
+            GameScene.MainMenu, GameScene.LevelMap, GameScene.Arsenal, GameScene.Upgrades, GameScene.Settings, GameScene.Game, GameScene.Results
         };
 
         /// <summary>
@@ -66,7 +66,7 @@ namespace AimTrainer.Tests.PlayMode {
             GameManager game = GameManager.Ensure();
             game.SelectLevel(game.Database.FindLevel(1));
 
-            SceneManager.LoadScene(SceneNames.Game);
+            SceneManager.LoadScene(GameScene.Game);
             yield return null;
             yield return new WaitForSeconds(0.3f);
 

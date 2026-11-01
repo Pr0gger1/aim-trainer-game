@@ -54,7 +54,6 @@ namespace AimTrainer.UI.Controllers {
             }
 
             button.text = Localization.T(key);
-            HookFeedback(button);
             button.clicked += action;
         }
 

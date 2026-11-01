@@ -49,7 +49,6 @@ namespace AimTrainer.UI.Controllers {
             }
 
             _start.text = Localization.T(Localization.MainMenu.Start);
-            HookFeedback(_start);
             _start.clicked += () => ToolkitNavigation.Go(MenuDestination.StartLevel);
         }
 

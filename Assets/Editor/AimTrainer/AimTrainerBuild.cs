@@ -17,7 +17,7 @@ namespace Editor.AimTrainer {
 
         /// <summary>Порядок сцен в приложении и в настройках сборки.</summary>
         public static readonly string[] SceneOrder = {
-            SceneNames.MainMenu, SceneNames.LevelMap, SceneNames.Arsenal, SceneNames.Upgrades, SceneNames.Settings, SceneNames.Game, SceneNames.Results
+            GameScene.MainMenu, GameScene.LevelMap, GameScene.Arsenal, GameScene.Upgrades, GameScene.Settings, GameScene.Game, GameScene.Results
         };
 
         /// <summary>

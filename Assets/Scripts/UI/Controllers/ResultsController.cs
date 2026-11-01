@@ -26,9 +26,6 @@ namespace AimTrainer.UI.Controllers {
         private Button _next;
 
         private IEnumerator Start() {
-            // Результат забираем до ожидания перевода: за время загрузки
-            // таблицы его могут сбросить (так делает TearDown тестов), и экран
-            // молча ушёл бы на карту уровней вместо показа итогов.
             _game = GameManager.Ensure();
             _result = _game.LastResult;
 
@@ -72,8 +69,7 @@ namespace AimTrainer.UI.Controllers {
                 return;
             }
 
-            HookFeedback(_next);
-            _next.clicked += () => ToolkitNavigation.Go(MenuDestination.StartLevel);
+            _next.clicked += () => ToolkitNavigation.Go(MenuDestination.StartNextLevel);
         }
 
         private void Fill() {
@@ -89,9 +85,14 @@ namespace AimTrainer.UI.Controllers {
                 headline.style.color = passed ? Theme.Positive : Theme.Negative;
 
             if (_game.SelectedLevel != null) {
-                SetText("level", Localization.F(Localization.Results.LevelLine,
-                    _result.levelNumber,
-                    _game.SelectedLevel.TypeLabel.ToUpperInvariant()));
+                SetText(
+                    "level", 
+                    Localization.F(
+                        Localization.Results.LevelLine,
+                        _result.levelNumber,
+                        _game.SelectedLevel.TypeLabel.ToUpperInvariant()
+                    )
+                );
             }
 
             SetText("verdict", StarEvaluator.Label(_result.stars).ToUpperInvariant());

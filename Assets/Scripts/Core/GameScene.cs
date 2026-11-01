@@ -2,7 +2,7 @@ namespace AimTrainer.Core {
     /// <summary>
     ///     Имена сцен приложения в одном месте, чтобы переходы не содержали строковых литералов.
     /// </summary>
-    public static class SceneNames {
+    public static class GameScene {
         public const string MainMenu = "MainMenu";
         public const string LevelMap = "LevelMap";
         public const string Arsenal = "Arsenal";

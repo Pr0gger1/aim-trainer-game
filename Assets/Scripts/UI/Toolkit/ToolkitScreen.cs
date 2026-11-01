@@ -42,7 +42,15 @@ namespace AimTrainer.UI.Toolkit {
 
         protected Label GetLabel(string elementName) => Get<Label>(elementName);
 
-        protected Button GetButton(string elementName) => Get<Button>(elementName);
+        protected Button GetButton(string elementName, bool withFeedback = true) {
+            Button button = Get<Button>(elementName);
+
+            if (withFeedback) {
+                HookFeedback(button);
+            }
+            
+            return button;
+        }
 
         protected void SetText(string elementName, string value) {
             Label label = GetLabel(elementName);
@@ -76,7 +84,6 @@ namespace AimTrainer.UI.Toolkit {
             }
 
             button.text = Localization.T(key);
-            HookFeedback(button);
             button.clicked += () => ToolkitNavigation.Go(destination);
         }
 

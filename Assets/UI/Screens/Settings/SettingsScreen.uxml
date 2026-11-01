@@ -22,7 +22,7 @@
             </ui:VisualElement>
         </ui:ScrollView>
         <ui:VisualElement name="footer" class="screen__footer">
-            <ui:Button name="back" class="button button--large button--footer"/>
+            <ui:Button name="back" class="button button--large"/>
             <ui:VisualElement name="spacer" class="screen__spacer"/>
             <ui:Label name="savePath" class="caption"/>
             <ui:Label name="credits" class="caption caption--accent"/>

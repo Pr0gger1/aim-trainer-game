@@ -144,7 +144,7 @@ namespace AimTrainer.Tests.PlayMode {
         private static IEnumerator LoadScreen() {
             yield return Localization.WaitForReady();
 
-            SceneManager.LoadScene(SceneNames.Settings);
+            SceneManager.LoadScene(GameScene.Settings);
             yield return null;
             yield return null;
         }
