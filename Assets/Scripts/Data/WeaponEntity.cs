@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using AimTrainer.Core;
 using UnityEngine;
 
@@ -55,6 +56,8 @@ namespace AimTrainer.Data {
 
         [Tooltip("Насколько модель уезжает назад при выстреле, в долях её длины.")] [Range(0f, 0.3f)]
         public float viewKickback = 0.06f;
+
+        [Header("Имеет прицел")][DefaultValue(false)] public bool hasScope = false;
 
         /// <summary>Человекочитаемое описание скорострельности для интерфейса.</summary>
         public string FireRateLabel => Localization.F(Localization.Weapon.FireRateValue, $"{1f / Mathf.Max(0.02f, fireInterval):0.0}");

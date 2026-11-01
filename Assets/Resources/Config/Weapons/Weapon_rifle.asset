@@ -33,3 +33,4 @@ MonoBehaviour:
   viewRotation: {x: 0, y: 180, z: 0}
   viewScale: 1
   viewKickback: 0.06
+  hasScope: 0

@@ -24,6 +24,7 @@ namespace AimTrainer.Data.Weapons {
             pellets = 1;
             recoilDegrees = 4.5f;
             scoreMultiplier = 1.7f;
+            hasScope = true;
         }
     }
 }

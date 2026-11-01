@@ -1,10 +1,13 @@
 using System;
+using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Targets;
 using AimTrainer.Upgrades;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Random = UnityEngine.Random;
+using UnityEngine.InputSystem;
+
 
 namespace AimTrainer.Weapons {
     /// <summary>
@@ -30,6 +33,8 @@ namespace AimTrainer.Weapons {
         private WeaponEntity Weapon { get; set; }
 
         public int AmmoInMagazine { get; private set; }
+        public bool IsAiming { get; private set; }
+        public bool HasScope => Weapon != null && Weapon.hasScope;
 
         public int MagazineSize => Mathf.Max(1, _magazineSize);
         public bool IsReloading { get; private set; }
@@ -56,14 +61,26 @@ namespace AimTrainer.Weapons {
         }
 
         private void Update() {
+            Mouse mouse = Mouse.current;
+            
             if (!Weapon)
                 return;
+
 
             _cooldown = Mathf.Max(0f, _cooldown - Time.deltaTime);
             _bloom = Mathf.Max(0f, _bloom - BloomRecoveryPerSecond * Time.deltaTime);
             UpdateReload();
 
             HandleFiringInput();
+            
+            if (IsAiming && mouse.rightButton.wasPressedThisFrame) {
+                IsAiming = false;
+                return;
+            }
+
+            if (!IsAiming && mouse.rightButton.wasPressedThisFrame) {
+                IsAiming = true;
+            }
         }
 
         public event Action ShotFired;
