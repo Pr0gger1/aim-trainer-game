@@ -85,7 +85,7 @@ namespace AimTrainer.Targets {
             }
 
             // Мишень мигает перед исчезновением, чтобы игрок успевал среагировать.
-            _visual.SetFade(1f - Mathf.Clamp01(_remaining / Mathf.Min(0.6f, _lifetime)));
+            _visual.SetFade(Mathf.Clamp01(_remaining / Mathf.Min(0.6f, _lifetime)));
         }
 
         /// <summary>Можно ли поразить мишень прямо сейчас (режим «по порядку»).</summary>
