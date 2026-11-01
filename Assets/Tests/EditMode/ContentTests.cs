@@ -189,6 +189,26 @@ namespace AimTrainer.Tests.EditMode {
         }
 
         [Test]
+        public void Weapons_KeepTheirOwnClass() {
+            // Ассет, у которого потерялась ссылка на скрипт наследника (переименование,
+            // перенос класса в редакторную сборку), молча откатился бы к WeaponEntity.
+            foreach (WeaponEntity weapon in _database.weapons) {
+                Assert.AreNotEqual(typeof(WeaponEntity), weapon.GetType(),
+                    $"{weapon.id}: ассет должен быть экземпляром класса этого оружия.");
+
+                WeaponEntity fresh = (WeaponEntity)ScriptableObject.CreateInstance(weapon.GetType());
+
+                try {
+                    Assert.AreEqual(weapon.id, fresh.id,
+                        $"{weapon.GetType().Name} создаёт оружие с другим id, чем у его ассета.");
+                }
+                finally {
+                    Object.DestroyImmediate(fresh);
+                }
+            }
+        }
+
+        [Test]
         public void Upgrades_HaveGrowingCost() {
             foreach (UpgradeEntity upgrade in _database.upgrades) {
                 Assert.Greater(upgrade.EffectiveMaxLevel, 0, $"{upgrade.id}: нужен хотя бы один уровень.");

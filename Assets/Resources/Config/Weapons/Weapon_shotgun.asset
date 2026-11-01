@@ -9,9 +9,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b36c0d376bb165a898826d00270571e7, type: 3}
+  m_Script: {fileID: 11500000, guid: a36edc5b4fb87fbab9e166815ef933e0, type: 3}
   m_Name: Weapon_shotgun
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.WeaponEntity
+  m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.Weapons.Shotgun
   id: shotgun
   displayName: weapon.shotgun.name
   description: weapon.shotgun.desc

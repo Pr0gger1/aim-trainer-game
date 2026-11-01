@@ -93,6 +93,18 @@ rm -rf Library/Bee Library/ScriptAssemblies
 `Connect Imported Assets` обязан помечать оружейные ассеты через
 `EditorUtility.SetDirty`, иначе ссылки на префабы не сохраняются.
 
+У каждого оружия свой наследник `WeaponEntity` в `Assets/Scripts/Data/Weapons`
+(`Pistol`, `Rifle`, `Shotgun`, `SniperRifle`); исходный баланс — в конструкторе.
+Новый вид оружия добавляется в массив `WeaponFactory.WeaponTypes`. Порядок
+массива — порядок в базе, а первое оружие в базе стартовое и открыто всегда. Ограничения:
+
+- **Класс — в сборке `AimTrainer`, каждый в своём файле с тем же именем.** Ассеты
+  грузятся в игре из `Resources`; класс из `Assets/Editor` в билд не попадёт,
+  а без совпадения имени файла Unity не найдёт скрипт — ассет останется без класса.
+- **В конструкторе нельзя трогать Unity API** (`name`, `Theme.Hex`): он может
+  выполняться в потоке загрузки. Имя ассета ставит фабрика, цвет — литерал `Color32`.
+- Тест `Weapons_KeepTheirOwnClass` ловит ассет, откатившийся к `WeaponEntity`.
+
 ## `Connect Imported Assets` и паки
 
 Сканирует **весь** `Assets` и отсекает `AssetCatalog.ExcludedFolders`. Там
