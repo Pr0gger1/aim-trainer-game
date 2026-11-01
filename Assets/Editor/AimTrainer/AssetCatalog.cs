@@ -101,7 +101,7 @@ namespace Editor.AimTrainer {
                 "bennelli", "m4_", "shotgun", "12ga"
             },
             ["sniper"] = new[] {
-                "m107", "m2_50cal", "sniper", "awm"
+                "m107_scoped", "m107", "m2_50cal", "sniper", "awm"
             }
         };
 

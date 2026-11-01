@@ -76,7 +76,8 @@ rm -rf Library/Bee Library/ScriptAssemblies
 
 Спрайты, звук, префаб мишени и сцены **не генерируются**:
 `Assets/Resources/Sprites`, `Assets/Resources/Audio`,
-`Assets/Resources/Prefabs/Target.prefab` и `Assets/Scenes/*.unity` — готовые
+`Assets/Resources/Prefabs/Target.prefab`, `Assets/Resources/Prefabs/M107_Scoped.prefab`
+и `Assets/Scenes/*.unity` — готовые
 файлы в репозитории. Рисование спрайтов, сборка префаба и композиторы сцен
 убраны: картинка и состав объектов менялись от любой правки алгоритма и
 требовали перегенерации.
@@ -102,6 +103,14 @@ rm -rf Library/Bee Library/ScriptAssemblies
 ключ — id оружия: `pistol`, `rifle`, `shotgun`, `sniper`). Новый пак без
 совпадения имён подключится молча, без модели. Инструкция для пользователя —
 `Assets/ThirdParty/README.md`.
+
+Снайперской винтовке назначается не `M107` из пака, а его вариант
+`Assets/Resources/Prefabs/M107_Scoped.prefab` с вложенным прицелом
+`TAN_LR_Scope_01` (кольца стоят на планке: y = 0.0995, z = 0.03 в системе M107).
+Префабы пака бинарные (Unity 2018) и при переимпорте пака перезаписываются,
+поэтому прицел живёт в варианте, а не в самом `M107.prefab`. Ключ
+`m107_scoped` стоит в `WeaponModelKeys` первым: подстрока `m107` совпадает
+с обоими префабами.
 
 Звуки генерируются `Tools/generate_sfx.py`. Спрайты (`TargetDisc`, `Spark`,
 `White`, `Star`) лежат в `Assets/Resources/Sprites` готовыми файлами — правятся

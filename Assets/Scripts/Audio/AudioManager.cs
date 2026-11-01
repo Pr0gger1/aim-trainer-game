@@ -109,11 +109,11 @@ namespace AimTrainer.Audio {
         /// <summary>Проигрывает эффект из ближайшего свободного голоса.</summary>
         public void PlaySfx(Sfx sfx, float volumeScale = 1f, float pitchJitter = 0f) {
             AudioClip clip = ResolveClip(sfx);
-            if (clip == null)
+            if (!clip)
                 return;
 
             AudioSource voice = FindFreeVoice();
-            if (voice == null)
+            if (!voice)
                 return;
 
             voice.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
@@ -127,7 +127,7 @@ namespace AimTrainer.Audio {
         private static AudioClip ResolveClip(Sfx sfx) {
             GameAssets assets = GameAssetsAccess.Current;
 
-            if (assets != null) {
+            if (assets) {
                 AudioClip[] set = CategoryFor(sfx) switch {
                     SfxCategory.Shot => assets.shotSounds,
                     SfxCategory.Impact => assets.impactSounds,
@@ -278,7 +278,7 @@ namespace AimTrainer.Audio {
                 return null;
 
             AudioClip clip = Resources.Load<AudioClip>(SfxFolder + clipName);
-            if (clip == null)
+            if (!clip)
                 return null;
 
             Cache[sfx] = clip;
