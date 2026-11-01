@@ -47,6 +47,7 @@ namespace AimTrainer.Core {
         public TargetManager Targets => targets;
         public float TimeRemaining { get; private set; }
 
+        public static LevelManager Instance => FindAnyObjectByType<LevelManager>();
         
         public float Elapsed { get; private set; }
 

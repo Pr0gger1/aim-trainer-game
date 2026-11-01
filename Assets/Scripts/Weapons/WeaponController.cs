@@ -87,7 +87,7 @@ namespace AimTrainer.Weapons {
             _magazineSize = upgrades.MagazineFor(weapon.magazineSize);
             AmmoInMagazine = MagazineSize;
 
-            // Лимит выстрелов задаётся уровнем: ноль означает неограниченный запас.
+            // Лимит выстрелов задаётся уровнем. Ноль означает неограниченный запас.
             ShotsRemaining = shotLimit > 0 ? shotLimit : UnlimitedShots;
             _cooldown = 0f;
             _bloom = 0f;
@@ -215,7 +215,7 @@ namespace AimTrainer.Weapons {
         }
 
         public bool TryReload() {
-            if (IsReloading || Weapon == null)
+            if (IsReloading || !Weapon)
                 return false;
 
             if (AmmoInMagazine >= MagazineSize || ShotsRemaining <= 0)

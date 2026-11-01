@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Upgrades;
+using AimTrainer.Weapons;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -89,17 +91,30 @@ namespace AimTrainer.Targets {
         }
 
         private void Update() {
-            if (_level == null)
+            if (!_level)
                 return;
 
             if (_spawnTimer > 0f)
                 _spawnTimer -= Time.deltaTime;
 
-            if (RemainingToSpawn <= 0 || _alive.Count >= _level.maxConcurrent || _spawnTimer > 0f)
+            bool noMoreTargets = RemainingToSpawn <= 0;
+            bool hasMaxVisibleTargets = _alive.Count >= _level.maxConcurrent;
+            bool stillSpawning = _spawnTimer > 0f;
+            bool isReloading = IsReloading();
+
+            if (noMoreTargets || hasMaxVisibleTargets || stillSpawning || isReloading) {
                 return;
+            }
 
             Spawn();
             _spawnTimer = _level.spawnInterval;
+        }
+
+        private bool IsReloading() {
+            LevelManager level = LevelManager.Instance;
+            WeaponController weapon = level.Weapon;
+
+            return weapon.IsReloading;
         }
 
         public event Action<Target> TargetSpawned;
@@ -144,7 +159,7 @@ namespace AimTrainer.Targets {
         ///     стоящий на месте игрок не получал прыгающую стену целей.
         /// </summary>
         private void FollowPlayer() {
-            if (_playerPosition == null || _level == null)
+            if (!_playerPosition || !_level)
                 return;
 
             if ((_areaAnchor - _playerPosition.position).sqrMagnitude < AreaFollowThreshold * AreaFollowThreshold)
@@ -167,7 +182,7 @@ namespace AimTrainer.Targets {
         private Vector3 ResolveSpawnCenter(Transform chaser) {
             Vector3 center = _level.spawnCenter;
 
-            if (chaser == null)
+            if (!chaser)
                 return center;
 
             return chaser.position

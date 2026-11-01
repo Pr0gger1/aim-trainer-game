@@ -16,7 +16,7 @@ namespace AimTrainer.UI.Controllers {
         private float _baseScale = 1f;
 
         private void Start() {
-            _level = FindAnyObjectByType<LevelManager>();
+            _level = LevelManager.Instance;
             _baseScale = ProgressManager.CrosshairScale;
 
             if (!HasRoot) {

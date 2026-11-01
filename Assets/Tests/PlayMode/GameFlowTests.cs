@@ -136,7 +136,7 @@ namespace AimTrainer.Tests.PlayMode {
             yield return LoadScene(GameScene.Game);
             yield return new WaitForSeconds(0.4f);
 
-            LevelManager level = Object.FindAnyObjectByType<LevelManager>();
+            LevelManager level = LevelManager.Instance;
             Assert.IsNotNull(level, "Менеджер уровня не найден в игровой сцене.");
             Assert.AreEqual(LevelState.Running, level.State, "Попытка должна запуститься.");
             Assert.Greater(level.Targets.SpawnedCount, 0, "Мишени должны появляться сразу после старта.");
@@ -315,7 +315,7 @@ namespace AimTrainer.Tests.PlayMode {
             Assert.IsNotNull(hud, "HUD должен существовать в игровой сцене.");
 
             int updates = 0;
-            LevelManager level = Object.FindAnyObjectByType<LevelManager>();
+            LevelManager level = LevelManager.Instance;
 
             void Count(HudSnapshot _) {
                 updates++;
@@ -412,8 +412,8 @@ namespace AimTrainer.Tests.PlayMode {
             GameManager game = StartGame();
             yield return StartLevel(game.Database.FindLevel(1));
 
-            LevelManager level = Object.FindAnyObjectByType<LevelManager>();
-            WeaponController weapon = Object.FindAnyObjectByType<WeaponController>();
+            LevelManager level = LevelManager.Instance;
+            WeaponController weapon = level.Weapon;
 
             Assert.IsNotNull(level);
             Assert.IsNotNull(weapon);
@@ -445,8 +445,8 @@ namespace AimTrainer.Tests.PlayMode {
             LevelEntity entity = game.Database.FindLevel(1);
             yield return StartLevel(entity);
 
-            LevelManager level = Object.FindAnyObjectByType<LevelManager>();
-            WeaponController weapon = Object.FindAnyObjectByType<WeaponController>();
+            LevelManager level = LevelManager.Instance;
+            WeaponController weapon = level.Weapon;
             TargetManager targets = Object.FindAnyObjectByType<TargetManager>();
             Camera camera = Camera.main;
 

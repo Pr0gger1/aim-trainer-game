@@ -39,7 +39,7 @@ namespace AimTrainer.UI.Controllers {
         private IEnumerator Start() {
             yield return Localization.WaitForReady();
 
-            _level = FindAnyObjectByType<LevelManager>();
+            _level = LevelManager.Instance;
 
             if (!HasRoot) {
                 Debug.LogError("[Hud] UIDocument не построил дерево: " +
