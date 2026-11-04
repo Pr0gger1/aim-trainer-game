@@ -262,6 +262,43 @@ namespace AimTrainer.Tests.PlayMode {
             }
         }
 
+        /// <summary>
+        ///     Регрессия: область появления считалась от текущего взгляда игрока.
+        ///     Стоило развернуться к ограждению и отойти от рубежа, и мишени
+        ///     появлялись за ограждением, рядом с игроком.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator GameScene_SpawnArea_StaysOnRangeWhenPlayerTurnsAround() {
+            GameManager game = StartGame();
+            yield return StartLevel(game.Database.FindLevel(11));
+
+            TargetManager targets = Object.FindAnyObjectByType<TargetManager>();
+            FirstPersonController player = Object.FindAnyObjectByType<FirstPersonController>();
+            Assert.IsNotNull(targets);
+            Assert.IsNotNull(player);
+
+            Vector3 range = Vector3.ProjectOnPlane(player.transform.forward, Vector3.up).normalized;
+            float depthBefore = Vector3.Dot(targets.SpawnArea.center, range);
+
+            // Сдвиг больше порога следования, иначе область не пересчитается вовсе.
+            player.transform.Rotate(Vector3.up, 180f, Space.World);
+            player.transform.position -= range * 2f;
+            yield return new WaitForSeconds(1.5f);
+
+            float depthAfter = Vector3.Dot(targets.SpawnArea.center, range);
+
+            Assert.AreEqual(depthBefore, depthAfter, 0.01f,
+                "Область появления сдвинулась вдоль стрельбища вслед за взглядом или шагом назад.");
+
+            foreach (Target target in targets.GetComponentsInChildren<Target>()) {
+                if (target == null || !target.IsAlive)
+                    continue;
+
+                float depth = Vector3.Dot(target.transform.position - player.transform.position, range);
+                Assert.Greater(depth, 0f, $"Мишень появилась позади игрока, со стороны ограждения: {target.transform.position}.");
+            }
+        }
+
         private static void AssertOnScreen(Camera camera, Target target) {
             Vector3 viewport = camera.WorldToViewportPoint(target.transform.position);
 

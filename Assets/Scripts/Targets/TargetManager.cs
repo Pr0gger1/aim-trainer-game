@@ -55,6 +55,14 @@ namespace AimTrainer.Targets {
         private Vector3 _areaAnchor;
         private Transform _playerPosition;
 
+        /// <summary>
+        ///     Куда уходит стрельбище — горизонтальный взгляд игрока на старте попытки.
+        /// </summary>
+        private Vector3 _rangeForward = Vector3.forward;
+
+        /// <summary>Координата, откуда игрок ведет стрельбу</summary>
+        private Vector3 _firingLine;
+
         /// <summary>Порядковый номер следующей мишени, доступной для поражения.</summary>
         private int _expectedSequence;
 
@@ -143,6 +151,7 @@ namespace AimTrainer.Targets {
                 return;
             }
 
+            CaptureRange(chaser);
             _area = new Bounds(ResolveSpawnCenter(chaser), _level.spawnExtents * 2f);
             _staticSlots = _level.motion == TargetMotionKind.None ? BuildStaticSlots() : Array.Empty<Vector3>();
             _staticSlotCursor = 0;
@@ -173,10 +182,25 @@ namespace AimTrainer.Targets {
         }
 
         /// <summary>
+        ///     Запоминает рубеж и направление стрельбища. Игрок появляется в сцене
+        ///     лицом к мишеням, а попытка стартует сразу после загрузки сцены,
+        ///     поэтому его поза на старте и задаёт стрельбище.
+        /// </summary>
+        private void CaptureRange(Transform chaser) {
+            if (!chaser)
+                return;
+
+            Vector3 forward = Vector3.ProjectOnPlane(chaser.forward, Vector3.up);
+
+            _rangeForward = forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.forward;
+            _firingLine = chaser.position;
+        }
+
+        /// <summary>
         ///     Центр области появления. Уровень задаёт его как точку перед игроком,
-        ///     а не как мировую координату: глубина в нём — это расстояние от взгляда,
-        ///     высота — от пола. Применённое буквально, поле уезжало на всю длину
-        ///     арены назад от старта, мишени выходили мелкими и требовали доворота,
+        ///     а не как мировую координату: глубина в нём — это расстояние вдоль
+        ///     стрельбища, высота — от пола. Применённое буквально, поле уезжало на всю
+        ///     длину арены назад от старта, мишени выходили мелкими и требовали доворота,
         ///     а в исчезающих испытаниях не успевали дождаться выстрела.
         /// </summary>
         private Vector3 ResolveSpawnCenter(Transform chaser) {
@@ -185,9 +209,15 @@ namespace AimTrainer.Targets {
             if (!chaser)
                 return center;
 
-            return chaser.position
-                   + chaser.forward * center.z
-                   + Vector3.up * (center.y - chaser.position.y);
+            // Вбок область идёт за игроком, а вдоль стрельбища — только вперёд:
+            // отступив от рубежа, игрок утянул бы её к ограждению и за него.
+            Vector3 offset = chaser.position - _firingLine;
+            float along = Vector3.Dot(offset, _rangeForward);
+            Vector3 origin = chaser.position + _rangeForward * (Mathf.Max(0f, along) - along);
+
+            return origin
+                   + _rangeForward * center.z
+                   + Vector3.up * (center.y - origin.y);
         }
 
         /// <summary>Убирает все мишени с поля, не вызывая событие завершения.</summary>
