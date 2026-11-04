@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using System.Linq;
 using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Player;
@@ -297,6 +298,78 @@ namespace AimTrainer.Tests.PlayMode {
                 float depth = Vector3.Dot(target.transform.position - player.transform.position, range);
                 Assert.Greater(depth, 0f, $"Мишень появилась позади игрока, со стороны ограждения: {target.transform.position}.");
             }
+        }
+
+        /// <summary>
+        ///     Регрессия: в режиме «по порядку» затухание исчезающей мишени каждый кадр
+        ///     стирало приглушение ожидающих. Все мишени выглядели одинаково, и очередь
+        ///     приходилось запоминать по порядку появления.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator GameScene_SequenceOrder_HighlightsQueue() {
+            GameManager game = StartGame();
+            LevelEntity entity = game.Database.FindLevel(21);
+            Assert.IsTrue(entity.requireSequenceOrder, "С 21 уровня мишени поражаются по порядку.");
+            Assert.Greater(entity.targetLifetime, 0f, "Регрессия видна только у исчезающих мишеней.");
+
+            yield return StartLevel(entity);
+            yield return new WaitForSeconds(1.5f);
+
+            Target[] queue = AliveInSpawnOrder();
+            Assert.GreaterOrEqual(queue.Length, 3, "На поле должно накопиться несколько мишеней.");
+
+            Assert.IsTrue(queue[0].IsHittable, "Поражать можно самую раннюю мишень.");
+            for (int i = 1; i < queue.Length; i++)
+                Assert.IsFalse(queue[i].IsHittable, $"Мишень №{i} в очереди не должна поражаться раньше времени.");
+
+            float current = Alpha(queue[0]);
+            float next = Alpha(queue[1]);
+            float later = Alpha(queue[2]);
+
+            Assert.Greater(current, next, "Текущая мишень должна быть ярче следующей.");
+            Assert.Greater(next, later, "Следующая мишень должна выделяться среди остальных ожидающих.");
+        }
+
+        /// <summary>
+        ///     Регрессия: очередь сдвигалась только при попадании. Стоило текущей мишени
+        ///     исчезнуть, и остальные оставались запертыми до конца уровня. Вдобавок
+        ///     время шло и у ожидающих: при шести целях они истекали раньше своей очереди.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator GameScene_SequenceOrder_ExpiredTargetPassesTurn() {
+            GameManager game = StartGame();
+            LevelEntity entity = game.Database.FindLevel(21);
+
+            yield return StartLevel(entity);
+            yield return null;
+
+            Target[] queue = AliveInSpawnOrder();
+            Assert.GreaterOrEqual(queue.Length, 2, "Уровень должен стартовать минимум с двух мишеней.");
+
+            Target first = queue[0];
+            Target second = queue[1];
+
+            // Первая успевает истечь, а вторая — нет, если её время пошло только
+            // с началом её очереди.
+            yield return new WaitForSeconds(entity.targetLifetime);
+
+            Assert.IsFalse(first != null && first.IsAlive, "Не поражённая мишень должна была исчезнуть.");
+            Assert.IsTrue(second != null && second.IsAlive, "Ожидающая мишень истекла раньше своей очереди.");
+            Assert.IsTrue(second.IsHittable, "После исчезновения текущей очередь не перешла к следующей.");
+        }
+
+        private static Target[] AliveInSpawnOrder() {
+            TargetManager targets = Object.FindAnyObjectByType<TargetManager>();
+            Assert.IsNotNull(targets);
+
+            return targets.GetComponentsInChildren<Target>()
+                .Where(target => target != null && target.IsAlive)
+                .OrderBy(target => target.SequenceIndex)
+                .ToArray();
+        }
+
+        private static float Alpha(Target target) {
+            return target.GetComponent<SpriteRenderer>().color.a;
         }
 
         private static void AssertOnScreen(Camera camera, Target target) {

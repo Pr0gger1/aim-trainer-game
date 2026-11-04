@@ -63,9 +63,6 @@ namespace AimTrainer.Targets {
         /// <summary>Координата, откуда игрок ведет стрельбу</summary>
         private Vector3 _firingLine;
 
-        /// <summary>Порядковый номер следующей мишени, доступной для поражения.</summary>
-        private int _expectedSequence;
-
         private GameObject _targetPrefab;
         private LevelEntity _level;
         private float _motionTimeScale = 1f;
@@ -138,7 +135,6 @@ namespace AimTrainer.Targets {
             _upgrades = upgrades;
             _playerPosition = chaser;
             _sequenceOrder = level != null && level.requireSequenceOrder;
-            _expectedSequence = 0;
 
             if (_level == null)
                 return;
@@ -231,20 +227,18 @@ namespace AimTrainer.Targets {
             _level = null;
             SpawnedCount = 0;
             ResolvedCount = 0;
-            _expectedSequence = 0;
         }
 
         /// <summary>Вызывается мишенью, когда она поражена или исчезла.</summary>
         public void NotifyResolved(Target target, bool wasHit) {
             _alive.Remove(target);
 
-            if (wasHit) {
+            if (wasHit)
                 TargetHit?.Invoke(target);
-                AdvanceExpectedSequence();
-            }
-            else {
+            else
                 TargetExpired?.Invoke(target);
-            }
+
+            RefreshSequenceQueue();
 
             ResolvedCount++;
 
@@ -296,9 +290,7 @@ namespace AimTrainer.Targets {
             SpawnedCount++;
 
             _alive.Add(instance);
-
-            if (_sequenceOrder)
-                instance.SetHittable(instance.SequenceIndex == _expectedSequence);
+            RefreshSequenceQueue();
 
             TargetSpawned?.Invoke(instance);
         }
@@ -535,15 +527,21 @@ namespace AimTrainer.Targets {
 
         // Режим «по порядку»
 
-        private void AdvanceExpectedSequence() {
+        /// <summary>
+        ///     Раздаёт живым мишеням места в очереди. Список живых и так идёт в порядке
+        ///     появления, поэтому стрелять нужно по первой в нём. Очередь пересчитывается
+        ///     и после исчезновения: раньше она сдвигалась только при попадании, и истёкшая
+        ///     текущая мишень запирала все остальные до конца уровня.
+        /// </summary>
+        private void RefreshSequenceQueue() {
             if (!_sequenceOrder)
                 return;
 
-            _expectedSequence++;
+            int position = 0;
 
-            for (int i = 0; i < _alive.Count; i++) {
-                if (_alive[i])
-                    _alive[i].SetHittable(_alive[i].SequenceIndex == _expectedSequence);
+            foreach (Target target in _alive) {
+                if (target)
+                    target.SetQueuePosition(position++);
             }
         }
 

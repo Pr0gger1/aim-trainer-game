@@ -17,11 +17,32 @@ namespace AimTrainer.Targets {
 
         private const float HitAnimationDuration = 0.12f;
 
+        /// <summary>
+        ///     Яркость мишени, которая станет следующей в режиме «по порядку».
+        ///     Её выделяют среди ожидающих, чтобы следующий доворот был виден заранее
+        ///     и порядок не приходилось запоминать.
+        /// </summary>
+        private const float UpNextAlpha = 0.6f;
+
+        /// <summary>Яркость остальных ожидающих мишеней: видны, но не спорят с текущей.</summary>
+        private const float QueuedAlpha = 0.3f;
+
         private static Sprite _sharedSprite;
         private static bool _sharedApplied;
 
         private Coroutine _animation;
         private Color _baseColor = Theme.White;
+
+        /// <summary>
+        ///     Прозрачность от исчезновения и от места в очереди хранится раздельно.
+        ///     Раньше обе писали альфу напрямую, и затухание исчезающей мишени каждый
+        ///     кадр стирало приглушение: в режиме «по порядку» все мишени выглядели
+        ///     одинаково, и очередь приходилось запоминать по порядку появления.
+        /// </summary>
+        private float _fade = 1f;
+
+        private float _queueAlpha = 1f;
+
         private MaterialPropertyBlock _propertyBlock;
 
         private SpriteRenderer _renderer;
@@ -127,7 +148,19 @@ namespace AimTrainer.Targets {
 
             SpriteRenderer renderer = RequireRenderer();
             renderer.sprite = _sharedSprite;
-            renderer.color = _baseColor;
+            renderer.color = ComposedColor;
+        }
+
+        /// <summary>
+        ///     Итоговый цвет. Спрайт может догрузиться позже приглушения,
+        ///     поэтому и он собирает цвет отсюда, а не берёт исходный.
+        /// </summary>
+        private Color ComposedColor => Theme.WithAlpha(_baseColor, _baseColor.a * _fade * _queueAlpha);
+
+        private void ApplyColor() {
+            SpriteRenderer renderer = Renderer;
+            if (renderer)
+                renderer.color = ComposedColor;
         }
 
         /// <summary>
@@ -141,23 +174,17 @@ namespace AimTrainer.Targets {
         }
 
         public void SetFade(float fade) {
-            SpriteRenderer renderer = Renderer;
-            if (renderer == null)
-                return;
-
-            Color color = _baseColor;
-            color.a = _baseColor.a * Mathf.Clamp01(fade);
-            renderer.color = color;
+            _fade = Mathf.Clamp01(fade);
+            ApplyColor();
         }
 
-        /// <summary>Приглушённый вид мишени, которую пока поражать рано.</summary>
-        public void SetLocked(bool locked) {
-            Color color = _baseColor;
-            color.a = _baseColor.a * (locked ? 0.45f : 1f);
-
-            SpriteRenderer renderer = Renderer;
-            if (renderer != null)
-                renderer.color = color;
+        /// <summary>
+        ///     Яркость по месту в очереди «по порядку»: 0 — мишень можно поражать,
+        ///     дальше — сколько мишеней стоит перед ней.
+        /// </summary>
+        public void SetQueuePosition(int position) {
+            _queueAlpha = position <= 0 ? 1f : position == 1 ? UpNextAlpha : QueuedAlpha;
+            ApplyColor();
         }
 
         public void PlayHit() {

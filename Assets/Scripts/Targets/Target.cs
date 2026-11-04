@@ -100,6 +100,12 @@ namespace AimTrainer.Targets {
             if (_lifetime <= 0f)
                 return;
 
+            // В режиме «по порядку» время идёт только у мишени, чья очередь пришла.
+            // Ожидающая всё равно не поражается, и при шести целях на поле она
+            // истекала раньше, чем игрок добирался до неё через предыдущие.
+            if (!_hittable)
+                return;
+
             _remaining -= deltaTime;
             if (_remaining <= 0f) {
                 Expire();
@@ -110,12 +116,18 @@ namespace AimTrainer.Targets {
             _visual.SetFade(Mathf.Clamp01(_remaining / Mathf.Min(0.6f, _lifetime)));
         }
 
-        /// <summary>Можно ли поразить мишень прямо сейчас (режим «по порядку»).</summary>
-        public void SetHittable(bool value) {
-            _hittable = value;
+        /// <summary>Можно ли поразить мишень прямо сейчас: в режиме «по порядку» — только в свою очередь.</summary>
+        public bool IsHittable => IsAlive && _hittable;
 
-            if (_visual != null)
-                _visual.SetLocked(!value);
+        /// <summary>
+        ///     Место в очереди режима «по порядку»: 0 — мишень можно поражать,
+        ///     дальше — сколько мишеней стоит перед ней.
+        /// </summary>
+        public void SetQueuePosition(int position) {
+            _hittable = position <= 0;
+
+            if (_visual)
+                _visual.SetQueuePosition(position);
         }
 
         /// <summary>Выдаётся при появлении мишени, чтобы менеджер знал её номер в очереди.</summary>
