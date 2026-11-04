@@ -183,7 +183,7 @@ namespace AimTrainer.Targets {
             _motion.enabled = false;
 
             SphereCollider collider = GetComponent<SphereCollider>();
-            if (collider != null)
+            if (collider)
                 collider.enabled = false;
 
             State = TargetState.Resolved;
@@ -205,7 +205,7 @@ namespace AimTrainer.Targets {
             _motion.enabled = false;
 
             SphereCollider collider = GetComponent<SphereCollider>();
-            if (collider != null)
+            if (collider)
                 collider.enabled = false;
 
             State = TargetState.Resolved;

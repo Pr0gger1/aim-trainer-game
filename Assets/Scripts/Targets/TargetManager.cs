@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Upgrades;
@@ -410,9 +411,7 @@ namespace AimTrainer.Targets {
         }
 
         /// <summary>
-        ///     Расстояние до ближайшей живой мишени. Именно расстояние, а не ответ
-        ///     «достаточно далеко»: оно решает, можно ли ставить мишень вовсе,
-        ///     а место выбирается уже по близости к группе.
+        ///     Расстояние до ближайшей активной мишени
         /// </summary>
         private float DistanceToNearestAlive(Vector3 position) {
             float nearest = float.MaxValue;
@@ -435,7 +434,7 @@ namespace AimTrainer.Targets {
             int count = Mathf.Max(1, _level.targetCount);
             Vector3 extents = _area.extents;
 
-            // Шаг берётся максимально возможным: чем он больше, тем меньше позиций
+            // Шаг берётся максимально возможным. Чем он больше, тем меньше позиций
             // помещается, а каждой мишени нужна своя. Поле, суженное до угла обзора,
             // уже не вмещает сетку уровня на комфортном шаге, поэтому ужиматься
             // приходится здесь, а не растягивать стену целей за края экрана.
@@ -546,9 +545,8 @@ namespace AimTrainer.Targets {
         }
 
         private void ApplyMotionScale() {
-            for (int i = 0; i < _alive.Count; i++) {
-                if (_alive[i])
-                    _alive[i].MotionTimeScale = _motionTimeScale;
+            foreach (Target target in _alive.Where(target => target)) {
+                target.MotionTimeScale = _motionTimeScale;
             }
         }
     }
