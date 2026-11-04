@@ -49,15 +49,29 @@ namespace AimTrainer.Scoring {
         }
 
         /// <summary>
-        ///     Начисляет очки за попадание с учётом типа мишени, её размера,
-        ///     оружия, улучшений, серии и активных бонусов.
+        ///     Попадание без известного места: множитель зоны берётся средний по площади
+        ///     мишени, то есть единица. Так же считаются пороги звёзд.
         /// </summary>
         public int RegisterHit() {
+            return AddHit(1f);
+        }
+
+        /// <summary>
+        ///     Начисляет очки за попадание с учётом места на мишени, её типа, размера,
+        ///     оружия, улучшений, серии и активных бонусов.
+        /// </summary>
+        /// <param name="centerOffset">Удаление от центра в долях радиуса: 0 — в центр, 1 — по краю.</param>
+        public int RegisterHit(float centerOffset) {
+            return AddHit(PrecisionFactorFor(centerOffset));
+        }
+
+        private int AddHit(float precisionFactor) {
             Hits++;
             Combo.RegisterHit();
 
             int points = Mathf.RoundToInt(
                 _level.baseTargetScore *
+                precisionFactor *
                 WeaponScoreFactor() *
                 TypeFactor() *
                 SizeFactor() *
@@ -134,6 +148,31 @@ namespace AimTrainer.Scoring {
 
             const float referenceSize = 0.8f;
             return Mathf.Clamp(referenceSize / targetSize, 0.6f, 2.5f);
+        }
+
+        /// <summary>
+        ///     Внешние края тёмных колец спрайта TargetDisc в долях радиуса: при радиусе
+        ///     128 px кольца кончаются на 38, 74 и 110 px. Зоны повторяют рисунок, иначе
+        ///     игрок видел бы попадание в центр, а получал очки за край.
+        /// </summary>
+        private static readonly float[] HitZoneEdges = { 0.30f, 0.58f, 0.86f };
+
+        /// <summary>
+        ///     Множители зон от центра к краю. Среднее по площади мишени — около единицы,
+        ///     поэтому пороги звёзд, посчитанные без места попадания, остаются честными:
+        ///     случайное попадание стоит как раньше, точное — дороже, по краю — дешевле.
+        /// </summary>
+        private static readonly float[] HitZoneFactors = { 1.5f, 1.2f, 1f, 0.7f };
+
+        /// <summary>Множитель очков за место попадания на мишени.</summary>
+        /// <param name="centerOffset">Удаление от центра в долях радиуса: 0 — в центр, 1 — по краю.</param>
+        public static float PrecisionFactorFor(float centerOffset) {
+            for (int zone = 0; zone < HitZoneEdges.Length; zone++) {
+                if (centerOffset <= HitZoneEdges[zone])
+                    return HitZoneFactors[zone];
+            }
+
+            return HitZoneFactors[^1];
         }
 
         private float TypeFactor() {

@@ -185,7 +185,8 @@ namespace Editor.AimTrainer.Content {
 
         /// <summary>
         ///     Пороги звёзд считаются по той же формуле, что и начисление очков,
-        ///     поэтому звёзды достижимы честной игрой с любым оружием.
+        ///     поэтому звёзды достижимы честной игрой с любым оружием. Место попадания
+        ///     не учитывается: множитель зон в среднем по площади мишени равен единице.
         /// </summary>
         private static void ApplyStarThresholds(LevelEntity level) {
             float hitValue = level.baseTargetScore

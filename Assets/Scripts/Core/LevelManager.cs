@@ -239,9 +239,9 @@ namespace AimTrainer.Core {
             AudioManager.Instance?.PlayShot(_game.SelectedWeapon);
         }
 
-        private void OnTargetHit(Target target, Vector3 point) {
+        private void OnTargetHit(Target target, Vector3 point, float centerOffset) {
             int previousMultiplier = Mathf.RoundToInt(Score.Combo.Multiplier * 100f);
-            Score.RegisterHit();
+            Score.RegisterHit(centerOffset);
 
             int currentMultiplier = Mathf.RoundToInt(Score.Combo.Multiplier * 100f);
             bool newComboStep = currentMultiplier > previousMultiplier;

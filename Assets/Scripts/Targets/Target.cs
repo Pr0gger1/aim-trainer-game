@@ -40,6 +40,28 @@ namespace AimTrainer.Targets {
 
         public float Radius => radius;
 
+        /// <summary>
+        ///     Насколько далеко от центра прошёл выстрел, в долях радиуса: 0 — в центр,
+        ///     1 — по краю. Точка попадания для этого не годится: коллайдер — сфера,
+        ///     и любая точка на ней лежит ровно в радиусе от центра. Поэтому луч
+        ///     пересекается с плоскостью рисунка — там, где игрок видит кольца.
+        /// </summary>
+        public float CenterOffset(Ray ray) {
+            if (radius <= 0f)
+                return 0f;
+
+            Vector3 center = transform.position;
+            Plane face = new Plane(transform.forward, center);
+
+            // Почти параллельно рисунку плоскость не пересечь, и остаётся
+            // удаление луча от центра.
+            float distance = face.Raycast(ray, out float enter)
+                ? Vector3.Distance(ray.GetPoint(enter), center)
+                : Vector3.Cross(ray.direction.normalized, center - ray.origin).magnitude;
+
+            return Mathf.Clamp01(distance / radius);
+        }
+
         public bool IsAlive => State != TargetState.Resolved;
 
         /// <summary>

@@ -84,7 +84,8 @@ namespace AimTrainer.Weapons {
         }
 
         public event Action ShotFired;
-        public event Action<Target, Vector3> TargetHit;
+        /// <summary>Попадание: мишень, точка и удаление от центра в долях радиуса.</summary>
+        public event Action<Target, Vector3, float> TargetHit;
         public event Action<Vector3> Missed;
         public event Action AmmoChanged;
         public event Action ReloadStarted;
@@ -192,7 +193,7 @@ namespace AimTrainer.Weapons {
                     Target target = hit.collider.GetComponentInParent<Target>();
 
                     if (target && target.TryHit()) {
-                        TargetHit?.Invoke(target, hit.point);
+                        TargetHit?.Invoke(target, hit.point, target.CenterOffset(new Ray(origin, direction)));
                         continue;
                     }
                 }

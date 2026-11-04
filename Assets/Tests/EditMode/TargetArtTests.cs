@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using AimTrainer.Scoring;
 using AimTrainer.Targets;
 using NUnit.Framework;
 using UnityEditor;
@@ -48,6 +49,39 @@ namespace AimTrainer.Tests.EditMode {
                 int transitions = CountTransitions(shades);
                 Assert.GreaterOrEqual(transitions, 4,
                     "Ожидалось несколько колец, а найдено слишком мало границ.");
+            }
+            finally {
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        /// <summary>
+        ///     Зоны очков повторяют кольца рисунка: там, где меняется множитель,
+        ///     тёмное кольцо переходит в светлое. Иначе после правки спрайта игрок
+        ///     видел бы попадание в центр, а получал очки за край.
+        /// </summary>
+        [Test]
+        public void HitZones_FollowSpriteRings() {
+            Texture2D texture = LoadTexture();
+            try {
+                int center = texture.width / 2;
+                int edges = 0;
+
+                for (int pixel = 1; pixel < center; pixel++) {
+                    float inner = ScoreManager.PrecisionFactorFor((pixel - 1) / (float)center);
+                    float outer = ScoreManager.PrecisionFactorFor(pixel / (float)center);
+
+                    if (Mathf.Approximately(inner, outer))
+                        continue;
+
+                    edges++;
+                    Assert.Less(SampleBrightness(texture, center, pixel - 3), 0.5f,
+                        $"Граница зоны на {pixel} px должна идти по внешнему краю тёмного кольца.");
+                    Assert.Greater(SampleBrightness(texture, center, pixel + 3), 0.5f,
+                        $"За границей зоны на {pixel} px должно начинаться светлое кольцо.");
+                }
+
+                Assert.AreEqual(3, edges, "На мишени три тёмных кольца — у зон должно быть три границы.");
             }
             finally {
                 Object.DestroyImmediate(texture);
