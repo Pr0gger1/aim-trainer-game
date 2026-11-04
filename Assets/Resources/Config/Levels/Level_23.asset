@@ -28,7 +28,7 @@ MonoBehaviour:
   orbitRadius: 2.5
   orbitSpeed: 3.1
   duration: 51
-  shotLimit: 20
+  shotLimit: 35
   minAccuracy: 52
   baseTargetScore: 100
   scoreOneStar: 3181
