@@ -21,6 +21,8 @@ namespace AimTrainer.Progress {
             ? Path.Combine(Application.persistentDataPath, FileName)
             : PathOverride;
 
+        private static string BackupPath => SavePath + ".bak";
+
         public static bool Exists => File.Exists(SavePath);
 
         /// <summary>Читает сохранение. Возвращает null, если файла нет или он повреждён.</summary>
@@ -45,7 +47,9 @@ namespace AimTrainer.Progress {
 
         /// <summary>
         ///     Сохраняет данные через временный файл, чтобы обрыв записи
-        ///     не уничтожил предыдущий результат.
+        ///     не уничтожил предыдущий результат. Основной путь — атомарная
+        ///     замена: между удалением старого файла и переименованием нового
+        ///     игра успевала остаться без сохранения вовсе.
         /// </summary>
         public static void Save(ProgressData data) {
             if (data == null)
@@ -57,15 +61,39 @@ namespace AimTrainer.Progress {
                 string path = SavePath;
                 string temporaryPath = path + ".tmp";
 
+                string directory = Path.GetDirectoryName(path);
+
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                    Directory.CreateDirectory(directory);
+
                 File.WriteAllText(temporaryPath, JsonUtility.ToJson(data, true));
 
-                if (File.Exists(path))
-                    File.Delete(path);
-
-                File.Move(temporaryPath, path);
+                Replace(temporaryPath, path);
             }
             catch (Exception exception) {
                 Debug.LogWarning($"[ProgressStore] Не удалось сохранить прогресс: {exception.Message}");
+            }
+        }
+
+        /// <summary>
+        ///     Атомарная замена с резервной копией. File.Replace недоступен
+        ///     на части платформ (WebGL), поэтому там остаётся переименование.
+        /// </summary>
+        private static void Replace(string temporaryPath, string path) {
+            if (!File.Exists(path)) {
+                File.Move(temporaryPath, path);
+                return;
+            }
+
+            try {
+                File.Replace(temporaryPath, path, BackupPath);
+            }
+            catch (Exception) {
+                // WebGL и файловые системы без поддержки replace: старый файл
+                // удаляется, но копия уже лежит в .bak, поэтому пережить сбой можно.
+                File.Copy(path, BackupPath, true);
+                File.Delete(path);
+                File.Move(temporaryPath, path);
             }
         }
 
@@ -73,6 +101,9 @@ namespace AimTrainer.Progress {
             try {
                 if (Exists)
                     File.Delete(SavePath);
+
+                if (File.Exists(BackupPath))
+                    File.Delete(BackupPath);
             }
             catch (Exception exception) {
                 Debug.LogWarning($"[ProgressStore] Не удалось удалить сохранение: {exception.Message}");

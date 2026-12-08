@@ -188,8 +188,11 @@ namespace AimTrainer.Core {
             SceneFlow.Load(sceneName);
         }
 
-        /// <summary>Проявляет интерфейс загруженной сцены.</summary>
+        /// <summary>Проявляет интерфейс загруженной сцены и сбрасывает прогресс на диск.</summary>
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode) {
+            // Переход между сценами — безопасная точка: попытка завершена,
+            // настройки изменены, а игра может быть закрыта в любой момент.
+            ProgressManager.FlushIfDirty();
             SceneFlow.NotifySceneLoaded();
         }
 

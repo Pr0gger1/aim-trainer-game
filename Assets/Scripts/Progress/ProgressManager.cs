@@ -20,14 +20,24 @@ namespace AimTrainer.Progress {
     ///     Единая точка доступа к прогрессу игрока.
     ///     Загружает данные лениво, чтобы работать до появления любой сцены,
     ///     и уведомляет подписчиков о каждом изменении.
+    ///
+    ///     Запись на диск отложена: сеттеры только помечают данные изменёнными.
+    ///     Раньше каждый сеттер писал файл целиком, и перетаскивание ползунка
+    ///     громкости означало десятки синхронных записей подряд — на WebGL это
+    ///     самый дорогой вид ввода-вывода. Сброс идёт на безопасных точках:
+    ///     смена сцены, выход, потеря фокуса и явный Save.
     /// </summary>
     public static class ProgressManager {
         private static ProgressData _data;
         private static Dictionary<int, LevelRecord> _records;
+        private static bool _dirty;
 
         public static ProgressData Data => _data ??= ProgressStore.Load() ?? new ProgressData();
 
         public static string SavePath => ProgressStore.SavePath;
+
+        /// <summary>Есть ли несохранённые изменения.</summary>
+        public static bool IsDirty => _dirty;
 
         public static int Credits => Data.credits;
 
@@ -95,6 +105,15 @@ namespace AimTrainer.Progress {
         /// <summary>Принудительно записывает прогресс на диск.</summary>
         public static void Save() {
             ProgressStore.Save(Data);
+            _dirty = false;
+        }
+
+        /// <summary>Пишет на диск только при наличии изменений.</summary>
+        public static void FlushIfDirty() {
+            if (!_dirty)
+                return;
+
+            Save();
         }
 
         /// <summary>
@@ -105,13 +124,16 @@ namespace AimTrainer.Progress {
         public static void Reload() {
             _data = null;
             _records = null;
+            _dirty = false;
         }
 
         public static void ResetAll() {
             _data = new ProgressData();
             _records = null;
             ProgressStore.Delete();
-            NotifyChanged();
+            _dirty = true;
+            Changed?.Invoke();
+            Save();
         }
 
         /// <summary>
@@ -122,11 +144,12 @@ namespace AimTrainer.Progress {
         public static void ResetStatics() {
             _data = null;
             _records = null;
+            _dirty = false;
             Changed = null;
         }
 
         private static void NotifyChanged() {
-            ProgressStore.Save(_data ??= new ProgressData());
+            _dirty = true;
             Changed?.Invoke();
         }
 

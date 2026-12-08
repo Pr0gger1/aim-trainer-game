@@ -40,7 +40,13 @@ namespace AimTrainer.Progress {
     /// </summary>
     [Serializable]
     public sealed class ProgressData {
-        public int version = 1;
+        /// <summary>
+        ///     Версия формата. Поднимается при изменении состава полей, чтобы
+        ///     сохранение можно было перевести, а не молча потерять.
+        /// </summary>
+        public const int CurrentVersion = 2;
+
+        public int version = CurrentVersion;
         public int credits;
         public string selectedWeaponId = "pistol";
 
@@ -57,7 +63,7 @@ namespace AimTrainer.Progress {
 
         /// <summary>Убирает повреждённые записи, оставшиеся после неудачной загрузки файла.</summary>
         public void Sanitize() {
-            version = 1;
+            Migrate();
             levels ??= new List<LevelRecord>();
             upgrades ??= new List<UpgradeRecord>();
 
@@ -72,6 +78,24 @@ namespace AimTrainer.Progress {
             musicVolume = Mathf.Clamp01(musicVolume);
             mouseSensitivity = Mathf.Clamp(mouseSensitivity, 0.2f, 8f);
             crosshairScale = Mathf.Clamp(crosshairScale, 0.5f, 2f);
+        }
+
+        /// <summary>
+        ///     Приводит сохранение прошлой версии к текущей. Пока миграций нет,
+        ///     но версия запоминается: без этого отличить старый файл от нового
+        ///     при следующем изменении формата будет нечем.
+        /// </summary>
+        private void Migrate() {
+            if (version <= 0)
+                version = 1;
+
+            // Файл из более новой сборки не переписываем задним числом:
+            // неизвестные поля всё равно потеряются, но версию не подменяем.
+            if (version > CurrentVersion)
+                return;
+
+            if (version < CurrentVersion)
+                version = CurrentVersion;
         }
     }
 }
