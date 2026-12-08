@@ -241,7 +241,7 @@ namespace AimTrainer.Tests.PlayMode {
             Bounds before = targets.SpawnArea;
 
             // Уводим игрока в сторону: поле появления обязано переехать вместе с ним.
-            player.transform.position += new Vector3(6f, 0f, 2f);
+            Teleport(player, new Vector3(6f, 0f, 2f));
             yield return new WaitForSeconds(1.5f);
 
             Bounds after = targets.SpawnArea;
@@ -662,6 +662,25 @@ namespace AimTrainer.Tests.PlayMode {
 
         private static void AimAt(Camera camera, Vector3 point) {
             camera.transform.rotation = Quaternion.LookRotation((point - camera.transform.position).normalized);
+        }
+
+        /// <summary>
+        ///     Переносит игрока на смещение. Прямое присваивание <c>transform.position</c>
+        ///     здесь не работает: при выключенном <c>autoSyncTransforms</c> CharacterController
+        ///     держит собственную позицию и на следующем кадре возвращает объект на место,
+        ///     так что тест «уводил» игрока, а на деле тот стоял где стоял. Выключение
+        ///     контроллера на время переноса заставляет его принять новую позицию.
+        /// </summary>
+        private static void Teleport(FirstPersonController player, Vector3 offset) {
+            CharacterController controller = player.controller;
+
+            if (controller != null)
+                controller.enabled = false;
+
+            player.transform.position += offset;
+
+            if (controller != null)
+                controller.enabled = true;
         }
 
         [UnityTest]
