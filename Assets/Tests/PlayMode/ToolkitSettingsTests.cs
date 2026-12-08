@@ -1,5 +1,4 @@
 using System.Collections;
-using System.IO;
 using AimTrainer.Core;
 using AimTrainer.Progress;
 using AimTrainer.UI.Controllers;
@@ -22,18 +21,16 @@ namespace AimTrainer.Tests.PlayMode {
 
         private static readonly string[] ToggleRows = { "invertPitch", "showFps" };
 
-        private readonly byte[] _saveBackup = ReadSaveOrNull();
+        [SetUp]
+        public void SetUp() {
+            // Прогресс живёт во временном файле: настоящий сейв игрока
+            // не открывается и не восстанавливается после каждого теста.
+            ProgressSandbox.Begin();
+        }
 
         [TearDown]
         public void TearDown() {
-            if (_saveBackup == null)
-                ProgressStore.Delete();
-            else
-                File.WriteAllBytes(ProgressManager.SavePath, _saveBackup);
-
-            // Файл вернули, но ProgressManager держит данные в памяти:
-            // без перечитывания следующий тест увидит правки предыдущего.
-            ProgressManager.Reload();
+            ProgressSandbox.End();
         }
 
         [UnityTest]
@@ -147,12 +144,6 @@ namespace AimTrainer.Tests.PlayMode {
             SceneManager.LoadScene(GameScene.Settings);
             yield return null;
             yield return null;
-        }
-
-        private static byte[] ReadSaveOrNull() {
-            return File.Exists(ProgressManager.SavePath)
-                ? File.ReadAllBytes(ProgressManager.SavePath)
-                : null;
         }
     }
 }

@@ -1,7 +1,7 @@
-using System.IO;
 using System.Linq;
 using AimTrainer.Data;
 using AimTrainer.Progress;
+using AimTrainer.Tests;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -14,8 +14,17 @@ namespace AimTrainer.Tests.EditMode {
 
         [SetUp]
         public void Load() {
+            // Реальное сохранение игрока не открывается: тесты работают
+            // с временным файлом, который удаляется после каждого прогона.
+            ProgressSandbox.Begin();
+
             _database = Resources.Load<GameDatabase>("Config/GameDatabase");
             Assert.IsNotNull(_database, "База данных не найдена. Запустите Tools > Aim Trainer > Generate Content.");
+        }
+
+        [TearDown]
+        public void Cleanup() {
+            ProgressSandbox.End();
         }
 
         [Test]
@@ -222,83 +231,44 @@ namespace AimTrainer.Tests.EditMode {
 
         [Test]
         public void Progress_RoundTripsThroughDisk() {
-            byte[] backup = ReadSaveOrNull();
+            ProgressManager.ResetAll();
+            ProgressManager.AddCredits(750);
+            ProgressManager.SetUpgradeLevel("spread", 3);
+            ProgressManager.SelectWeapon("rifle");
+            ProgressManager.Save();
 
-            try {
-                ProgressManager.ResetAll();
-                ProgressManager.AddCredits(750);
-                ProgressManager.SetUpgradeLevel("spread", 3);
-                ProgressManager.SelectWeapon("rifle");
-                ProgressManager.Save();
+            Assert.AreEqual(750, ProgressManager.Credits);
+            Assert.AreEqual(3, ProgressManager.UpgradeLevel("spread"));
 
-                Assert.AreEqual(750, ProgressManager.Credits);
-                Assert.AreEqual(3, ProgressManager.UpgradeLevel("spread"));
+            ProgressManager.ResetAll();
 
-                ProgressManager.ResetAll();
-
-                Assert.AreEqual(0, ProgressManager.Credits, "Сброс должен очищать прогресс.");
-                Assert.IsNotNull(ProgressManager.Data, "После сброса данные должны остаться валидными.");
-            }
-            finally {
-                Restore(backup);
-            }
+            Assert.AreEqual(0, ProgressManager.Credits, "Сброс должен очищать прогресс.");
+            Assert.IsNotNull(ProgressManager.Data, "После сброса данные должны остаться валидными.");
         }
 
         [Test]
         public void LevelUnlock_FollowsPreviousResult() {
-            byte[] backup = ReadSaveOrNull();
+            ProgressManager.ResetAll();
 
-            try {
-                ProgressManager.ResetAll();
+            Assert.IsTrue(ProgressManager.IsUnlocked(1), "Первый уровень открыт всегда.");
+            Assert.IsFalse(ProgressManager.IsUnlocked(2), "Второй уровень закрыт до прохождения первого.");
 
-                LevelEntity first = _database.FindLevel(1);
-                LevelEntity second = _database.FindLevel(2);
-                LevelEntity third = _database.FindLevel(3);
+            ProgressManager.RecordResult(1, 900, 2, 80f, 30f, 9);
 
-                Assert.IsTrue(ProgressManager.IsUnlocked(first), "Первый уровень открыт всегда.");
-                Assert.IsFalse(ProgressManager.IsUnlocked(second), "Второй уровень закрыт до прохождения первого.");
-
-                ProgressManager.RecordResult(first, 900, 2, 80f, 30f, 9);
-
-                Assert.IsTrue(ProgressManager.IsUnlocked(second));
-                Assert.IsFalse(ProgressManager.IsUnlocked(third));
-            }
-            finally {
-                Restore(backup);
-            }
+            Assert.IsTrue(ProgressManager.IsUnlocked(2));
+            Assert.IsFalse(ProgressManager.IsUnlocked(3));
         }
 
         [Test]
         public void BestResults_NeverDegrade() {
-            byte[] backup = ReadSaveOrNull();
+            ProgressManager.ResetAll();
 
-            try {
-                ProgressManager.ResetAll();
-                LevelEntity level = _database.FindLevel(1);
+            ProgressManager.RecordResult(1, 1200, 3, 90f, 25f, 15);
+            ProgressManager.RecordResult(1, 300, 1, 20f, 60f, 2);
 
-                ProgressManager.RecordResult(level, 1200, 3, 90f, 25f, 15);
-                ProgressManager.RecordResult(level, 300, 1, 20f, 60f, 2);
-
-                Assert.AreEqual(1200, ProgressManager.BestScoreFor(1));
-                Assert.AreEqual(3, ProgressManager.StarsFor(1));
-                Assert.AreEqual(90f, ProgressManager.AccuracyFor(1), 0.01f);
-            }
-            finally {
-                Restore(backup);
-            }
-        }
-
-        private static byte[] ReadSaveOrNull() {
-            return File.Exists(ProgressManager.SavePath) ? File.ReadAllBytes(ProgressManager.SavePath) : null;
-        }
-
-        private static void Restore(byte[] backup) {
-            if (backup == null) {
-                ProgressStore.Delete();
-            }
-            else {
-                File.WriteAllBytes(ProgressManager.SavePath, backup);
-            }
+            Assert.AreEqual(1200, ProgressManager.BestScoreFor(1));
+            Assert.AreEqual(3, ProgressManager.StarsFor(1));
+            Assert.AreEqual(90f, ProgressManager.AccuracyFor(1), 0.01f);
         }
     }
 }

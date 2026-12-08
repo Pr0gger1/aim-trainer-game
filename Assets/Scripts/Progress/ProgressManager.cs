@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using AimTrainer.Data;
-using AimTrainer.Scoring;
 using UnityEngine;
 
 namespace AimTrainer.Progress {
@@ -20,11 +18,12 @@ namespace AimTrainer.Progress {
 
     /// <summary>
     ///     Единая точка доступа к прогрессу игрока.
-    ///     Загружает данные лениво, чтобы работоть до появления любой сцены,
+    ///     Загружает данные лениво, чтобы работать до появления любой сцены,
     ///     и уведомляет подписчиков о каждом изменении.
     /// </summary>
     public static class ProgressManager {
         private static ProgressData _data;
+        private static Dictionary<int, LevelRecord> _records;
 
         public static ProgressData Data => _data ??= ProgressStore.Load() ?? new ProgressData();
 
@@ -105,12 +104,25 @@ namespace AimTrainer.Progress {
         /// </summary>
         public static void Reload() {
             _data = null;
+            _records = null;
         }
 
         public static void ResetAll() {
             _data = new ProgressData();
+            _records = null;
             ProgressStore.Delete();
             NotifyChanged();
+        }
+
+        /// <summary>
+        ///     Сбрасывает статическое состояние перед новым запуском Play Mode.
+        ///     При выключенной перезагрузке домена статика переживает выход
+        ///     из игры: прогресс прошлой сессии и чужие подписки на Changed.
+        /// </summary>
+        public static void ResetStatics() {
+            _data = null;
+            _records = null;
+            Changed = null;
         }
 
         private static void NotifyChanged() {
@@ -118,27 +130,31 @@ namespace AimTrainer.Progress {
             Changed?.Invoke();
         }
 
-        public static bool IsUnlocked(LevelEntity level) {
-            if (level == null)
-                return false;
-
-            if (level.number <= 1)
+        public static bool IsUnlocked(int levelNumber) {
+            if (levelNumber <= 1)
                 return true;
 
             // Уровень открыт, если предыдущий заработал хотя бы одну звезду.
-            return StarsFor(level.number - 1) > 0;
+            return StarsFor(levelNumber - 1) > 0;
         }
 
         public static LevelRecord GetRecord(int levelNumber) {
-            List<LevelRecord> records = Data.levels;
-            for (int i = 0; i < records.Count; i++) {
-                if (records[i].levelNumber == levelNumber)
-                    return records[i];
+            if (_records == null) {
+                _records = new Dictionary<int, LevelRecord>(Data.levels.Count);
+
+                foreach (LevelRecord existing in Data.levels)
+                    _records[existing.levelNumber] = existing;
             }
 
-            LevelRecord created = new LevelRecord(levelNumber);
-            records.Add(created);
-            return created;
+            if (_records.TryGetValue(levelNumber, out LevelRecord record))
+                return record;
+
+            // Пустая запись появляется при первом чтении и на диск не попадает:
+            // заполненная нулями, она ничего не хранит.
+            record = new LevelRecord(levelNumber);
+            Data.levels.Add(record);
+            _records[levelNumber] = record;
+            return record;
         }
 
         public static bool IsCompleted(int levelNumber) {
@@ -163,14 +179,17 @@ namespace AimTrainer.Progress {
 
         /// <summary>
         ///     Записывает результат попытки. Ухудшение лучших показателей игнорируется.
-        ///     Оценку звёзд и пороги берёт <see cref="ScoreManager" />.
+        ///     Оценку звёзд и пороги берёт <see cref="Scoring.ScoreManager" />.
+        ///
+        ///     Принимает номер уровня, а не ассет: прогресс не должен зависеть
+        ///     от слоя данных — иначе их сборки ссылаются друг на друга.
         /// </summary>
-        public static LevelOutcome RecordResult(LevelEntity level, int score, int stars,
+        public static LevelOutcome RecordResult(int levelNumber, int score, int stars,
             float accuracy, float time, int combo) {
-            if (level == null)
+            if (levelNumber < 1)
                 return default;
 
-            LevelRecord record = GetRecord(level.number);
+            LevelRecord record = GetRecord(levelNumber);
             int previousStars = record.stars;
             bool newBestScore = score > record.bestScore;
 

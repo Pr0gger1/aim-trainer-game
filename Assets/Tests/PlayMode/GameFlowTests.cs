@@ -1,5 +1,4 @@
 using System.Collections;
-using System.IO;
 using System.Linq;
 using AimTrainer.Core;
 using AimTrainer.Data;
@@ -27,20 +26,16 @@ namespace AimTrainer.Tests.PlayMode {
     ///     и проверка не зависит от того, как контроллер создал объекты.
     /// </summary>
     public sealed class GameFlowTests {
-        private readonly byte[] _saveBackup = ReadSaveOrNull();
+        [SetUp]
+        public void SetUp() {
+            // Настоящий файл игрока не трогаем: прогон идёт на временном.
+            ProgressSandbox.Begin();
+        }
 
         [TearDown]
         public void TearDown() {
             GameManager.Ensure().ClearResult();
-
-            if (_saveBackup == null)
-                ProgressStore.Delete();
-            else
-                File.WriteAllBytes(ProgressManager.SavePath, _saveBackup);
-
-            // Файл вернули, но ProgressManager держит данные в памяти:
-            // без перечитывания следующий тест увидит правки предыдущего.
-            ProgressManager.Reload();
+            ProgressSandbox.End();
         }
 
         private static GameManager StartGame() {
@@ -710,7 +705,7 @@ namespace AimTrainer.Tests.PlayMode {
             Assert.AreEqual(PickingMode.Ignore, overlay.rootVisualElement.Q("fade").pickingMode,
                 "Затемнение не должно перехватывать клики.");
 
-            UiManager.SetCursorLocked(false);
+            CursorService.SetLocked(false);
 
             Assert.AreEqual(CursorLockMode.None, UnityEngine.Cursor.lockState, "Курсор должен быть освобождён.");
             Assert.IsTrue(UnityEngine.Cursor.visible);
@@ -823,12 +818,6 @@ namespace AimTrainer.Tests.PlayMode {
             SceneManager.LoadScene(GameScene.Game);
             yield return null;
             yield return new WaitForSeconds(0.4f);
-        }
-
-        private static byte[] ReadSaveOrNull() {
-            return File.Exists(ProgressManager.SavePath)
-                ? File.ReadAllBytes(ProgressManager.SavePath)
-                : null;
         }
     }
 }

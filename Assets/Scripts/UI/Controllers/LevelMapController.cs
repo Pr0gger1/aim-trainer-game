@@ -94,7 +94,7 @@ namespace AimTrainer.UI.Controllers {
         private VisualElement BuildRow(LevelEntity level) {
             TemplateContainer row = rowTemplate.Instantiate();
 
-            bool unlocked = ProgressManager.IsUnlocked(level);
+            bool unlocked = ProgressManager.IsUnlocked(level.number);
             bool completed = ProgressManager.IsCompleted(level.number);
             int stars = ProgressManager.StarsFor(level.number);
 
@@ -146,7 +146,8 @@ namespace AimTrainer.UI.Controllers {
                 return;
 
             SetText("summary",
-                Localization.F(Localization.Common.Stars, _game.Database.EarnedStars, _game.Database.TotalStars));
+                Localization.F(Localization.Common.Stars,
+                    ProgressQuery.EarnedStars(_game.Database), _game.Database.TotalStars));
 
             SetText("credits", Localization.F(Localization.Common.Credits, $"{ProgressManager.Credits:N0}"));
         }

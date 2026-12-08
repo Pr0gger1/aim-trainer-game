@@ -1,0 +1,19 @@
+{
+    "name": "AimTrainer.Gameplay",
+    "rootNamespace": "AimTrainer",
+    "references": [
+        "AimTrainer.Foundation",
+        "AimTrainer.Data",
+        "AimTrainer.Progress",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

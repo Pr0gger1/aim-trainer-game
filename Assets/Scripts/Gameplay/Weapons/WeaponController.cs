@@ -4,9 +4,7 @@ using AimTrainer.Data;
 using AimTrainer.Targets;
 using AimTrainer.Upgrades;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using Random = UnityEngine.Random;
-using UnityEngine.InputSystem;
 
 
 namespace AimTrainer.Weapons {
@@ -61,33 +59,26 @@ namespace AimTrainer.Weapons {
         }
 
         private void Update() {
-            Mouse mouse = Mouse.current;
-            
             if (!Weapon)
                 return;
-
 
             _cooldown = Mathf.Max(0f, _cooldown - Time.deltaTime);
             _bloom = Mathf.Max(0f, _bloom - BloomRecoveryPerSecond * Time.deltaTime);
             UpdateReload();
 
-            HandleFiringInput();
-            
-            if (IsAiming && mouse.rightButton.wasPressedThisFrame) {
-                IsAiming = false;
+            if (!InputService.UseGameplayInput)
                 return;
-            }
 
-            if (!IsAiming && mouse.rightButton.wasPressedThisFrame) {
-                IsAiming = true;
-            }
+            HandleFiringInput();
+
+            if (InputReader.AimPressed)
+                IsAiming = !IsAiming;
         }
 
         public event Action ShotFired;
         /// <summary>Попадание: мишень, точка и удаление от центра в долях радиуса.</summary>
         public event Action<Target, Vector3, float> TargetHit;
         public event Action<Vector3> Missed;
-        public event Action AmmoChanged;
         public event Action ReloadStarted;
         public event Action ReloadFinished;
         public event Action<float> RecoilRequested;
@@ -97,10 +88,8 @@ namespace AimTrainer.Weapons {
             Weapon = weapon;
             _upgrades = upgrades;
 
-            if (weapon == null) {
-                AmmoChanged?.Invoke();
+            if (weapon == null)
                 return;
-            }
 
             _magazineSize = upgrades.MagazineFor(weapon.magazineSize);
             AmmoInMagazine = MagazineSize;
@@ -110,9 +99,8 @@ namespace AimTrainer.Weapons {
             _cooldown = 0f;
             _bloom = 0f;
             IsReloading = false;
+            IsAiming = false;
             _reloadTimer = 0f;
-
-            AmmoChanged?.Invoke();
         }
 
         public void SetCamera(Camera camera) {
@@ -120,15 +108,10 @@ namespace AimTrainer.Weapons {
         }
 
         private void HandleFiringInput() {
-            if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
+            if (InputReader.ReloadPressed)
                 TryReload();
 
-            if (Mouse.current == null)
-                return;
-
-            bool trigger = Weapon.automatic
-                ? Mouse.current.leftButton.isPressed
-                : Mouse.current.leftButton.wasPressedThisFrame;
+            bool trigger = Weapon.automatic ? InputReader.FireHeld : InputReader.FireStarted;
 
             if (trigger)
                 TryFire();
@@ -170,7 +153,6 @@ namespace AimTrainer.Weapons {
 
             ShotFired?.Invoke();
             RecoilRequested?.Invoke(Weapon.recoilDegrees);
-            AmmoChanged?.Invoke();
 
             SpreadRays();
 
@@ -207,9 +189,8 @@ namespace AimTrainer.Weapons {
             // реальному положению указателя мыши. Проверяется и видимость:
             // в headless-прогоне захват курсора невозможен, lockState остаётся
             // None, и без этой проверки выстрел уходил в точку (0,0) мимо цели.
-            if (aimCamera != null && Cursor.visible &&
-                Cursor.lockState != CursorLockMode.Locked && Mouse.current != null) {
-                Ray pointerRay = aimCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
+            if (aimCamera != null && CursorService.IsFree && InputReader.HasPointer) {
+                Ray pointerRay = aimCamera.ScreenPointToRay(InputReader.PointerPosition);
                 origin = pointerRay.origin;
                 return pointerRay.direction;
             }
@@ -264,8 +245,6 @@ namespace AimTrainer.Weapons {
 
             AmmoInMagazine += loaded;
             ShotsRemaining -= loaded;
-
-            AmmoChanged?.Invoke();
         }
     }
 }

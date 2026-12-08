@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 94cba2f4b547dd21d90cc0ce6a7f2096, type: 3}
   m_Name: Upgrade_reload
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.UpgradeEntity
+  m_EditorClassIdentifier: AimTrainer.Data::AimTrainer.Data.UpgradeEntity
   id: reload
   displayName: upgrade.reload.name
   description: upgrade.reload.desc

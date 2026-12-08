@@ -374,7 +374,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b9072cd42746d0eb089a6f818e3954fb, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Core.LevelManager
+  m_EditorClassIdentifier: AimTrainer.Core::AimTrainer.Core.LevelManager
   targets: {fileID: 2015434724}
   weapon: {fileID: 341122395}
   bonuses: {fileID: 341122394}
@@ -393,7 +393,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cb7f69829667757c09ab54a541145497, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Effects.EffectsDirector
+  m_EditorClassIdentifier: AimTrainer.Gameplay::AimTrainer.Effects.EffectsDirector
   spritePoolSize: 24
   labelPoolSize: 16
 --- !u!114 &341122394
@@ -407,7 +407,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 75c8595d6a72dbbe69492cf8bcdae7ac, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Bonuses.BonusManager
+  m_EditorClassIdentifier: AimTrainer.Gameplay::AimTrainer.Bonuses.BonusManager
 --- !u!114 &341122395
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -419,7 +419,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c868b276c0e224e8795216b4363ea9d9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Weapons.WeaponController
+  m_EditorClassIdentifier: AimTrainer.Gameplay::AimTrainer.Weapons.WeaponController
   aimCamera: {fileID: 553869137}
 --- !u!4 &341122397
 Transform:
@@ -468,7 +468,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4359b0f510964e077a058dc5673abeed, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Weapons.WeaponViewModel
+  m_EditorClassIdentifier: AimTrainer.Gameplay::AimTrainer.Weapons.WeaponViewModel
   viewCamera: {fileID: 0}
 --- !u!114 &553869134
 MonoBehaviour:
@@ -1493,7 +1493,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7c04fd522e13a3303b9a7f45cef86534, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Core.GameManager
+  m_EditorClassIdentifier: AimTrainer.Core::AimTrainer.Core.GameManager
 --- !u!4 &1291022704
 Transform:
   m_ObjectHideFlags: 0
@@ -1555,7 +1555,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ed922d9038de975d7933d0c5f638e838, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Player.FirstPersonController
+  m_EditorClassIdentifier: AimTrainer.Gameplay::AimTrainer.Player.FirstPersonController
   controller: {fileID: 1430183441}
   playerCamera: {fileID: 553869136}
   speed: 6
@@ -1907,7 +1907,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 12a8f5aca997038029604e425a74daef, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.UI.Controllers.PauseModeController
+  m_EditorClassIdentifier: AimTrainer.UI::AimTrainer.UI.Controllers.PauseModeController
 --- !u!114 &1831604544
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1919,7 +1919,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e209ca9506e341a9ab3ca88db41a3c27, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.UI.Controllers.CrosshairController
+  m_EditorClassIdentifier: AimTrainer.UI::AimTrainer.UI.Controllers.CrosshairController
 --- !u!114 &1831604545
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1931,7 +1931,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dd263df4972bf04719e301af16116b59, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.UI.Controllers.HudController
+  m_EditorClassIdentifier: AimTrainer.UI::AimTrainer.UI.Controllers.HudController
 --- !u!114 &1831604546
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1998,7 +1998,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4f19e81e108487f5abfca2926cfbb74f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Targets.TargetManager
+  m_EditorClassIdentifier: AimTrainer.Gameplay::AimTrainer.Targets.TargetManager
 --- !u!4 &2015434725
 Transform:
   m_ObjectHideFlags: 0

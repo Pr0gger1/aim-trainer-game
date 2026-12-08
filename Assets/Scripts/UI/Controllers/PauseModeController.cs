@@ -3,7 +3,6 @@ using AimTrainer.Audio;
 using AimTrainer.Core;
 using AimTrainer.UI.Toolkit;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace AimTrainer.UI.Controllers {
@@ -58,7 +57,7 @@ namespace AimTrainer.UI.Controllers {
         }
 
         private void Update() {
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            if (InputReader.PausePressed)
                 TogglePause();
         }
 
@@ -79,7 +78,8 @@ namespace AimTrainer.UI.Controllers {
 
             Show(_pause, true);
             Time.timeScale = 0f;
-            UiManager.SetCursorLocked(false);
+            InputService.SetMode(InputMode.Paused);
+            CursorService.SetLocked(false);
             _hud?.SetVisible(false);
 
             AudioManager.Instance?.PlaySfx(Sfx.UiClick);
@@ -90,7 +90,8 @@ namespace AimTrainer.UI.Controllers {
 
             Show(_pause, false);
             Time.timeScale = 1f;
-            UiManager.SetCursorLocked(true);
+            InputService.SetMode(InputMode.Gameplay);
+            CursorService.SetLocked(true);
             _hud?.SetVisible(true);
 
             AudioManager.Instance?.PlaySfx(Sfx.UiClick);
@@ -104,7 +105,8 @@ namespace AimTrainer.UI.Controllers {
 
         public void ExitMenu() {
             Time.timeScale = 1f;
-            UiManager.SetCursorLocked(false);
+            InputService.SetMode(InputMode.Menu);
+            CursorService.SetLocked(false);
 
             _game.GoToMainMenu();
         }

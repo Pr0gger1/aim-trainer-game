@@ -6,7 +6,6 @@ using AimTrainer.Effects;
 using AimTrainer.Player;
 using AimTrainer.Scoring;
 using AimTrainer.Targets;
-using AimTrainer.UI;
 using AimTrainer.Upgrades;
 using AimTrainer.Weapons;
 using UnityEngine;
@@ -21,6 +20,13 @@ namespace AimTrainer.Core {
     ///     но не содержит их внутренней логики.
     /// </summary>
     public sealed class LevelManager : MonoBehaviour {
+        /// <summary>
+        ///     Как часто HUD получает снимок состояния. Каждый кадр — это
+        ///     несколько строковых форматирований и обращений к переводам;
+        ///     для чисел и полосок достаточно двадцати раз в секунду.
+        /// </summary>
+        private const float SnapshotInterval = 0.05f;
+
         [Header("Подсистемы")] [SerializeField]
         private TargetManager targets;
 
@@ -36,7 +42,15 @@ namespace AimTrainer.Core {
         private GameManager _game;
 
         private readonly ScopeZoom _scopeZoom = new ScopeZoom();
+        private float _snapshotTimer;
         private UpgradeModifiers _upgrades;
+
+        /// <summary>
+        ///     Экземпляр в сцене. Раньше свойство искало объект через
+        ///     <c>FindAnyObjectByType</c> на каждом обращении, а к нему
+        ///     обращаются из HUD и прицела по несколько раз за кадр.
+        /// </summary>
+        public static LevelManager Instance { get; private set; }
 
         public LevelState State { get; private set; } = LevelState.Idle;
         public LevelEntity Level { get; private set; }
@@ -48,8 +62,6 @@ namespace AimTrainer.Core {
         public TargetManager Targets => targets;
         public float TimeRemaining { get; private set; }
 
-        public static LevelManager Instance => FindAnyObjectByType<LevelManager>();
-        
         public float Elapsed { get; private set; }
 
         /// <summary>Итог текущей попытки. Не null после завершения уровня.</summary>
@@ -57,6 +69,10 @@ namespace AimTrainer.Core {
 
         public event Action<LevelResult> Finished;
         public event Action<HudSnapshot> Updated;
+
+        private void Awake() {
+            Instance = this;
+        }
 
         private void Start() {
             _game = GameManager.Ensure();
@@ -74,16 +90,28 @@ namespace AimTrainer.Core {
             bonuses.Tick(Elapsed, deltaTime);
             SyncBonuses();
 
+            // Перезарядка приостанавливает появление мишеней. Раньше это
+            // проверял менеджер мишеней через LevelManager.Instance, из-за чего
+            // мишени зависели от оружия и менеджера уровня. Теперь состояние
+            // передаёт владелец обоих.
+            targets.SpawningPaused = weapon.IsReloading;
             _scopeZoom.Tick(playerCamera, weapon.IsAiming && weapon.HasScope, deltaTime);
 
-            if (ShouldFinishAttempt())
+            if (AttemptRules.IsFinished(TimeRemaining, targets.IsComplete,
+                    weapon.IsOutOfAmmo, targets.AliveCount))
                 FinishAttempt();
 
-            PushSnapshot();
+            PushSnapshotThrottled(deltaTime);
         }
 
         private void OnDisable() {
             Unsubscribe();
+            InputService.SetMode(InputMode.Menu);
+        }
+
+        private void OnDestroy() {
+            if (Instance == this)
+                Instance = null;
         }
 
         // Запуск
@@ -106,9 +134,11 @@ namespace AimTrainer.Core {
             TimeRemaining = Level.duration + _upgrades.LevelTimeBonus;
             Elapsed = 0f;
             State = LevelState.Running;
+            _snapshotTimer = 0f;
 
             viewModel?.Show(_game.SelectedWeapon);
             LockCursor();
+            InputService.SetMode(InputMode.Gameplay);
             AudioManager.Instance?.PlayMusic("GameTheme", 0.6f);
 
             PushSnapshot();
@@ -154,17 +184,6 @@ namespace AimTrainer.Core {
             targets.Begin(Level, _upgrades, player != null ? player.transform : null);
         }
 
-        private bool ShouldFinishAttempt() {
-            if (TimeRemaining <= 0f)
-                return true;
-
-            if (targets.IsComplete)
-                return true;
-
-            // Патроны кончились и на поле не осталось активных мишеней.
-            return weapon.IsOutOfAmmo && targets.AliveCount == 0;
-        }
-
         /// <summary>Передаёт модификаторы бонусов подсистемам, которые их используют.</summary>
         private void SyncBonuses() {
             Score.BonusScoreMultiplier = bonuses.ScoreMultiplier;
@@ -182,6 +201,7 @@ namespace AimTrainer.Core {
                 return;
 
             State = LevelState.Finished;
+            InputService.SetMode(InputMode.Menu);
 
             Score.ApplyCompletionBonuses(TimeRemaining);
             LevelResult result = Score.BuildResult(Elapsed, TimeRemaining);
@@ -197,17 +217,23 @@ namespace AimTrainer.Core {
             _game.ShowResults();
         }
 
-        /// <summary>Прерывает попытку по команде игрока и показывает результат.</summary>
-        public void AbandonAttempt() {
-            if (State == LevelState.Running)
-                FinishAttempt();
+        private void LockCursor() {
+            CursorService.SetLocked(true);
         }
 
-        private void LockCursor() {
-            if (player)
-                player.LockCursor();
-            else
-                UiManager.SetCursorLocked(true);
+        /// <summary>
+        ///     Отправляет снимок не чаще <see cref="SnapshotInterval" />.
+        ///     Полоски и числа не нужно обновлять каждый кадр, а именно HUD
+        ///     делал больше всего строковых аллокаций за секунду.
+        /// </summary>
+        private void PushSnapshotThrottled(float deltaTime) {
+            _snapshotTimer -= deltaTime;
+
+            if (_snapshotTimer > 0f)
+                return;
+
+            _snapshotTimer = SnapshotInterval;
+            PushSnapshot();
         }
 
         private void PushSnapshot() {
@@ -231,7 +257,7 @@ namespace AimTrainer.Core {
                 weapon.IsAiming && weapon.HasScope,
                 bonuses.GetActiveBonuses()));
         }
-        
+
         // Реакции на события оружия
         private void OnShotFired() {
             viewModel?.PlayShot();

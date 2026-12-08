@@ -1,6 +1,7 @@
 using System.Collections;
 using AimTrainer.Audio;
 using AimTrainer.Core;
+using AimTrainer.Progress;
 using AimTrainer.UI.Toolkit;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -58,7 +59,8 @@ namespace AimTrainer.UI.Controllers {
                 return;
 
             SetText("credits", Localization.F(Localization.Common.Credits, $"{game.Credits:N0}"));
-            SetText("stars", Localization.F(Localization.Common.Stars, game.Database.EarnedStars, game.Database.TotalStars));
+            SetText("stars", Localization.F(Localization.Common.Stars,
+                ProgressQuery.EarnedStars(game.Database), game.Database.TotalStars));
 
             string weapon = game.SelectedWeapon != null
                 ? Localization.T(game.SelectedWeapon.displayName).ToUpperInvariant()

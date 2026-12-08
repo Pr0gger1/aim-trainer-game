@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Progress;
@@ -19,18 +18,16 @@ namespace AimTrainer.Tests.PlayMode {
     ///     покупка меняет прогресс, а состояние строки обновляется после неё.
     /// </summary>
     public sealed class ToolkitUpgradesTests {
-        private readonly byte[] _saveBackup = ReadSaveOrNull();
+        [SetUp]
+        public void SetUp() {
+            // Прогресс живёт во временном файле: настоящий сейв игрока
+            // не открывается и не восстанавливается после каждого теста.
+            ProgressSandbox.Begin();
+        }
 
         [TearDown]
         public void TearDown() {
-            if (_saveBackup == null)
-                ProgressStore.Delete();
-            else
-                File.WriteAllBytes(ProgressManager.SavePath, _saveBackup);
-
-            // Файл вернули, но ProgressManager держит данные в памяти:
-            // без перечитывания следующий тест увидит правки предыдущего.
-            ProgressManager.Reload();
+            ProgressSandbox.End();
         }
 
         [UnityTest]
@@ -168,12 +165,6 @@ namespace AimTrainer.Tests.PlayMode {
             yield return null;
 
             onLoaded?.Invoke(Object.FindAnyObjectByType<UpgradesController>());
-        }
-
-        private static byte[] ReadSaveOrNull() {
-            return File.Exists(ProgressManager.SavePath)
-                ? File.ReadAllBytes(ProgressManager.SavePath)
-                : null;
         }
     }
 }

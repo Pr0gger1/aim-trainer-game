@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4ae5f5b3c9b86f9e489b5e3db59714e8, type: 3}
   m_Name: Level_05
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.LevelEntity
+  m_EditorClassIdentifier: AimTrainer.Data::AimTrainer.Data.LevelEntity
   number: 5
   title: level.title.05
   type: 1

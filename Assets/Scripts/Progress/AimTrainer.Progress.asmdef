@@ -1,0 +1,16 @@
+{
+    "name": "AimTrainer.Progress",
+    "rootNamespace": "AimTrainer",
+    "references": [
+        "AimTrainer.Data"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

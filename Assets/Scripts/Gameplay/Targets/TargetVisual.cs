@@ -30,6 +30,16 @@ namespace AimTrainer.Targets {
         private static Sprite _sharedSprite;
         private static bool _sharedApplied;
 
+        /// <summary>
+        ///     Сколько кадров пробуем загрузить спрайт. Бесконечный повтор
+        ///     <c>Resources.Load</c> каждый кадр маскировал ошибку импорта:
+        ///     мишени оставались невидимыми, а игра работала без сообщения.
+        /// </summary>
+        private const int SpriteResolveAttempts = 120;
+
+        private static int _resolveAttempts;
+        private static bool _resolveFailureLogged;
+
         private Coroutine _animation;
         private Color _baseColor = Theme.White;
 
@@ -128,14 +138,34 @@ namespace AimTrainer.Targets {
             if (_sharedSprite)
                 return;
 
+            if (_resolveAttempts >= SpriteResolveAttempts) {
+                if (!_resolveFailureLogged) {
+                    _resolveFailureLogged = true;
+                    Debug.LogError($"[TargetVisual] Спрайт мишени не найден по пути '{SpriteResourcePath}' " +
+                                   "и в подключённых ассетах. Мишени останутся невидимыми.");
+                }
+
+                return;
+            }
+
+            _resolveAttempts++;
+
             // Приоритет у внешнего ассета из Asset Store, затем готовый из Resources.
             _sharedSprite = GameAssetsAccess.Current != null ? GameAssetsAccess.Current.targetSprite : null;
 
             if (!_sharedSprite)
                 _sharedSprite = Resources.Load<Sprite>(SpriteResourcePath);
 
-            if (_sharedSprite)
+            if (_sharedSprite) {
                 _sharedApplied = false;
+                return;
+            }
+
+            if (_resolveAttempts >= SpriteResolveAttempts) {
+                _resolveFailureLogged = true;
+                Debug.LogError($"[TargetVisual] Спрайт мишени не найден по пути '{SpriteResourcePath}' " +
+                               "и в подключённых ассетах. Мишени останутся невидимыми.");
+            }
         }
 
         /// <summary>

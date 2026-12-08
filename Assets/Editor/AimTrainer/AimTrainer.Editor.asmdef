@@ -1,0 +1,25 @@
+{
+    "name": "AimTrainer.Editor",
+    "rootNamespace": "Editor.AimTrainer",
+    "references": [
+        "AimTrainer.Foundation",
+        "AimTrainer.Data",
+        "AimTrainer.Progress",
+        "AimTrainer.Gameplay",
+        "AimTrainer.Core",
+        "Unity.Localization",
+        "Unity.Localization.Editor",
+        "Unity.ResourceManager"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -147,7 +147,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7c04fd522e13a3303b9a7f45cef86534, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Core.GameManager
+  m_EditorClassIdentifier: AimTrainer.Core::AimTrainer.Core.GameManager
 --- !u!4 &1168039096
 Transform:
   m_ObjectHideFlags: 0
@@ -192,7 +192,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 08c47a147b2a2384699fda33b9bd5b61, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.UI.Controllers.LevelMapController
+  m_EditorClassIdentifier: AimTrainer.UI::AimTrainer.UI.Controllers.LevelMapController
   rowTemplate: {fileID: 9197481963319205126, guid: 1458176c14605399eafdd22d4b2335cc, type: 3}
   zoneTemplate: {fileID: 9197481963319205126, guid: 99ce8577f8b6d783eb5a6e177dd06b34, type: 3}
 --- !u!114 &1406884540

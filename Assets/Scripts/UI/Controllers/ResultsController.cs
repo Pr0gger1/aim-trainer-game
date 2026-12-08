@@ -210,7 +210,7 @@ namespace AimTrainer.UI.Controllers {
                 ? _game.Database.FindLevel(_result.levelNumber + 1)
                 : null;
 
-            bool available = next != null && ProgressManager.IsUnlocked(next);
+            bool available = next != null && ProgressManager.IsUnlocked(next.number);
 
             _next.SetEnabled(available);
             _next.text = available

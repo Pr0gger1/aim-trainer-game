@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
-using AimTrainer.Progress;
 using UnityEngine;
 
 namespace AimTrainer.Data {
     /// <summary>
     ///     Корневой конфигурационный объект игры: ссылки на все данные.
     ///     Позволяет расширять игру, добавляя ассеты и не трогая код.
+    ///
+    ///     Только данные: запросы к сохранению игрока (звёзды, сумма очков,
+    ///     открытые уровни) живут в <c>ProgressQuery</c>. Иначе слой данных
+    ///     ссылался бы на слой прогресса, а тот — обратно.
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Game Database", fileName = "GameDatabase")]
     public class GameDatabase : ScriptableObject {
@@ -25,16 +28,23 @@ namespace AimTrainer.Data {
         [Tooltip("Награда за достижение нового рекорда уровня.")] [Min(0)]
         public int creditsForRecord = 40;
 
+        private readonly Dictionary<int, LevelEntity> _levelIndex = new Dictionary<int, LevelEntity>();
+        private readonly Dictionary<string, WeaponEntity> _weaponIndex = new Dictionary<string, WeaponEntity>();
         private LevelEntity[] _sortedLevels;
 
-        /// <summary>Уровни, отсортированные по номеру. Кэшируется.</summary>
+        /// <summary>
+        ///     Уровни, отсортированные по номеру.
+        ///
+        ///     Кэш сбрасывается в OnValidate, а не при изменении длины массива:
+        ///     раньше правка номеров двух уровней оставляла старый порядок,
+        ///     потому что длина оставалась прежней, и карта показывала уровни
+        ///     не по порядку до перезагрузки домена.
+        /// </summary>
         public LevelEntity[] SortedLevels {
             get {
-                if (_sortedLevels == null || _sortedLevels.Length != levels.Length) {
-                    _sortedLevels = (LevelEntity[])levels.Clone();
-                    Array.Sort(_sortedLevels, (a, b) => a.number.CompareTo(b.number));
-                }
-                
+                if (_sortedLevels == null)
+                    RebuildIndex();
+
                 return _sortedLevels;
             }
         }
@@ -43,51 +53,62 @@ namespace AimTrainer.Data {
 
         public int TotalStars => LevelCount * starsPerLevel;
 
-        public int EarnedStars {
-            get {
-                int total = 0;
-                for (int i = 0; i < LevelCount; i++)
-                    total += ProgressManager.StarsFor(SortedLevels[i].number);
-                
-                return total;
-            }
-        }
-
-        public int TotalScore {
-            get {
-                int total = 0;
-                for (int i = 0; i < LevelCount; i++)
-                    total += ProgressManager.BestScoreFor(SortedLevels[i].number);
-                return total;
-            }
-        }
-
         private void OnValidate() {
-            if (levels == null) return;
-
-            for (int i = 0; i < levels.Length; i++)
-                levels[i]?.SanitizeThresholds();
+            if (levels != null) {
+                for (int i = 0; i < levels.Length; i++)
+                    levels[i]?.SanitizeThresholds();
+            }
 
             _sortedLevels = null;
         }
 
-        public LevelEntity FindLevel(int number) {
-            LevelEntity[] all = SortedLevels;
-            for (int i = 0; i < all.Length; i++) {
-                if (all[i] != null && all[i].number == number)
-                    return all[i];
+        /// <summary>
+        ///     Строит отсортированный список и индексы поиска. Поиск по номеру
+        ///     и по идентификатору идёт из навигации и интерфейса, поэтому
+        ///     линейный перебор на каждом переходе здесь не нужен.
+        /// </summary>
+        private void RebuildIndex() {
+            LevelEntity[] source = levels ?? Array.Empty<LevelEntity>();
+            _sortedLevels = (LevelEntity[])source.Clone();
+            Array.Sort(_sortedLevels, (a, b) => {
+                if (a == null) return b == null ? 0 : 1;
+                if (b == null) return -1;
+                return a.number.CompareTo(b.number);
+            });
+
+            _levelIndex.Clear();
+
+            foreach (LevelEntity level in _sortedLevels) {
+                if (level != null)
+                    _levelIndex[level.number] = level;
             }
-            return null;
+
+            _weaponIndex.Clear();
+
+            if (weapons == null)
+                return;
+
+            foreach (WeaponEntity weapon in weapons) {
+                if (weapon != null && !string.IsNullOrEmpty(weapon.id))
+                    _weaponIndex[weapon.id] = weapon;
+            }
+        }
+
+        public LevelEntity FindLevel(int number) {
+            if (_sortedLevels == null)
+                RebuildIndex();
+
+            return _levelIndex.TryGetValue(number, out LevelEntity level) ? level : null;
         }
 
         public WeaponEntity FindWeapon(string id) {
-            if (weapons == null || string.IsNullOrEmpty(id))
+            if (_sortedLevels == null)
+                RebuildIndex();
+
+            if (string.IsNullOrEmpty(id))
                 return null;
-            for (int i = 0; i < weapons.Length; i++) {
-                if (weapons[i] != null && weapons[i].id == id)
-                    return weapons[i];
-            }
-            return null;
+
+            return _weaponIndex.TryGetValue(id, out WeaponEntity weapon) ? weapon : null;
         }
 
         /// <summary>Все бонусы, доступные игроку.</summary>
@@ -96,22 +117,13 @@ namespace AimTrainer.Data {
                 return Array.Empty<BonusEntity>();
 
             List<BonusEntity> result = new List<BonusEntity>(bonuses.Length);
+
             foreach (BonusEntity bonus in bonuses) {
                 if (bonus != null)
                     result.Add(bonus);
             }
+
             return result.ToArray();
-        }
-
-        /// <summary>Номер первого ещё не открытого уровня.</summary>
-        public int FirstLockedLevelNumber() {
-            LevelEntity[] all = SortedLevels;
-            for (int i = 0; i < all.Length; i++) {
-                if (all[i] != null && !ProgressManager.IsUnlocked(all[i]))
-                    return all[i].number;
-            }
-
-            return all.Length > 0 ? all[all.Length - 1].number + 1 : 1;
         }
     }
 }

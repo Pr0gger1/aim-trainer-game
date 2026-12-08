@@ -8,15 +8,16 @@ using UnityEngine.UIElements;
 namespace AimTrainer.UI {
     /// <summary>
     ///     Общее управление интерфейсом приложения:
-    ///     состояние курсора, затемнение при смене сцен и счётчик кадров.
-    ///     Существует между сценами вместе с игровым менеджером.
+    ///     затемнение при смене сцен и счётчик кадров.
+    ///     Существует между сценами и создаёт себя сам: ядро больше не знает
+    ///     о слое интерфейса, иначе его нельзя было бы собрать без UI.
     ///
     ///     Служебный слой собран на UI Toolkit, как и экраны: раньше затемнение
     ///     жило на Canvas, и порядок отрисовки двух технологий зависел от
     ///     настроек панели. Теперь это отдельный UIDocument со своим
     ///     PanelSettings (sortingOrder 100), поэтому он всегда поверх экранов.
     /// </summary>
-    public sealed class UiManager : MonoBehaviour {
+    public sealed class UiManager : MonoBehaviour, ISceneTransition {
         private const float FadeDuration = 0.25f;
         private const string OverlayTreePath = "UI/Overlay";
         private const string OverlayPanelPath = "UI/PanelOverlay";
@@ -38,6 +39,22 @@ namespace AimTrainer.UI {
         /// </summary>
         public static bool IsTransitioning => Instance != null && Instance._isTransitioning;
 
+        bool ISceneTransition.IsTransitioning => _isTransitioning;
+
+        /// <summary>
+        ///     Служебный слой нужен в любой сцене, а объекта в сценах нет:
+        ///     раньше его создавал <c>GameManager</c>, из-за чего ядро зависело
+        ///     от интерфейса. Теперь интерфейс поднимает себя сам.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Bootstrap() {
+            if (Exists)
+                return;
+
+            GameObject host = new GameObject(nameof(UiManager));
+            host.AddComponent<UiManager>();
+        }
+
         private void Awake() {
             if (Instance != null && Instance != this) {
                 Destroy(gameObject);
@@ -47,6 +64,7 @@ namespace AimTrainer.UI {
             Instance = this;
             DontDestroyOnLoad(gameObject);
 
+            SceneFlow.Transition = this;
             ComposeOverlay();
         }
 
@@ -57,16 +75,9 @@ namespace AimTrainer.UI {
         private void OnDestroy() {
             if (Instance == this)
                 Instance = null;
-        }
 
-        /// <summary>
-        ///     Показывает или прячет системный курсор.
-        ///     Работает и без экземпляра менеджера, чтобы им можно было
-        ///     пользоваться до появления интерфейса.
-        /// </summary>
-        public static void SetCursorLocked(bool locked) {
-            UnityEngine.Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
-            UnityEngine.Cursor.visible = !locked;
+            if (ReferenceEquals(SceneFlow.Transition, this))
+                SceneFlow.Transition = null;
         }
 
         /// <summary>
@@ -119,6 +130,13 @@ namespace AimTrainer.UI {
             StartCoroutine(RampAlpha(0f, duration));
         }
 
+        void ISceneTransition.TransitionTo(Action loadScene, float duration) {
+            if (_isTransitioning)
+                return;
+
+            StartCoroutine(TransitionRoutine(loadScene, duration));
+        }
+
         private IEnumerator RampAlpha(float target, float duration) {
             if (_fade == null)
                 yield break;
@@ -138,24 +156,13 @@ namespace AimTrainer.UI {
             _fade.style.opacity = target;
         }
 
-        /// <summary>
-        ///     Затемняет экран и выполняет переход. Повторные нажатия игнорируются,
-        ///     чтобы двойной клик не запустил две загрузки подряд.
-        /// </summary>
-        public void TransitionTo(Action loadScene, float duration = FadeDuration) {
-            if (_isTransitioning)
-                return;
-
-            StartCoroutine(TransitionRoutine(loadScene, duration));
-        }
-
         private IEnumerator TransitionRoutine(Action loadScene, float duration) {
             _isTransitioning = true;
 
             yield return RampAlpha(1f, duration);
 
             Time.timeScale = 1f;
-            SetCursorLocked(false);
+            CursorService.SetLocked(false);
 
             loadScene?.Invoke();
 

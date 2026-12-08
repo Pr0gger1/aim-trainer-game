@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0a328cf6e443349bc8003132caf2e0ff, type: 3}
   m_Name: GameDatabase
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.GameDatabase
+  m_EditorClassIdentifier: AimTrainer.Data::AimTrainer.Data.GameDatabase
   weapons:
   - {fileID: 11400000, guid: dbd71ece8bd467d99a8f9bc28a058301, type: 2}
   - {fileID: 11400000, guid: b2d187fe2a793244394234f463b28819, type: 2}

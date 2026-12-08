@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 60ccc10c057c768e381f44db86aa2994, type: 3}
   m_Name: Bonus_double_score
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.BonusEntity
+  m_EditorClassIdentifier: AimTrainer.Data::AimTrainer.Data.BonusEntity
   id: double_score
   displayName: bonus.doubleScore
   type: 1

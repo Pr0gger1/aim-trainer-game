@@ -10,7 +10,16 @@ namespace AimTrainer.Progress {
     public static class ProgressStore {
         private const string FileName = "aimtrainer_progress.json";
 
-        public static string SavePath => Path.Combine(Application.persistentDataPath, FileName);
+        /// <summary>
+        ///     Подмена пути для тестов. Иначе прогон EditMode удалял бы и
+        ///     восстанавливал настоящий файл игрока, а падение теста посреди
+        ///     прогона уносило бы прогресс безвозвратно.
+        /// </summary>
+        public static string PathOverride { get; set; }
+
+        public static string SavePath => string.IsNullOrEmpty(PathOverride)
+            ? Path.Combine(Application.persistentDataPath, FileName)
+            : PathOverride;
 
         public static bool Exists => File.Exists(SavePath);
 

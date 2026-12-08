@@ -53,8 +53,6 @@ namespace AimTrainer.Bonuses {
 
         public bool HasActiveBonus => _active.Count > 0;
 
-        public event Action<BonusEntity> BonusActivated;
-        public event Action<BonusEntity> BonusEnded;
         public event Action<float> ExtraTimeRequested;
 
         public void Begin(LevelEntity level, GameDatabase database, UpgradeModifiers upgrades) {
@@ -83,7 +81,6 @@ namespace AimTrainer.Bonuses {
                     continue;
 
                 _active.RemoveAt(i);
-                BonusEnded?.Invoke(bonus.entity);
             }
 
             RecalculateModifiers();
@@ -138,7 +135,6 @@ namespace AimTrainer.Bonuses {
                 else
                     Activate(definition);
 
-                BonusActivated?.Invoke(definition);
                 return;
             }
         }

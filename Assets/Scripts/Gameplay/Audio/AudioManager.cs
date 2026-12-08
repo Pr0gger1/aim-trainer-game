@@ -8,7 +8,7 @@ namespace AimTrainer.Audio {
     /// <summary>Звуковые события приложения.</summary>
     public enum Sfx {
         ShotPistol, ShotRifle, ShotShotgun,
-        ShotSniper, Hit, CriticalHit,
+        ShotSniper, Hit,
         Miss, TargetSpawn, Reload,
         Combo, LevelComplete, LevelFailed,
         StarEarned, UiClick, UiHover,
@@ -31,7 +31,6 @@ namespace AimTrainer.Audio {
             [Sfx.ShotShotgun] = "shot_shotgun",
             [Sfx.ShotSniper] = "shot_sniper",
             [Sfx.Hit] = "hit",
-            [Sfx.CriticalHit] = "critical_hit",
             [Sfx.Miss] = "miss",
             [Sfx.TargetSpawn] = "target_spawn",
             [Sfx.Reload] = "reload",
@@ -153,7 +152,6 @@ namespace AimTrainer.Audio {
                     return SfxCategory.Shot;
 
                 case Sfx.Hit:
-                case Sfx.CriticalHit:
                 case Sfx.Miss:
                 case Sfx.Reload:
                 case Sfx.TargetSpawn:

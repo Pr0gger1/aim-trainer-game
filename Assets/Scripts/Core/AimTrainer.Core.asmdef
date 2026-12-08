@@ -1,0 +1,19 @@
+{
+    "name": "AimTrainer.Core",
+    "rootNamespace": "AimTrainer",
+    "references": [
+        "AimTrainer.Foundation",
+        "AimTrainer.Data",
+        "AimTrainer.Progress",
+        "AimTrainer.Gameplay"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

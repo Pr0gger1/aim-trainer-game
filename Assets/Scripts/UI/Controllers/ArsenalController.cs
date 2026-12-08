@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using AimTrainer.Core;
 using AimTrainer.Data;
+using AimTrainer.Progress;
 using AimTrainer.UI.Toolkit;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -162,7 +163,7 @@ namespace AimTrainer.UI.Controllers {
 
             if (_game.Database != null)
                 SetText("totalScore", Localization.F(Localization.ArsenalScreen.TotalScore,
-                    $"{_game.Database.TotalScore:N0}"));
+                    $"{ProgressQuery.TotalScore(_game.Database):N0}"));
 
             if (_start != null)
                 _start.SetEnabled(_game.SelectedLevel != null);

@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4878d0155cb754fd6af207175bcace52, type: 3}
   m_Name: GameAssets
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.GameAssets
+  m_EditorClassIdentifier: AimTrainer.Data::AimTrainer.Data.GameAssets
   floorMaterial: {fileID: 0}
   wallMaterial: {fileID: 0}
   coverMaterial: {fileID: 0}

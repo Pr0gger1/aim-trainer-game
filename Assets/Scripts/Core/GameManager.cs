@@ -3,7 +3,6 @@ using AimTrainer.Audio;
 using AimTrainer.Data;
 using AimTrainer.Progress;
 using AimTrainer.Scoring;
-using AimTrainer.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -12,6 +11,11 @@ namespace AimTrainer.Core {
     ///     Управление основным состоянием игры.
     ///     Живёт между сценами, хранит базу данных, выбранные уровень и оружие
     ///     и последний результат попытки.
+    ///
+    ///     О слое интерфейса не знает: затемнение и загрузку сцены выполняет
+    ///     <see cref="SceneFlow" />, в который <c>UiManager</c> регистрируется сам.
+    ///     Иначе ядро ссылалось бы на интерфейс, и игровую логику нельзя было
+    ///     проверить без экранов.
     /// </summary>
     public sealed class GameManager : MonoBehaviour {
         private const string DatabaseResourcePath = "Config/GameDatabase";
@@ -41,11 +45,6 @@ namespace AimTrainer.Core {
             if (!AudioManager.Exists) {
                 GameObject audioHost = new GameObject(nameof(AudioManager));
                 audioHost.AddComponent<AudioManager>();
-            }
-
-            if (!UiManager.Exists) {
-                GameObject uiHost = new GameObject(nameof(UiManager));
-                uiHost.AddComponent<UiManager>();
             }
 
             SceneManager.sceneLoaded += OnSceneLoaded;
@@ -93,7 +92,7 @@ namespace AimTrainer.Core {
             if (SelectedWeapon == null)
                 SelectedWeapon = FirstWeapon();
 
-            int levelNumber = Mathf.Max(1, Database.FirstLockedLevelNumber() - 1);
+            int levelNumber = Mathf.Max(1, ProgressQuery.FirstLockedLevelNumber(Database) - 1);
             SelectedLevel = Database.FindLevel(levelNumber) ?? Database.FindLevel(1);
         }
 
@@ -134,7 +133,7 @@ namespace AimTrainer.Core {
             if (weapon == first || weapon.order <= 0)
                 return true;
 
-            return Database.TotalScore >= weapon.unlockScore;
+            return ProgressQuery.TotalScore(Database) >= weapon.unlockScore;
         }
 
         /// <summary>
@@ -150,7 +149,7 @@ namespace AimTrainer.Core {
 
             if (Database) {
                 LevelOutcome outcome = ProgressManager.RecordResult(
-                    Database.FindLevel(result.levelNumber),
+                    result.levelNumber,
                     result.score,
                     result.stars,
                     result.accuracy,
@@ -162,7 +161,7 @@ namespace AimTrainer.Core {
                 );
             }
             else {
-                ProgressManager.RecordResult(null, result.score, result.stars,
+                ProgressManager.RecordResult(result.levelNumber, result.score, result.stars,
                     result.accuracy, result.elapsedSeconds, result.bestCombo);
             }
 
@@ -186,26 +185,12 @@ namespace AimTrainer.Core {
         }
 
         public void LoadScene(string sceneName) {
-            if (string.IsNullOrEmpty(sceneName))
-                return;
-
-            if (!Application.CanStreamedLevelBeLoaded(sceneName)) {
-                Debug.LogError($"[GameManager] Сцена '{sceneName}' отсутствует в настройках сборки.");
-                return;
-            }
-
-            if (!UiManager.Exists) {
-                SceneManager.LoadScene(sceneName);
-                return;
-            }
-
-            UiManager.Instance.TransitionTo(() => SceneManager.LoadScene(sceneName));
+            SceneFlow.Load(sceneName);
         }
 
         /// <summary>Проявляет интерфейс загруженной сцены.</summary>
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode) {
-            if (UiManager.Exists)
-                UiManager.Instance.StartFadeIn();
+            SceneFlow.NotifySceneLoaded();
         }
 
         public void GoToMainMenu() {
@@ -237,7 +222,7 @@ namespace AimTrainer.Core {
                 ? Database.FindLevel(SelectedLevel.number + 1) 
                 : null;
 
-            if (!(next && ProgressManager.IsUnlocked(next))) {
+            if (!(next && ProgressManager.IsUnlocked(next.number))) {
                 return;
             }
             

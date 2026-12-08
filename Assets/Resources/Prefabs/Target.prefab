@@ -128,7 +128,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c819fe160f5ea4cfc94b463893ea8caa, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Targets.TargetMotion
+  m_EditorClassIdentifier: AimTrainer.Gameplay::AimTrainer.Targets.TargetMotion
   speedScale: 1
 --- !u!114 &7081638008633714
 MonoBehaviour:
@@ -141,7 +141,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0d154b357171aee879d1af1e1c425a7d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Targets.TargetVisual
+  m_EditorClassIdentifier: AimTrainer.Gameplay::AimTrainer.Targets.TargetVisual
 --- !u!114 &4861792156794907563
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -153,5 +153,5 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 26ea9bec945c268acb8456c5069f742e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Targets.Target
+  m_EditorClassIdentifier: AimTrainer.Gameplay::AimTrainer.Targets.Target
   radius: 0.4

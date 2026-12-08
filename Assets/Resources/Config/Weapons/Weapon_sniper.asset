@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f245514d27dcaa3ca91801bea67ee497, type: 3}
   m_Name: Weapon_sniper
-  m_EditorClassIdentifier: AimTrainer::AimTrainer.Data.Weapons.SniperRifle
+  m_EditorClassIdentifier: AimTrainer.Data::AimTrainer.Data.Weapons.SniperRifle
   id: sniper
   displayName: weapon.sniper.name
   description: weapon.sniper.desc

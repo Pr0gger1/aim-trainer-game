@@ -1,7 +1,6 @@
+using AimTrainer.Core;
 using AimTrainer.Progress;
-using AimTrainer.UI;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace AimTrainer.Player {
     /// <summary>
@@ -53,7 +52,7 @@ namespace AimTrainer.Player {
         }
 
         private void Update() {
-            if (Cursor.lockState != CursorLockMode.Locked)
+            if (!InputService.UseGameplayInput)
                 return;
 
             if (_lookEnabled)
@@ -63,10 +62,10 @@ namespace AimTrainer.Player {
         }
 
         private void HandleLook() {
-            if (Mouse.current == null || playerCamera == null)
+            if (playerCamera == null)
                 return;
 
-            Vector2 delta = Mouse.current.delta.ReadValue();
+            Vector2 delta = InputReader.LookDelta;
             float sensitivity = MouseSensitivity * 0.02f;
 
             float pitchDelta = delta.y * sensitivity;
@@ -82,15 +81,13 @@ namespace AimTrainer.Player {
         }
 
         private void HandleMovement() {
-            if (!controller || Keyboard.current == null)
+            if (!controller)
                 return;
 
-            Vector3 move = ReadMoveDirection();
-            
-            if (move.sqrMagnitude > 1f)
-                move.Normalize();
+            Vector2 axis = InputReader.Move;
+            Vector3 move = transform.right * axis.x + transform.forward * axis.y;
 
-            float currentSpeed = Keyboard.current.shiftKey.isPressed ? speed * sprintMultiplier : speed;
+            float currentSpeed = InputReader.SprintHeld ? speed * sprintMultiplier : speed;
             controller.Move(move * (currentSpeed * Time.deltaTime));
 
             UpdateAnimator(move);
@@ -147,22 +144,11 @@ namespace AimTrainer.Player {
                    && candidate.gameObject.scene.IsValid();
         }
 
-        private Vector3 ReadMoveDirection() {
-            float right = Axis(Keyboard.current.dKey.isPressed, Keyboard.current.aKey.isPressed);
-            float forward = Axis(Keyboard.current.wKey.isPressed, Keyboard.current.sKey.isPressed);
-
-            return transform.right * right + transform.forward * forward;
-        }
-
-        private static float Axis(bool positive, bool negative) {
-            return (positive ? 1f : 0f) - (negative ? 1f : 0f);
-        }
-
         private void ApplyGravityAndJump() {
             if (controller.isGrounded) {
                 _verticalVelocity = -2f;
 
-                if (Keyboard.current.spaceKey.wasPressedThisFrame)
+                if (InputReader.JumpPressed)
                     _verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
             }
             else {
@@ -183,7 +169,7 @@ namespace AimTrainer.Player {
         }
 
         public void LockCursor() {
-            UiManager.SetCursorLocked(true);
+            CursorService.SetLocked(true);
         }
     }
 }
