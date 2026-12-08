@@ -64,7 +64,14 @@ namespace AimTrainer.Core {
         public float ReloadProgress { get; }
         public IReadOnlyList<ActiveBonusInfo> Bonuses { get; }
 
-        public string LevelTitle => Level != null ? $"УРОВЕНЬ {Level.number}" : string.Empty;
+        /// <summary>
+        ///     Заголовок уровня. Русского текста здесь нет: строка приходит
+        ///     из таблицы переводов, иначе ключ нельзя было бы перевести,
+        ///     а страж-тест не видел текст вне папки UI.
+        /// </summary>
+        public string LevelTitle => Level != null
+            ? Localization.F(Localization.Hud.Level, Level.number)
+            : string.Empty;
         public string LevelSubtitle => Level != null ? Level.TypeLabel.ToUpperInvariant() : string.Empty;
     }
 }

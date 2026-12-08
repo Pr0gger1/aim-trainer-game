@@ -68,7 +68,7 @@ namespace AimTrainer.Targets {
         public static string ActiveSpriteName {
             get {
                 TryResolveSprite();
-                return _sharedSprite != null ? _sharedSprite.name : "(не загружен)";
+                return _sharedSprite != null ? _sharedSprite.name : "(not loaded)";
             }
         }
 

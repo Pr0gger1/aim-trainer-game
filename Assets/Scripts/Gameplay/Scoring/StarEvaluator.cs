@@ -1,3 +1,4 @@
+using AimTrainer.Core;
 using AimTrainer.Data;
 using UnityEngine;
 
@@ -31,12 +32,16 @@ namespace AimTrainer.Scoring {
             return 1;
         }
 
-        public static string Label(int stars) {
+        /// <summary>
+        ///     Ключ подписи оценки. Русский текст раньше был зашит прямо здесь
+        ///     и не переводился; тест искал строки только в папке UI и не видел его.
+        /// </summary>
+        public static string KeyFor(int stars) {
             switch (Mathf.Clamp(stars, 0, 3)) {
-                case 3: return "Идеально";
-                case 2: return "Отлично";
-                case 1: return "Пройдено";
-                default: return "Не зачтено";
+                case 3: return Localization.Results.VerdictPerfect;
+                case 2: return Localization.Results.VerdictGreat;
+                case 1: return Localization.Results.VerdictPassed;
+                default: return Localization.Results.VerdictFailed;
             }
         }
     }

@@ -241,6 +241,9 @@ namespace AimTrainer.Core {
             public const string Reserve = "hud.reserve";
             public const string BonusTimer = "hud.bonusTimer";
 
+            /// <summary>Заголовок уровня: «УРОВЕНЬ {0}».</summary>
+            public const string Level = "hud.level";
+
             /// <summary>Подписи для ассетов, созданных вручную, без генератора.</summary>
             public const string GenericWeapon = "hud.genericWeapon";
             public const string GenericLevel = "hud.genericLevel";
@@ -266,6 +269,12 @@ namespace AimTrainer.Core {
             public const string NewRecord = "results.newRecord";
             public const string BestScore = "results.bestScore";
             public const string BestTime = "results.bestTime";
+
+            /// <summary>Подписи оценки: три звезды, две, одна и незачёт.</summary>
+            public const string VerdictPerfect = "results.verdict.perfect";
+            public const string VerdictGreat = "results.verdict.great";
+            public const string VerdictPassed = "results.verdict.passed";
+            public const string VerdictFailed = "results.verdict.failed";
         }
 
         /// <summary>Меню паузы во время тренировки.</summary>

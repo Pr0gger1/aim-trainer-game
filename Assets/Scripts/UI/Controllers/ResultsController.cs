@@ -95,7 +95,7 @@ namespace AimTrainer.UI.Controllers {
                 );
             }
 
-            SetText("verdict", StarEvaluator.Label(_result.stars).ToUpperInvariant());
+            SetText("verdict", Localization.T(StarEvaluator.KeyFor(_result.stars)).ToUpperInvariant());
 
             SetText("score", _result.score.ToString("N0"));
             SetText("accuracy", $"{_result.accuracy:0.#}%");

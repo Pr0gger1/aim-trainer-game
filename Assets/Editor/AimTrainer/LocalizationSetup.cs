@@ -64,7 +64,15 @@ namespace Editor.AimTrainer {
             (Localization.Pause.Subtitle, "ТРЕНИРОВКА ПРИОСТАНОВЛЕНА"),
             (Localization.Pause.Resume, "ПРОДОЛЖИТЬ"),
             (Localization.Pause.Restart, "НАЧАТЬ ЗАНОВО"),
-            (Localization.Pause.Exit, "ВЫЙТИ В МЕНЮ")
+            (Localization.Pause.Exit, "ВЫЙТИ В МЕНЮ"),
+
+            // Подписи, которые раньше были русским текстом прямо в коде
+            // и поэтому не попадали в таблицу переводов.
+            (Localization.Hud.Level, "УРОВЕНЬ {0}"),
+            (Localization.Results.VerdictPerfect, "ИДЕАЛЬНО"),
+            (Localization.Results.VerdictGreat, "ОТЛИЧНО"),
+            (Localization.Results.VerdictPassed, "ПРОЙДЕНО"),
+            (Localization.Results.VerdictFailed, "НЕ ЗАЧТЕНО")
         };
 
         [MenuItem("Tools/Aim Trainer/Seed New Translations", priority = 61)]

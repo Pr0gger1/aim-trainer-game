@@ -631,6 +631,26 @@ MonoBehaviour:
     m_Key: pause.exit
     m_Metadata:
       m_Items: []
+  - m_Id: 15223561407901696
+    m_Key: hud.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15223561445650432
+    m_Key: results.verdict.perfect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15223561445650433
+    m_Key: results.verdict.great
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15223561445650434
+    m_Key: results.verdict.passed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15223561445650435
+    m_Key: results.verdict.failed
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
