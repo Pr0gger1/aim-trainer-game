@@ -1,6 +1,7 @@
 using AimTrainer.Core;
 using AimTrainer.Progress;
 using AimTrainer.UI.Toolkit;
+using AimTrainer.Weapons;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -34,6 +35,16 @@ namespace AimTrainer.UI.Controllers {
                 return;
 
             UpdateColor();
+            Show(_crosshair, !IsScoped());
+        }
+
+        /// <summary>
+        ///     В оптике прицел не нужен: игрок смотрит через сетку прицела,
+        ///     а обычный крестик поверх линзы только мешает.
+        /// </summary>
+        private bool IsScoped() {
+            WeaponController weapon = _level != null ? _level.Weapon : null;
+            return weapon != null && weapon.IsAiming && weapon.HasScope;
         }
 
         private void ApplyScale() {
@@ -45,7 +56,7 @@ namespace AimTrainer.UI.Controllers {
 
         /// <summary>Прицел краснеет, когда патроны закончились.</summary>
         private void UpdateColor() {
-            if (_level?.Weapon == null)
+            if (!_level?.Weapon)
                 return;
 
             ApplyClass(_crosshair, "crosshair--empty", _level.Weapon.IsOutOfAmmo);

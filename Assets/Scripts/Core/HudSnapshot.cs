@@ -5,8 +5,9 @@ using AimTrainer.Data;
 namespace AimTrainer.Core {
     /// <summary>
     ///     Снимок игрового состояния для интерфейса.
-    ///     Формируется один раз за кадр менеджером уровня, чтобы HUD
-    ///     не обращался к подсистемам напрямую.
+    ///     Формируется менеджером уровня с ограниченной частотой, чтобы HUD
+    ///     не обращался к подсистемам напрямую и не форматировал строки
+    ///     на каждом кадре.
     /// </summary>
     public readonly struct HudSnapshot {
         public HudSnapshot(
@@ -26,6 +27,7 @@ namespace AimTrainer.Core {
             bool unlimitedShots,
             bool isReloading,
             float reloadProgress,
+            bool isAiming,
             IReadOnlyList<ActiveBonusInfo> bonuses) {
             Level = level;
             Score = score;
@@ -43,6 +45,7 @@ namespace AimTrainer.Core {
             UnlimitedShots = unlimitedShots;
             IsReloading = isReloading;
             ReloadProgress = reloadProgress;
+            IsAiming = isAiming;
             Bonuses = bonuses;
         }
 
@@ -62,6 +65,10 @@ namespace AimTrainer.Core {
         public bool UnlimitedShots { get; }
         public bool IsReloading { get; }
         public float ReloadProgress { get; }
+
+        /// <summary>Игрок смотрит в оптику: HUD показывает оверлей прицела.</summary>
+        public bool IsAiming { get; }
+
         public IReadOnlyList<ActiveBonusInfo> Bonuses { get; }
 
         /// <summary>
@@ -72,6 +79,7 @@ namespace AimTrainer.Core {
         public string LevelTitle => Level != null
             ? Localization.F(Localization.Hud.Level, Level.number)
             : string.Empty;
+
         public string LevelSubtitle => Level != null ? Level.TypeLabel.ToUpperInvariant() : string.Empty;
     }
 }

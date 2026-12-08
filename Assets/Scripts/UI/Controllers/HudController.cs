@@ -17,9 +17,12 @@ namespace AimTrainer.UI.Controllers {
     /// </summary>
     public sealed class HudController : ToolkitScreen {
         private const int MaxVisibleBonuses = 4;
+        private const string ScopeSpritePath = "Sprites/SniperScope";
 
         private LevelManager _level;
         private VisualElement _hud;
+        private VisualElement _scope;
+        private VisualElement _scopeLens;
         private VisualElement _comboTrack;
         private VisualElement _comboFill;
         private VisualElement _reloadTrack;
@@ -60,6 +63,8 @@ namespace AimTrainer.UI.Controllers {
 
         private void CacheElements() {
             _hud = Get("hud");
+            _scope = Get("scope");
+            _scopeLens = Get("scopeLens");
             _score = GetLabel("score");
             _timer = GetLabel("timer");
             _levelLabel = GetLabel("level");
@@ -80,6 +85,30 @@ namespace AimTrainer.UI.Controllers {
             };
 
             IgnorePicking(_hud);
+            ApplyScopeSprite();
+        }
+
+        /// <summary>
+        ///     Спрайт оптики берётся из Resources, а не из USS: панель UI Toolkit
+        ///     не знает о ресурсах игры, а путь к картинке остаётся в одном месте.
+        /// </summary>
+        private void ApplyScopeSprite() {
+            if (_scopeLens == null)
+                return;
+
+            Sprite sprite = Resources.Load<Sprite>(ScopeSpritePath);
+
+            if (sprite == null) {
+                Debug.LogError($"[Hud] Нет спрайта оптики '{ScopeSpritePath}': " +
+                               "при взгляде в прицел экран останется чёрным.");
+                return;
+            }
+
+            _scopeLens.style.backgroundImage = new StyleBackground(sprite);
+        }
+
+        private void ApplyScope(bool aiming) {
+            Show(_scope, aiming);
         }
 
         private void OnSnapshot(HudSnapshot snapshot) {
@@ -100,6 +129,7 @@ namespace AimTrainer.UI.Controllers {
             UpdateCombo(snapshot);
             UpdateAmmo(snapshot);
             UpdateBonuses(snapshot);
+            ApplyScope(snapshot.IsAiming);
         }
 
         private void UpdateCombo(HudSnapshot snapshot) {
@@ -167,6 +197,9 @@ namespace AimTrainer.UI.Controllers {
         /// <summary>Скрывает интерфейс, например при открытом экране паузы.</summary>
         public void SetVisible(bool visible) {
             Show(_hud, visible);
+
+            if (!visible)
+                Show(_scope, false);
         }
 
         private static void SetText(Label label, string value) {

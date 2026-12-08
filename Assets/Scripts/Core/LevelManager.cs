@@ -35,6 +35,7 @@ namespace AimTrainer.Core {
 
         private GameManager _game;
 
+        private readonly ScopeZoom _scopeZoom = new ScopeZoom();
         private UpgradeModifiers _upgrades;
 
         public LevelState State { get; private set; } = LevelState.Idle;
@@ -72,6 +73,8 @@ namespace AimTrainer.Core {
 
             bonuses.Tick(Elapsed, deltaTime);
             SyncBonuses();
+
+            _scopeZoom.Tick(playerCamera, weapon.IsAiming && weapon.HasScope, deltaTime);
 
             if (ShouldFinishAttempt())
                 FinishAttempt();
@@ -225,6 +228,7 @@ namespace AimTrainer.Core {
                 weapon.HasUnlimitedShots,
                 weapon.IsReloading,
                 weapon.ReloadProgress,
+                weapon.IsAiming && weapon.HasScope,
                 bonuses.GetActiveBonuses()));
         }
         

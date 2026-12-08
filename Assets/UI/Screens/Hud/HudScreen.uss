@@ -159,6 +159,28 @@
     background-color: var(--negative);
 }
 
+/* Вид в оптику. Элемент растянут на экран и перекрывает панели HUD, как
+   раньше делал отдельный Canvas. Сама картинка прицела вписывается по высоте
+   (scale-to-fit), а чёрный фон закрывает поля по бокам — пропорции линзы
+   не зависят от соотношения сторон экрана. */
+.hud__scope {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: none;
+    background-color: rgb(0, 0, 0);
+    align-items: center;
+    justify-content: center;
+}
+
+.hud__scope-lens {
+    flex-grow: 1;
+    background-position: center;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
 .pause-layer {
     position: absolute;
     left: 0;

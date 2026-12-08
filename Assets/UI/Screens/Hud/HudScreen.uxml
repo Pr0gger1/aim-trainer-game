@@ -47,6 +47,12 @@
                     <ui:VisualElement class="crosshair__dot" />
                 </ui:VisualElement>
             </ui:VisualElement>
+
+            <!-- Вид в оптику: чёрные поля по краям и картинка прицела.
+                 Раньше это был отдельный Canvas с UGUI-спрайтом. -->
+            <ui:VisualElement name="scope" class="hud__scope" picking-mode="Ignore">
+                <ui:VisualElement name="scopeLens" class="hud__scope-lens" picking-mode="Ignore" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:Instance template="Pause" class="pause-layer" picking-mode="Ignore" />
