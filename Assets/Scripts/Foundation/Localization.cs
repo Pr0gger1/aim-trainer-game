@@ -1,13 +1,13 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
-using System;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.Localization.Tables;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-namespace AimTrainer.Core {
+namespace AimTrainer.Foundation {
     /// <summary>
     ///     Ключи текстов интерфейса.
     ///

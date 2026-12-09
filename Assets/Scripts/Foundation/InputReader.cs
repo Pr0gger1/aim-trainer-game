@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace AimTrainer.Core {
+namespace AimTrainer.Foundation {
     /// <summary>
     ///     Единственное место чтения клавиатуры и мыши.
     ///

@@ -98,7 +98,7 @@ namespace AimTrainer.Data {
             if (_sortedLevels == null)
                 RebuildIndex();
 
-            return _levelIndex.TryGetValue(number, out LevelEntity level) ? level : null;
+            return _levelIndex.GetValueOrDefault(number);
         }
 
         public WeaponEntity FindWeapon(string id) {
@@ -108,7 +108,7 @@ namespace AimTrainer.Data {
             if (string.IsNullOrEmpty(id))
                 return null;
 
-            return _weaponIndex.TryGetValue(id, out WeaponEntity weapon) ? weapon : null;
+            return _weaponIndex.GetValueOrDefault(id);
         }
 
         /// <summary>Все бонусы, доступные игроку.</summary>

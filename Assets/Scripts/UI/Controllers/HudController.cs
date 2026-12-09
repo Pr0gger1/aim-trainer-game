@@ -1,6 +1,8 @@
 using System.Collections;
-using AimTrainer.Bonuses;
 using AimTrainer.Core;
+using AimTrainer.Foundation;
+using AimTrainer.Gameplay.Bonuses;
+using AimTrainer.Gameplay.Scoring;
 using AimTrainer.Scoring;
 using AimTrainer.UI.Toolkit;
 using UnityEngine;

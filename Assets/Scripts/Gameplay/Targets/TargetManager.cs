@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using AimTrainer.Data;
-using AimTrainer.Upgrades;
+using AimTrainer.Gameplay.Upgrades;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace AimTrainer.Targets {
+namespace AimTrainer.Gameplay.Targets {
     /// <summary>
     ///     Создание, движение и удаление мишеней.
     ///     Механизм появления заключается в следующем: фиксированные позиции для статичных испытаний,

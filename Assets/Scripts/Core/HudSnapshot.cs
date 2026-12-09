@@ -1,6 +1,7 @@
 using System.Collections.Generic;
-using AimTrainer.Bonuses;
 using AimTrainer.Data;
+using AimTrainer.Foundation;
+using AimTrainer.Gameplay.Bonuses;
 
 namespace AimTrainer.Core {
     /// <summary>
@@ -28,7 +29,8 @@ namespace AimTrainer.Core {
             bool isReloading,
             float reloadProgress,
             bool isAiming,
-            IReadOnlyList<ActiveBonusInfo> bonuses) {
+            IReadOnlyList<ActiveBonusInfo> bonuses
+        ) {
             Level = level;
             Score = score;
             TimeRemaining = timeRemaining;

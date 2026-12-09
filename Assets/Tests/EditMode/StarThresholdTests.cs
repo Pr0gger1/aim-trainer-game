@@ -1,6 +1,7 @@
 using AimTrainer.Data;
+using AimTrainer.Gameplay.Scoring;
+using AimTrainer.Gameplay.Upgrades;
 using AimTrainer.Scoring;
-using AimTrainer.Upgrades;
 using NUnit.Framework;
 using UnityEngine;
 

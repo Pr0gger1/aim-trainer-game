@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using AimTrainer.Targets;
+using AimTrainer.Gameplay.Targets;
 using NUnit.Framework;
 using UnityEngine;
 

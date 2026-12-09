@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using AimTrainer.Data;
 using UnityEngine;
 
-namespace AimTrainer.Weapons {
+namespace AimTrainer.Gameplay.Weapons {
     /// <summary>
     ///     Модель оружия перед камерой. Показывает переданный префаб, держит его
     ///     в кадре, отдаёт назад при выстреле и воспроизводит вспышку у дула.

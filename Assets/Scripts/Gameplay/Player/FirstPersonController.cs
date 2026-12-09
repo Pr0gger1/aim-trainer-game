@@ -1,8 +1,8 @@
-using AimTrainer.Core;
+using AimTrainer.Foundation;
 using AimTrainer.Progress;
 using UnityEngine;
 
-namespace AimTrainer.Player {
+namespace AimTrainer.Gameplay.Player {
     /// <summary>
     ///     Управление игроком от первого лица.
     ///     Обзор мышью с учётом настроек чувствительности и инверсии,

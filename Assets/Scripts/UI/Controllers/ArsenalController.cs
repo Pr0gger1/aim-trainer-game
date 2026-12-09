@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using AimTrainer.Core;
 using AimTrainer.Data;
+using AimTrainer.Foundation;
 using AimTrainer.Progress;
 using AimTrainer.UI.Toolkit;
 using UnityEngine;

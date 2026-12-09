@@ -1,7 +1,7 @@
 using AimTrainer.Data;
 using UnityEngine;
 
-namespace AimTrainer.Targets {
+namespace AimTrainer.Gameplay.Targets {
     /// <summary>
     ///     Перемещение мишени. Реализует набор траекторий,
     ///     поэтому добавление новой разновидности не трогает остальной код.

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace AimTrainer.Weapons {
+namespace AimTrainer.Gameplay.Weapons {
     /// <summary>
     ///     Плавный переход поля зрения при взгляде в оптику.
     ///

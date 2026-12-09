@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace AimTrainer.Targets {
+namespace AimTrainer.Gameplay.Targets {
     public enum TargetState { Appearing, Alive, Resolved }
 
     /// <summary>

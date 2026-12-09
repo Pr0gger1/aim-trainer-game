@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using AimTrainer.Core;
+using AimTrainer.Foundation;
 using AimTrainer.UI;
 using AimTrainer.UI.Controllers;
 using NUnit.Framework;

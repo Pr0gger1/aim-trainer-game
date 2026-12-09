@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace AimTrainer.Upgrades {
+namespace AimTrainer.Gameplay.Upgrades {
     /// <summary>
     ///     Итоговый набор модификаторов от всех купленных улучшений.
     ///     Значения — множители: 1 означает «без изменений».

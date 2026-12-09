@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace AimTrainer.Scoring {
+namespace AimTrainer.Gameplay.Scoring {
     /// <summary>
     ///     Пороговая шкала множителя за серию попаданий.
     ///     Улучшение «Комбо-множитель» добавляет свой вклад к каждой ступени шкалы.

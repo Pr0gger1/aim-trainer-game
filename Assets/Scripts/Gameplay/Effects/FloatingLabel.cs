@@ -3,7 +3,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 
-namespace AimTrainer.Effects {
+namespace AimTrainer.Gameplay.Effects {
     /// <summary>
     ///     Всплывающее значение очков в точке попадания.
     ///     Текст поднимается вверх и растворяется, не перекрывая прицел.

@@ -4,7 +4,7 @@ using AimTrainer.Data;
 using AimTrainer.Progress;
 using UnityEngine;
 
-namespace AimTrainer.Audio {
+namespace AimTrainer.Gameplay.Audio {
     /// <summary>Звуковые события приложения.</summary>
     public enum Sfx {
         ShotPistol, ShotRifle, ShotShotgun,

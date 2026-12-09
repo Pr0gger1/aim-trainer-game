@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 
-namespace AimTrainer.Effects {
+namespace AimTrainer.Gameplay.Effects {
     /// <summary>
     ///     Короткая визуальная вспышка в точке попадания или промаха.
     ///     Экземпляры берутся из пула, поэтому выделение памяти в бою не происходит.

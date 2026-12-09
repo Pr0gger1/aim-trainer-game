@@ -1,7 +1,7 @@
 using AimTrainer.Data;
 using UnityEngine;
 
-namespace AimTrainer.Targets {
+namespace AimTrainer.Gameplay.Targets {
     /// <summary>
     ///     Параметры одной создаваемой мишени.
     ///     Собираются менеджером из конфигурации уровня и передаются мишени без изменений.

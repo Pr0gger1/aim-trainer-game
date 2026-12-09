@@ -1,6 +1,4 @@
-using UnityEngine;
-
-namespace AimTrainer.Core {
+namespace AimTrainer.Foundation {
     /// <summary>
     ///     Что сейчас делает игрок. Режим заменяет проверки <c>Time.timeScale</c>,
     ///     <c>Cursor.visible</c> и «а не открыт ли поверх игры экран»: раньше

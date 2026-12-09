@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using AimTrainer.Core;
+using AimTrainer.Foundation;
 using NUnit.Framework;
 using UnityEngine;
 

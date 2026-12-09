@@ -1,6 +1,8 @@
 using System;
-using AimTrainer.Audio;
 using AimTrainer.Data;
+using AimTrainer.Foundation;
+using AimTrainer.Gameplay.Audio;
+using AimTrainer.Gameplay.Scoring;
 using AimTrainer.Progress;
 using AimTrainer.Scoring;
 using UnityEngine;
@@ -9,7 +11,7 @@ using UnityEngine.SceneManagement;
 namespace AimTrainer.Core {
     /// <summary>
     ///     Управление основным состоянием игры.
-    ///     Живёт между сценами, хранит базу данных, выбранные уровень и оружие
+    ///     Имеет глобальный жизненный цикл, хранит базу данных, выбранные уровень и оружие
     ///     и последний результат попытки.
     ///
     ///     О слое интерфейса не знает: затемнение и загрузку сцены выполняет
@@ -177,7 +179,7 @@ namespace AimTrainer.Core {
         }
 
         /// <summary>
-        ///     Забывает итог прошлой попытки. Экран результатов не должен
+        ///     Затирает итог прошлой попытки. Экран результатов не должен
         ///     показывать устаревший итог, если новая попытка ещё не завершилась.
         /// </summary>
         public void ClearResult() {

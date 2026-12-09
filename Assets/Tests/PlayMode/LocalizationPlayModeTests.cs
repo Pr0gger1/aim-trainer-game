@@ -4,6 +4,7 @@ using UnityEngine.TestTools;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using AimTrainer.Core;
+using AimTrainer.Foundation;
 
 namespace AimTrainer.Tests.PlayMode {
     /// <summary>

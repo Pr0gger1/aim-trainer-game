@@ -1,5 +1,6 @@
 using AimTrainer.Data;
-using AimTrainer.Upgrades;
+using AimTrainer.Gameplay.Scoring;
+using AimTrainer.Gameplay.Upgrades;
 using UnityEngine;
 
 namespace AimTrainer.Scoring {

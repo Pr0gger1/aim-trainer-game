@@ -12,8 +12,12 @@ namespace AimTrainer.Core {
         ///     Попытка закончена, когда вышло время, поражены все мишени
         ///     или кончились патроны и на поле не осталось активных целей.
         /// </summary>
-        public static bool IsFinished(float timeRemaining, bool allTargetsResolved,
-            bool outOfAmmo, int aliveTargets) {
+        public static bool IsFinished(
+            float timeRemaining, 
+            bool allTargetsResolved,
+            bool outOfAmmo, 
+            int aliveTargets
+        ) {
             if (timeRemaining <= 0f)
                 return true;
 

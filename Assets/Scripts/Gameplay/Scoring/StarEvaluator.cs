@@ -1,5 +1,5 @@
-using AimTrainer.Core;
 using AimTrainer.Data;
+using AimTrainer.Foundation;
 using UnityEngine;
 
 namespace AimTrainer.Scoring {

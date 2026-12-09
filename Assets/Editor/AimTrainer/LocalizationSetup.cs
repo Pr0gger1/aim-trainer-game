@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using AimTrainer.Core;
+using AimTrainer.Foundation;
 using UnityEditor;
 using UnityEditor.Localization;
 using UnityEngine;

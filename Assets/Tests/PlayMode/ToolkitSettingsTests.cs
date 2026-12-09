@@ -1,5 +1,6 @@
 using System.Collections;
 using AimTrainer.Core;
+using AimTrainer.Foundation;
 using AimTrainer.Progress;
 using AimTrainer.UI.Controllers;
 using NUnit.Framework;

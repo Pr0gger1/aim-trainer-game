@@ -1,7 +1,7 @@
 using TMPro;
 using UnityEngine;
 
-namespace AimTrainer.Core {
+namespace AimTrainer.Foundation {
     /// <summary>
     ///     Единая палитра и типографика приложения.
     ///

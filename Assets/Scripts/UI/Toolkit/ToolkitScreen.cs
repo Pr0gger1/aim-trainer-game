@@ -1,6 +1,7 @@
 using System;
-using AimTrainer.Audio;
 using AimTrainer.Core;
+using AimTrainer.Foundation;
+using AimTrainer.Gameplay.Audio;
 using UnityEngine;
 using UnityEngine.UIElements;
 

@@ -1,7 +1,7 @@
 using AimTrainer.Core;
+using AimTrainer.Gameplay.Weapons;
 using AimTrainer.Progress;
 using AimTrainer.UI.Toolkit;
-using AimTrainer.Weapons;
 using UnityEngine;
 using UnityEngine.UIElements;
 

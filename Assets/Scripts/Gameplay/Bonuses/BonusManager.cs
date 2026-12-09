@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using AimTrainer.Data;
-using AimTrainer.Upgrades;
+using AimTrainer.Gameplay.Upgrades;
 using UnityEngine;
 
-namespace AimTrainer.Bonuses {
+namespace AimTrainer.Gameplay.Bonuses {
     sealed class ActiveBonus {
         public BonusEntity entity;
         public float Remaining;

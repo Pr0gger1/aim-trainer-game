@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace AimTrainer.Scoring {
+namespace AimTrainer.Gameplay.Scoring {
     /// <summary>
     ///     Итог одной попытки прохождения уровня.
     ///     Передаётся между игровыми подсистемами, экран результатов и хранилищем прогресса.

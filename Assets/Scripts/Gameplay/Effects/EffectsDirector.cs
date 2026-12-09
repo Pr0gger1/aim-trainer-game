@@ -1,11 +1,11 @@
-using AimTrainer.Core;
 using System.Collections.Generic;
 using AimTrainer.Data;
+using AimTrainer.Foundation;
 using TMPro;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace AimTrainer.Effects {
+namespace AimTrainer.Gameplay.Effects {
     /// <summary>
     ///     Единая точка показа визуальных эффектов.
     ///     Владеет пулами вспышек и всплывающих надписей, поэтому вызывающий

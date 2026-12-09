@@ -1,13 +1,13 @@
 using System;
-using AimTrainer.Core;
 using AimTrainer.Data;
-using AimTrainer.Targets;
-using AimTrainer.Upgrades;
+using AimTrainer.Foundation;
+using AimTrainer.Gameplay.Targets;
+using AimTrainer.Gameplay.Upgrades;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
 
-namespace AimTrainer.Weapons {
+namespace AimTrainer.Gameplay.Weapons {
     /// <summary>
     ///     Стрельба, боезапас и попадания.
     ///     Не знает об очках и уровне: сообщает о событиях, на которые подписан

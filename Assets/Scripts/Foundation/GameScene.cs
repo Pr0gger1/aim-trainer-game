@@ -1,4 +1,4 @@
-namespace AimTrainer.Core {
+namespace AimTrainer.Foundation {
     /// <summary>
     ///     Имена сцен приложения в одном месте, чтобы переходы не содержали строковых литералов.
     /// </summary>

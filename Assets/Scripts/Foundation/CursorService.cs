@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace AimTrainer.Core {
+namespace AimTrainer.Foundation {
     /// <summary>
     ///     Единственное место, где меняется состояние курсора.
     ///

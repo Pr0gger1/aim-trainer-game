@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Reflection;
 using AimTrainer.Core;
+using AimTrainer.Foundation;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine.Localization.Settings;

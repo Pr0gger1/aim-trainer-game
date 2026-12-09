@@ -1,11 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
-using AimTrainer.Audio;
 using AimTrainer.Core;
 using AimTrainer.Data;
+using AimTrainer.Foundation;
+using AimTrainer.Gameplay.Audio;
+using AimTrainer.Gameplay.Upgrades;
 using AimTrainer.Progress;
 using AimTrainer.UI.Toolkit;
-using AimTrainer.Upgrades;
 using UnityEngine;
 using UnityEngine.UIElements;
 

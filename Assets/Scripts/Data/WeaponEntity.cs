@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using AimTrainer.Core;
+using AimTrainer.Foundation;
 using UnityEngine;
 
 namespace AimTrainer.Data {

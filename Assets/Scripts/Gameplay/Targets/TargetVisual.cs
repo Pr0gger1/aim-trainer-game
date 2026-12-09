@@ -1,10 +1,10 @@
-using AimTrainer.Core;
 using System;
 using System.Collections;
 using AimTrainer.Data;
+using AimTrainer.Foundation;
 using UnityEngine;
 
-namespace AimTrainer.Targets {
+namespace AimTrainer.Gameplay.Targets {
     /// <summary>
     ///     Визуальная часть мишени: спрайт, короткие
     ///     анимации появления, поражения и исчезновения.

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Random = System.Random;
 
-namespace AimTrainer.Targets {
+namespace AimTrainer.Gameplay.Targets {
     /// <summary>
     ///     Геометрия расстановки мишеней: чистая математика без сцены.
     ///

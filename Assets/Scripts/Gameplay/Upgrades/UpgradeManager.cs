@@ -2,7 +2,7 @@ using AimTrainer.Data;
 using AimTrainer.Progress;
 using UnityEngine;
 
-namespace AimTrainer.Upgrades {
+namespace AimTrainer.Gameplay.Upgrades {
     /// <summary>
     ///     Управление покупкой и применением улучшений.
     ///     Только чтение прогресса и вычисление модификаторов;

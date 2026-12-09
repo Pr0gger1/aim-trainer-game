@@ -1,13 +1,15 @@
 using System;
-using AimTrainer.Audio;
-using AimTrainer.Bonuses;
 using AimTrainer.Data;
-using AimTrainer.Effects;
-using AimTrainer.Player;
+using AimTrainer.Foundation;
+using AimTrainer.Gameplay.Audio;
+using AimTrainer.Gameplay.Bonuses;
+using AimTrainer.Gameplay.Effects;
+using AimTrainer.Gameplay.Player;
+using AimTrainer.Gameplay.Scoring;
+using AimTrainer.Gameplay.Targets;
+using AimTrainer.Gameplay.Upgrades;
+using AimTrainer.Gameplay.Weapons;
 using AimTrainer.Scoring;
-using AimTrainer.Targets;
-using AimTrainer.Upgrades;
-using AimTrainer.Weapons;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -97,8 +99,9 @@ namespace AimTrainer.Core {
             targets.SpawningPaused = weapon.IsReloading;
             _scopeZoom.Tick(playerCamera, weapon.IsAiming && weapon.HasScope, deltaTime);
 
-            if (AttemptRules.IsFinished(TimeRemaining, targets.IsComplete,
-                    weapon.IsOutOfAmmo, targets.AliveCount))
+            if (
+                AttemptRules.IsFinished(TimeRemaining, targets.IsComplete, weapon.IsOutOfAmmo, targets.AliveCount)
+            )
                 FinishAttempt();
 
             PushSnapshotThrottled(deltaTime);

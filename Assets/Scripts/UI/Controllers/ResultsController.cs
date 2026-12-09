@@ -1,7 +1,9 @@
 using System.Collections;
-using AimTrainer.Audio;
 using AimTrainer.Core;
 using AimTrainer.Data;
+using AimTrainer.Foundation;
+using AimTrainer.Gameplay.Audio;
+using AimTrainer.Gameplay.Scoring;
 using AimTrainer.Progress;
 using AimTrainer.Scoring;
 using AimTrainer.UI.Toolkit;
