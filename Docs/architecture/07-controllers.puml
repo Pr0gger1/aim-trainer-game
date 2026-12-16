@@ -1,7 +1,7 @@
 @startuml 07-controllers
 '=====================================================================
-' Контроллеры экранов. Ни один не создаётся кодом в рантайме:
-' все уже стоят в готовых сценах, игра — в Game.unity.
+' Контроллеры экранов на UI Toolkit. Все — ToolkitScreen и живут
+' в готовых сценах; раскладка лежит в UXML/USS, не в коде.
 '=====================================================================
 
 title Контроллеры экранов
@@ -16,127 +16,169 @@ skinparam defaultFontSize 13
 
 package "Меню (готовые сцены)" #E8F0FE {
 
-class MainMenuController <<MonoBehaviour>> {
-  - TMP creditsLabel / starsLabel / weaponLabel
-  --
-  - Start()
+class MainMenuController <<ToolkitScreen>> {
+  - IEnumerator Start()
+  - BindButton(elementName, key, destination)
   - RefreshSummary(GameManager)
 }
+note bottom of MainMenuController
+  Ждёт Localization.WaitForReady(),
+  зовёт GameManager.Ensure(),
+  показывает кредиты, звёзды
+  и выбранное оружие.
+end note
 
-class LevelMapController <<MonoBehaviour>> {
-  - const ZoneWidth = 1444
-  - Transform content
-  - TMP summaryLabel / creditsLabel
-  --
-  - Start()
-  - Build() / GroupByZone() / BuildZone()
-  - BuildCard() / BuildStars()
-  - CardColor() / MakeVerticalLayout()
-  - OnLevelSelected(LevelDefinition)
+class LevelMapController <<ToolkitScreen>> {
+  - IEnumerator Start()
+  - Build()
+  - GroupByZone() Dictionary<LevelZone, List<LevelEntity>>
+  - BuildRow(LevelEntity) VisualElement
+  - OnLevelSelected(LevelEntity)
   - RefreshSummary()
 }
+note bottom of LevelMapController
+  Строки и зоны собираются
+  из LevelRow.uxml и ZoneSection.uxml.
+  Клик: SelectLevel + GoToArsenal.
+end note
 
-class ArsenalController <<MonoBehaviour>> {
-  - const CardWidth = 1400
-  - const CardHeight = 220
-  - static UiGrid StatGrid
-  - Transform content
-  - TMP levelLabel / totalScoreLabel
-  - Button startButton
-  - GameObject startHint
-  - class CardWidgets
+class ArsenalController <<ToolkitScreen>> {
+  - readonly List<CardBinding> _cards
+  - Button _start
   --
-  - Start() / - Build() / - BuildCard()
-  - OrderedWeapons() / BackgroundFor()
-  - TitleFor() / DescriptionFor() / StatsFor()
-  - Select() / RefreshSelection()
+  - IEnumerator Start() / BindStart()
+  - Build() / BindCard(VisualElement, WeaponEntity)
+  - static TitleFor / DescriptionFor / StatsFor
+  - Select(WeaponEntity) / RefreshSelection()
 }
+note bottom of ArsenalController
+  Карточки — из WeaponCard.uxml.
+  Характеристики берутся из
+  WeaponEntity, а не хардкодятся.
+end note
 
-class UpgradesController <<MonoBehaviour>> {
-  - const RowWidth = 1400
-  - const RowHeight = 190
-  - Transform content
-  - TMP creditsLabel
-  - class RowWidgets
+class UpgradesController <<ToolkitScreen>> {
+  - const float RowHeight = 190
+  - readonly List<UpgradeEntity> _upgrades
   --
-  - Start() / - OnEnable() / - OnDisable()
-  - Build() / - BuildRow() / - Purchase()
-  - Refresh() / RefreshRow()
-  - DescribeEffect() / Percent()
+  - IEnumerator Start() / OnDisable()
+  - FillUpgrades() / BindList() / BindRow(...)
+  + Purchase(UpgradeEntity)
+  - Refresh() / BuildPips(VisualElement, int, int)
+  + static DescribeEffect(UpgradeEntity, int) string
 }
+note bottom of UpgradesController
+  ListView переиспользует строки:
+  подписки — в makeItem,
+  данные — в bindItem.
+  Иначе одно нажатие покупало бы
+  несколько уровней.
+end note
 
-class SettingsController <<MonoBehaviour>> {
-  - Transform content
-  - TMP creditsLabel / savePathLabel
+class SettingsController <<ToolkitScreen>> {
+  - readonly List<SliderBinding> _sliders
+  - readonly List<ToggleBinding> _toggles
   --
-  - Start() / - OnEnable() / - OnDisable()
-  - Build()
-  - ApplyAudioVolumes()
+  - IEnumerator Start() / OnDisable()
+  - BindSliders() / BindToggles() / BindButtons()
+  - BindSlider(...) / BindToggle(...)
+  - SyncControls() / RefreshSummary()
   - ResetProgress()
-  - MakeVerticalLayout()
+  - static ApplyAudioVolumes()
 }
+note bottom of SettingsController
+  Пять ползунков и два тумблера
+  читают и пишут ProgressManager.
+  Сброс прогресса — ResetAll().
+end note
 
-class ResultsController <<MonoBehaviour>> {
-  - const StarsPerResult = 3
-  - 16 TMP-полей + RectTransform starsContainer
-  - Button nextLevelButton
+class ResultsController <<ToolkitScreen>> {
+  - const int StarsPerResult = 3
+  - Image[] _stars
+  - Button _next
   - LevelResult _result
   --
-  - Start() 'null-результат → карта'
-  - Fill() / BuildRecordNote() / BuildBestTimeNote()
-  - BuildStars() / SetupNextLevel()
-  - static Set(TMP, string)
+  - IEnumerator Start() 'null → карта'
+  - Tabulate() / Fill()
+  - BuildRecordNote() / BuildBestTimeNote()
+  - FillStars() / RevealStars()
+  - SetStarScale(int, float)
+  - SetupNextLevel()
+}
+note bottom of ResultsController
+  Три звезды — Image из UXML,
+  а не символ «★»: в шрифте
+  интерфейса его нет.
+  Появление — корутина контроллера.
+end note
 }
 
-class StarReveal <<MonoBehaviour>> {
-  + Play(int index, bool filled)
-  - Animate()
-}
-}
+package "Игра (Game.unity)" #FFF4E5 {
 
-package "Игра (вручную в Game.unity)" #FFF4E5 {
-
-class HudController <<MonoBehaviour>> {
-  - const MaxVisibleBonuses = 4
-  - LevelManager level
-  - CrosshairController crosshair
-  - 9 TMP + 2 Image
-  - Transform bonusContainer
-  - UiText[] _bonusLabels
-  - CanvasGroup[] _groups
+class HudController <<ToolkitScreen>> {
+  - const int MaxVisibleBonuses = 4
+  - const string ScopeSpritePath = "Sprites/SniperScope"
+  - VisualElement _hud / _scope / _scopeLens
+  - VisualElement _comboTrack / _comboFill
+  - VisualElement _reloadTrack / _reloadFill
+  - Label _score / _timer / _levelLabel
+  - Label _hits / _misses / _accuracy / _combo
+  - Label _weapon / _ammo / _reserve
   --
-  - Awake() / - OnEnable() / - OnDisable()
-  + SetVisible(bool)
+  - IEnumerator Start()
+  - CacheElements() / ApplyScopeSprite()
+  - ApplyScope(bool aiming)
   - OnSnapshot(HudSnapshot)
-  - CreateBonusLabels()
-  - UpdateCombo() / UpdateAmmo() / UpdateBonuses()
-}
-
-class CrosshairController <<MonoBehaviour>> {
-  - LevelManager level
-  - RectTransform crosshair
-  - Image[] segments
-  - float kickAmount = 14 / kickRecovery = 9
-  - float _baseScale / _kick
-  --
-  - Awake() 'CrosshairScale один раз'
-  - Update() / - OnEnable() / - OnDisable()
+  - UpdateCombo(...) / UpdateAmmo(...) / UpdateBonuses(...)
   + SetVisible(bool)
-  - OnShotFired()
-  - UpdateColor()
 }
+note bottom of HudController
+  Единственный подписчик
+  LevelManager.Updated.
+  Читает HudSnapshot, а не
+  оружие и мишени напрямую.
+  Обновление — 20 раз в секунду.
+end note
 
-class PauseModeController <<MonoBehaviour>> {
-  - GameObject pauseMenu
-  - GameObject firstSelectedButton
-  - HudController hud
+class CrosshairController <<ToolkitScreen>> {
+  - LevelManager _level
+  - VisualElement _crosshair
+  - float _baseScale
+  --
+  - Start() 'CrosshairScale один раз'
+  - Update() / IsScoped()
+  - ApplyScale() / UpdateColor()
+  + SetVisible(bool)
+}
+note bottom of CrosshairController
+  В оптике скрывается.
+  Краснеет по классу
+  crosshair--empty, когда
+  IsOutOfAmmo.
+end note
+
+class PauseModeController <<ToolkitScreen>> {
+  - GameManager _game
+  - HudController _hud
+  - VisualElement _pause
   --
   + bool IsPaused
-  - Awake() / - Update() 'Escape'
+  - IEnumerator Start()
+  - BindButton(...)
+  - Update() 'Escape через InputReader'
   + TogglePause() / Continue()
   + RestartLevel() / ExitMenu()
   - Pause()
 }
+note bottom of PauseModeController
+  Панель ищется по классу
+  Q(className: "pause"):
+  имя Instance достаётся
+  обёртке TemplateContainer.
+  На паузе timeScale = 0,
+  InputMode.Paused,
+  курсор свободен.
+end note
 }
 
 package "Сервисы" #F3E8FF {
@@ -144,75 +186,62 @@ class GameManager <<MonoBehaviour>>
 class ProgressManager <<static>>
 class LevelManager <<MonoBehaviour>>
 class AudioManager <<MonoBehaviour>>
-class UiPanel
-class Loc <<static>>
+class Localization <<static>>
 class Theme <<static>>
 class UpgradeManager <<static>>
-class UiFeedback
+class ToolkitNavigation <<static>>
+class ToolkitImages <<static>>
 }
 
 ' ---------------- связи ----------------
 MainMenuController --> GameManager : "Ensure() в Start"
-MainMenuController --> ProgressManager : Credits
+MainMenuController --> ProgressManager : "кредиты"
+MainMenuController --> ProgressQuery : "EarnedStars"
 MainMenuController --> AudioManager : "PlayMusic MenuTheme"
+
 LevelMapController --> GameManager : "SelectLevel + GoToArsenal"
 LevelMapController --> ProgressManager : "IsUnlocked, StarsFor"
-ArsenalController --> GameManager : "SelectWeapon, IsWeaponUnlocked"
-UpgradesController --> GameManager
-UpgradesController --> ProgressManager : "event Changed"
-UpgradesController --> UpgradeManager : "TryPurchase"
-SettingsController --> ProgressManager : "event Changed + SavePath"
-SettingsController --> AudioManager : "ApplyVolumes"
-ResultsController --> GameManager : "LastResult, FindLevel"
-ResultsController --> ProgressManager : "BestScoreFor, BestTimeFor"
-ResultsController --> UiPanel : "звёзды через UiKit"
-ResultsController ..> StarReveal : "AddComponent"
+LevelMapController --> ToolkitImages : "звезда"
+LevelMapController --> ToolkitNavigation : "назад / в арсенал"
 
-LevelMapController ..> UiPanel
-ArsenalController ..> UiPanel
-UpgradesController ..> UiPanel
-SettingsController ..> UiPanel
-HudController ..> UiPanel : "CreateBonusLabels"
-ArsenalController ..> UiFeedback : "AddComponent вручную"
-LevelMapController ..> UiFeedback : "AddComponent вручную"
+ArsenalController --> GameManager : "SelectWeapon, IsWeaponUnlocked"
+ArsenalController --> ProgressManager : "выбранное оружие"
+ArsenalController --> ToolkitNavigation : "StartLevel / назад"
+
+UpgradesController --> GameManager : "Database.upgrades"
+UpgradesController --> ProgressManager : "event Changed"
+UpgradesController --> UpgradeManager : "NextCost / TryPurchase"
+
+SettingsController --> ProgressManager : "настройки, SavePath, ResetAll"
+SettingsController --> AudioManager : "ApplyVolumes"
+
+ResultsController --> GameManager : "LastResult, GoToNextLevel"
+ResultsController --> ProgressManager : "BestScoreFor, BestTimeFor"
+ResultsController --> ToolkitImages : "звезда"
 
 HudController --> LevelManager : "event Updated"
 HudController --> HudSnapshot
-HudController --> CrosshairController : "SetVisible"
-CrosshairController --> LevelManager : "event ShotFired"
-CrosshairController --> ProgressManager : "CrosshairScale (разово)"
+
+CrosshairController --> LevelManager : "Weapon.IsAiming / IsOutOfAmmo"
+CrosshairController --> ProgressManager : "CrosshairScale в Start"
+
 PauseModeController --> HudController : "SetVisible"
 PauseModeController --> GameManager : "ReloadLevel / GoToMainMenu"
+PauseModeController --> InputReader : "PausePressed"
 PauseModeController --> AudioManager : "Sfx.UiClick"
 PauseModeController --> Time : "timeScale 0 / 1"
 
-note bottom of HudController
-  Единственный подписчик
-  LevelManager.Updated.
-  OnEnable раньше первого
-  снапшота: Awake
-  HudController выполняется
-  до Start LevelManager.
-end note
-
-note bottom of CrosshairController
-  CrosshairScale читается
-  один раз в Awake и на
-  Changed не подписан —
-  слайдер в настройках
-  требует перезагрузки
-  сцены. ShowFps, наоборот,
-  читается каждый кадр.
-end note
-
 legend right
   <b>Правило</b>
-  Ни один контроллер
-  не создаётся кодом.
-  Все стоят в готовых
-  сценах: меню и результаты
-  правятся в редакторе,
+  Ни один контроллер не создаётся
+  кодом. Все стоят в готовых сценах:
+  меню и результаты — в своих,
   игра — в Game.unity.
+
+  <b>Состояние</b>
+  Контроллер не хранит игровые
+  данные: читает ProgressManager,
+  GameManager и HudSnapshot.
 endlegend
 
 @enduml

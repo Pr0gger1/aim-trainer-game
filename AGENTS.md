@@ -1,6 +1,7 @@
 # AGENTS.md
 
-Unity 6000.6.0f1, URP, Input System, TextMesh Pro. Спецификация — `Aim_Trainer_тз.docx`.
+Unity 6000.6.0f1, URP, Input System, UI Toolkit, TextMesh Pro.
+Спецификация — `Aim_Trainer_тз.docx`.
 Нет CI: всё проверяется локально через редактор или batchmode.
 
 ## Главное ограничение: Unity должна быть закрыта
@@ -23,21 +24,25 @@ stdout в `/dev/null`, если проверяешь сборку, иначе п
 
 ```bash
 UNITY=/home/progger/Unity/Hub/Editor/6000.6.0f1/Editor/Unity
-PROJ="/home/progger/Projects/unity/Aim Trainer"
+PROJ="/home/progger/Projects/unity/Aim Trainer Project/Aim Trainer"
 
 # компиляция
 "$UNITY" -projectPath "$PROJ" -batchmode -nographics -quit -logFile /tmp/unity.log
 
-# тесты:EditMode или PlayMode, итог парсится из XML
+# тесты: EditMode или PlayMode, итог парсится из XML
 "$UNITY" -projectPath "$PROJ" -batchmode -nographics \
   -runTests -testPlatform EditMode -testResults /tmp/editmode.xml -logFile /tmp/tests.log
 ```
 
-`-runTests` сам завершает Unity,`-quit` с ним несовместим.
+`-runTests` сам завершает Unity, `-quit` с ним несовместим.
 
-Подтверждённая база: **25 EditMode + 18 PlayMode зелёные**. После миграции мишени
-на префаб добавлено 5 тестов, так что ожидается 29 + 20. Коммиты после этого
-порога **не компилировались** — проверь первым делом.
+В наборе **75 EditMode-тестов** в десяти файлах и **40 PlayMode-тестов**
+в пяти файлах. Число считается по атрибутам `[Test]` и `[UnityTest]`,
+параметризованных случаев нет. Прогон надо подтверждать локально: перед
+коммитом прогони оба набора и смотри XML, а не только код возврата.
+
+Тесты не трогают настоящее сохранение игрока: `ProgressSandbox` подменяет путь
+через `ProgressStore.PathOverride` и удаляет временный файл после прогона.
 
 ## Кэш компилятора врёт после переименований
 
@@ -53,16 +58,23 @@ rm -rf Library/Bee Library/ScriptAssemblies
 
 ## Границы сборок (asmdef)
 
-| Путь | Сборка |
-|---|---|
-| `Assets/Scripts/**` | `AimTrainer` (asmdef) |
-| `Assets/Editor/**` | `Assembly-CSharp-Editor` (asmdef нет) |
-| `Assets/Tests/EditMode`, `Assets/Tests/PlayMode` | свои asmdef, ссылаются **только** на `AimTrainer` |
+| Путь | Сборка | Ссылается на |
+|---|---|---|
+| `Assets/Scripts/Foundation` | `AimTrainer.Foundation` | Input System, Localization, ResourceManager, TMP |
+| `Assets/Scripts/Data` | `AimTrainer.Data` | `Foundation` |
+| `Assets/Scripts/Progress` | `AimTrainer.Progress` | `Data` |
+| `Assets/Scripts/Gameplay` | `AimTrainer.Gameplay` | `Foundation`, `Data`, `Progress`, TMP |
+| `Assets/Scripts/Core` | `AimTrainer.Core` | `Foundation`, `Data`, `Progress`, `Gameplay` |
+| `Assets/Scripts/UI` | `AimTrainer.UI` | все пять нижних сборок |
+| `Assets/Editor/AimTrainer` | `AimTrainer.Editor` | все runtime-слои, кроме UI, плюс `Unity.Localization.Editor` |
+| `Assets/Tests/EditMode` | `AimTrainer.EditModeTests` | runtime-слои, `AimTrainer.Tests.Shared`, TestRunner |
+| `Assets/Tests/PlayMode` | `AimTrainer.PlayModeTests` | runtime-слои, `AimTrainer.Tests.Shared`, TestRunner, TMP |
+| `Assets/Tests/Shared` | `AimTrainer.Tests.Shared` | `AimTrainer.Progress` |
 
-**Тесты не могут ссылаться на редакторный код.** `using Editor.AimTrainer;`
-в тесте не компилируется — Unity не даёт asmdef ссылаться на заранее
-определённые сборки. Нужные константы дублируются в тесте строковым литералом,
-и тест проверяет, что значение совпадает с продакшн-кодом.
+**Тесты намеренно не ссылаются на `AimTrainer.Editor`:** проверяется игровая
+логика, а не пункты меню. Нужные константы путей дублируются в тестах строковым
+литералом, и тест проверяет, что литерал совпадает с продакшн-кодом.
+`AimTrainer.Editor` существует только в редакторе и не попадает в билд.
 
 `using System;` рядом с `Object.DestroyImmediate` даёт CS0104 — нужен алиас
 `using Object = UnityEngine.Object;`.
@@ -98,9 +110,10 @@ rm -rf Library/Bee Library/ScriptAssemblies
 Новый вид оружия добавляется в массив `WeaponFactory.WeaponTypes`. Порядок
 массива — порядок в базе, а первое оружие в базе стартовое и открыто всегда. Ограничения:
 
-- **Класс — в сборке `AimTrainer`, каждый в своём файле с тем же именем.** Ассеты
-  грузятся в игре из `Resources`; класс из `Assets/Editor` в билд не попадёт,
-  а без совпадения имени файла Unity не найдёт скрипт — ассет останется без класса.
+- **Класс — в сборке `AimTrainer.Data`, каждый в своём файле с тем же именем.**
+  Ассеты грузятся в игре из `Resources`; класс из `Assets/Editor` в билд не
+  попадёт, а без совпадения имени файла Unity не найдёт скрипт — ассет останется
+  без класса.
 - **В конструкторе нельзя трогать Unity API** (`name`, `Theme.Hex`): он может
   выполняться в потоке загрузки. Имя ассета ставит фабрика, цвет — литерал `Color32`.
 - Тест `Weapons_KeepTheirOwnClass` ловит ассет, откатившийся к `WeaponEntity`.
@@ -111,10 +124,13 @@ rm -rf Library/Bee Library/ScriptAssemblies
 зашит устаревший путь `Assets/Gang members - characters pack` — паки уже
 в `Assets/ThirdParty/`. При переносе пака правь список.
 
-Модели оружия подбираются по подстрокам в именах файлов (`AssetCatalog.WeaponModelKeys`,
-ключ — id оружия: `pistol`, `rifle`, `shotgun`, `sniper`). Новый пак без
-совпадения имён подключится молча, без модели. Инструкция для пользователя —
-`Assets/ThirdParty/README.md`.
+Модели оружия подбираются по подстрокам в именах файлов. Ключ в
+`AssetCatalog.WeaponModelKeys` — id оружия, значение — варианты по порядку:
+`pistol` (`m1911`, `1911`, `pistol`, `uzi`, `glock`), `rifle` (`ak74`, `ak-74`,
+`m4_8`, `m4a1`, `m4`, `m249`, `rifle`), `shotgun` (`bennelli`, `m4_`, `shotgun`,
+`12ga`), `sniper` (`m107_scoped`, `m107`, `m2_50cal`, `sniper`, `awm`). Берётся
+первый найденный вариант. Новый пак без совпадения имён подключится молча,
+без модели. Инструкция для пользователя — `Assets/ThirdParty/README.md`.
 
 Снайперской винтовке назначается не `M107` из пака, а его вариант
 `Assets/Resources/Prefabs/M107_Scoped.prefab` с вложенным прицелом
@@ -140,14 +156,20 @@ rm -rf Library/Bee Library/ScriptAssemblies
 ## Локализация
 
 Пакет `com.unity.localization`. Русский текст лежит в строковой таблице
-`Assets/Localization/Tables/Game_ru.asset`, ключи объявлены в `Assets/Scripts/Core/Loc.cs`.
-В коде строк нет: `Loc.T(ключ)` и `Loc.F(ключ, аргументы)`.
+`Assets/Localization/Tables/Game_ru.asset`, ключи объявлены вложенными классами
+в `Assets/Scripts/Foundation/Localization.cs` (`Localization.Common`,
+`Localization.MainMenu`, `Localization.Weapon` и т. д.). В коде строк нет:
+`Localization.T(ключ)` и `Localization.F(ключ, аргументы)`, `Localization.AllKeys`
+собирает ключи рефлексией.
 
 ```bash
-# пересоздать таблицу из списка ключей
+# добавить в таблицу только отсутствующие ключи, не затирая переводы
 "$UNITY" -projectPath "$PROJ" -batchmode -nographics -quit \
-  -executeMethod AimTrainer.EditorTools.LocalizationSetup.BuildTable
+  -executeMethod Editor.AimTrainer.LocalizationSetup.SeedNewTranslations
 ```
+
+`Create Localization Structure` — разовая команда: создаёт локаль `ru`, настройки
+и пустую таблицу. Для готового проекта она не нужна.
 
 Правила, которые стоили отладки:
 
@@ -219,11 +241,9 @@ rm -rf Library/Bee Library/ScriptAssemblies
   (0,0). Тесты ждут по игровому времени, а не по числу кадров: в batchmode
   кадров в секунду намного больше.
 
-Сцены переводились разовым инструментом `Tools → Aim Trainer → Migrate Scenes
-To UI Toolkit` (`Assets/Editor/AimTrainer/ToolkitMigration.cs`). Он удаляет
-только слой интерфейса и осиротевшие контроллеры, игровые объекты не трогает,
-резервные копии кладёт в `/tmp/opencode/scene_backup`. Повторный запуск
-безопасен.
+Все семь сцен уже переведены на UI Toolkit. Инструмента миграции в проекте
+больше нет: старые uGUI-контроллеры удалены, сцены правятся руками. Не
+возвращай `Canvas`, `RectTransform` и `UnityEngine.UI` в экранный интерфейс.
 
 ## Соглашения
 

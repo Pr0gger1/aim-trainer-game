@@ -1,6 +1,8 @@
 @startuml 12-seq-finish
 '=====================================================================
 ' Завершение попытки и переход между сценами.
+' Прогресс пишется не сразу: результат помечает данные грязными,
+' а файл сохраняется на загрузке следующей сцены.
 '=====================================================================
 
 title Последовательность: финиш уровня и переход между сценами
@@ -12,6 +14,7 @@ skinparam sequenceArrowThickness 1
 skinparam defaultFontSize 12
 
 participant "LevelManager" as LM
+participant "AttemptRules" as AR
 participant "ScoreManager" as SM
 participant "StarEvaluator" as SE
 participant "TargetManager" as TMgr
@@ -19,48 +22,46 @@ participant "AudioManager" as AM
 participant "GameManager" as GM
 participant "ProgressManager" as PM
 participant "ProgressStore" as PS
+participant "SceneFlow" as SF
 participant "UiManager" as UM
 participant "ResultsController" as RC
 
 == Проверка условий ==
 
-loop каждый кадр
-  LM -> LM : ShouldFinishAttempt()
-  note right of LM
+loop каждый кадр (State == Running)
+  LM -> AR : "IsFinished(\n  TimeRemaining,\n  targets.IsComplete,\n  weapon.IsOutOfAmmo,\n  targets.AliveCount)"
+  note right of AR
     Время вышло
-    <b>или</b>
-    лимит выстрелов исчерпан
     <b>или</b>
     все мишени разрешены
     <b>или</b>
-    AbandonAttempt()
+    патроны кончились и живых
+    мишеней не осталось.
   end note
 end
 
 == Завершение ==
 
 LM -> LM : "FinishAttempt()\nState = Finished\n(защита от повтора)"
-LM -> SM : "ApplyCompletionBonuses(TimeRemaining)"
-SM -> SM : "TimeBonus = остаток × 8\n× точность/100\n× WeaponFactor"
+LM -> LM : "InputService.SetMode(Menu)"
+LM -> SM : ApplyCompletionBonuses(TimeRemaining)
+SM -> SM : "TimeBonus = остаток × 8\n× точность/100\n× WeaponScoreFactor"
 SM -> SM : "AccuracyBonus = точность × 3"
-LM -> SM : "BuildResult(Elapsed, TimeRemaining)"
+LM -> SM : BuildResult(Elapsed, TimeRemaining)
 SM -> SE : "Evaluate(level, Score, Accuracy)"
-SE --> SM : "stars 0..3\nточность — жёсткий порог"
-SM --> LM : "LevelResult"
+SE --> SM : "stars 0..3\nточность и счёт — пороги"
+SM --> LM : LevelResult
 
-== Награда и сохранение ==
+== Награда и запись ==
 
 LM -> GM : SubmitResult(result)
-GM -> GM : "LastResult = result"
-GM -> GM : "CalculateReward()\nscore × 0.02 + creditsForRecord\n0 если !passed"
-GM -> PM : "RecordResult(level, ...)"
-PM -> PM : "attempts++\ncompleted |= stars > 0\nbestScore/BestTime = max"
-PM -> PS : Save(data)
-PS -> PS : "Sanitize → .tmp →\ndelete → File.Move"
+GM -> GM : "LastResult = result\nCalculateReward()\nscore × 0.02 + creditsForRecord\n0 если !passed"
+GM -> PM : "RecordResult(levelNumber, ...)"
+PM -> PM : "attempts++\ncompleted |= stars > 0\nbestScore / bestCombo /\nbestAccuracy / bestTime\n= Mathf.Max(...)"
+PM -> PM : "NotifyChanged()\n_dirty = true"
 PM --> GM : LevelOutcome
-GM -> PM : "AddCredits(reward\n+ StarsGained × creditsPerStar)"
-PM -> PS : Save(data) 'второй раз'
-PM -> GM : "event Changed"
+GM -> PM : "AddCredits(reward +\nStarsGained × creditsPerStar)"
+PM -> PM : "NotifyChanged()\n_dirty = true"
 GM --> GM : "event LevelCompleted"
 
 == Уборка ==
@@ -69,47 +70,66 @@ LM -> TMgr : Clear()
 LM -> LM : LockCursor()
 LM -> AM : "PlaySfx(LevelComplete\nили LevelFailed)"
 LM -> LM : "event Finished"
+LM -> GM : ShowResults()
 
 == Переход ==
 
-LM -> GM : ShowResults()
-GM -> UM : "CanStreamedLevelBeLoaded?"
-GM -> UM : "TransitionTo(() => LoadScene)"
-UM -> UM : "_isTransitioning = true"
-UM -> UM : "RampAlpha(1)\nunscaledDeltaTime"
+GM -> SF : Load(GameScene.Results)
+SF -> SF : "Application.\nCanStreamedLevelBeLoaded?"
+alt интерфейс зарегистрирован
+  SF -> UM : "TransitionTo(loadScene, 0.25)"
+  UM -> UM : "_isTransitioning = true\nRampAlpha(1) unscaled"
+  UM -> UM : "Time.timeScale = 1\nCursorService.SetLocked(false)"
+  UM -> UM : loadScene()
+  UM -> UM : "_isTransitioning = false"
+else интерфейса нет
+  SF -> SF : "SceneManager.LoadScene"
+end
 
-note right of UM
-  TransitionTo выходит рано,
-  если IsTransitioning уже true —
-  это защита от двойного
-  клика по кнопке.
-end note
-
-UM -> UM : "Time.timeScale = 1\nснятие паузы перед загрузкой"
-UM -> UM : SetCursorLocked(false)
-UM -> UM : loadScene()
-UM -> UM : "_isTransitioning = false"
-
-GM -> GM : "sceneLoaded → OnSceneLoaded"
-GM -> UM : StartFadeIn()
-UM -> UM : "RampAlpha(0)"
+GM -> GM : "UnityEngine.SceneManagement\n.sceneLoaded → OnSceneLoaded"
+GM -> PM : FlushIfDirty()
+alt были изменения
+  PM -> PS : Save(Data)
+  PS -> PS : "Sanitize → .tmp\n→ атомарная замена\n(резерв .bak)"
+  PM -> PM : "_dirty = false"
+end
+GM -> SF : NotifySceneLoaded()
+SF -> UM : StartFadeIn(0.25)
+UM -> UM : RampAlpha(0)
 
 == Экран результатов ==
 
-RC -> GM : "LastResult"
+RC -> GM : "Ensure()\nLastResult"
+RC -> RC : "WaitForReady()"
 alt результат null
-  RC -> GM : "GoToLevelMap()"
+  RC -> GM : GoToLevelMap()
   note right of RC
-    Экран результатов
-    нельзя открыть холодным
-    запуском: сначала
-    обязателен SubmitResult.
+    Экран результатов нельзя
+    открыть холодным запуском:
+    сначала обязателен
+    SubmitResult.
   end note
 else результат есть
   RC -> AM : "PlayMusic(MenuTheme)"
-  RC -> SE : "Label(stars)"
+  RC -> RC : "Tabulate() / Fill()"
+  RC -> SE : "KeyFor(stars)"
   RC -> PM : "BestScoreFor / BestTimeFor"
-  RC -> RC : Fill(), BuildStars(), SetupNextLevel()
+  RC -> RC : "FillStars()\nRevealStars()\nSetupNextLevel()"
 end
+
+legend right
+  <b>Отложенная запись</b>
+  SubmitResult не пишет файл:
+  ProgressManager только помечает
+  данные грязными. Файл сохраняется
+  на sceneLoaded, выходе из игры
+  (quitting), потере фокуса и явном
+  Save() / QuitApplication().
+
+  <b>Почему</b>
+  Запись на каждый тик и каждое
+  изменение настройки — лишние
+  синхронные обращения к диску.
+endlegend
 
 @enduml

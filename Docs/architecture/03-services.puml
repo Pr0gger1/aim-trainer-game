@@ -1,7 +1,8 @@
 @startuml 03-services
 '=====================================================================
-' Статические сервисы. У всех нет состояния сцены:
+' Статические сервисы. У них нет состояния сцены:
 ' они переживают смену сцены и не хранят GameObject.
+' Запись прогресса отложена до безопасной точки.
 '=====================================================================
 
 title Статические сервисы — прогресс, улучшения, оценки
@@ -18,8 +19,9 @@ package "Прогресс" #FFF4E5 {
 
 class ProgressManager <<static>> {
   + static ProgressData Data
-  + static int Credits
-  + static string SelectedWeaponId
+  + static string SavePath
+  + static bool IsDirty
+  + static int Credits / string SelectedWeaponId
   --
   + static float MasterVolume / SfxVolume / MusicVolume
   + static float MouseSensitivity / CrosshairScale
@@ -27,10 +29,10 @@ class ProgressManager <<static>> {
   --
   + static event Action Changed
   --
-  + static Save()
-  + static ResetAll()
+  + static Save() / FlushIfDirty() / Reload()
+  + static ResetAll() / ResetStatics()
   --
-  + static IsUnlocked(LevelDefinition) bool
+  + static IsUnlocked(int) bool
   + static GetRecord(int) LevelRecord
   + static IsCompleted(int) bool
   + static StarsFor(int) int
@@ -44,12 +46,12 @@ class ProgressManager <<static>> {
   + static SetUpgradeLevel(string, int)
   + static SelectWeapon(string)
   --
-  - static ProgressData _data
   - static NotifyChanged()
 }
 
 class ProgressStore <<static>> {
   + static string SavePath
+  + static string PathOverride
   + static bool Exists
   --
   + static Load() ProgressData
@@ -57,7 +59,19 @@ class ProgressStore <<static>> {
   + static Delete()
 }
 
-class LevelOutcome <<struct>> {
+class ProgressLifecycle <<static>> {
+  + ResetStatics() 'SubsystemRegistration'
+  + Subscribe() 'BeforeSceneLoad'
+  - Flush() 'quitting / focus lost'
+}
+
+class ProgressQuery <<static>> {
+  + static EarnedStars(GameDatabase) int
+  + static TotalScore(GameDatabase) int
+  + static FirstLockedLevelNumber(GameDatabase) int
+}
+
+class LevelOutcome <<readonly struct>> {
   + LevelRecord Record
   + int StarsGained
   + bool NewBestScore
@@ -68,10 +82,10 @@ package "Улучшения" #E3F9E5 {
 
 class UpgradeManager <<static>> {
   + static ComputeModifiers(GameDatabase) UpgradeModifiers
-  + static LevelOf(UpgradeDefinition) int
-  + static IsMaxed(UpgradeDefinition) bool
-  + static NextCost(UpgradeDefinition) int
-  + static TryPurchase(UpgradeDefinition) bool
+  + static LevelOf(UpgradeEntity) int
+  + static IsMaxed(UpgradeEntity) bool
+  + static NextCost(UpgradeEntity) int
+  + static TryPurchase(UpgradeEntity) bool
 }
 
 class UpgradeModifiers <<readonly struct>> {
@@ -88,28 +102,25 @@ class UpgradeModifiers <<readonly struct>> {
   + ReloadFor(float) float
 }
 note left of UpgradeModifiers
-  Единственный
-  readonly struct:
-  иммутабельный снимок
-  всех купленных
-  улучшений на момент
-  старта уровня.
+  Иммутабельный снимок
+  всех купленных улучшений
+  на момент старта уровня.
 end note
 }
 
 package "Оценка попытки" #FFE8E8 {
 class StarEvaluator <<static>> {
-  + static Evaluate(LevelDefinition, int, float) int
-  + static Label(int) string
+  + static Evaluate(LevelEntity, int, float) int
+  + static KeyFor(int) string
 }
 
 class ComboRules <<static>> {
-  + static int MaxStreak = 30
+  + static int MaxStreak
   + static MultiplierFor(int, float) float
   + static NextThreshold(int) int
 }
 
-class ComboTracker <<class>> {
+class ComboTracker {
   + int Current / Best
   + float ComboBonusPerStep
   + float Multiplier
@@ -120,7 +131,7 @@ class ComboTracker <<class>> {
 }
 }
 
-package "Внешние ассеты" #F3E8FF {
+package "Внешние ассеты и оформление" #F3E8FF {
 class GameAssetsAccess <<static>> {
   + static GameAssets Current
   + static void Invalidate()
@@ -138,22 +149,22 @@ class Theme <<static>> {
   + static WithAlpha(Color, float) Color
 }
 
-class Loc <<static>> {
-  + static Language Current
+class Localization <<static>> {
+  + const string TableName = "Game"
+  + static bool IsReady
   + static T(key) string
   + static F(key, args) string
-  + static SetLanguage(Language)
+  + static WaitForReady() IEnumerator
+  + static IEnumerable<string> AllKeys
   --
-  + static class Common
-  + static class MainMenu
-  + static class Hud / Results / Settings
+  + static class Common / MainMenu / Hud / Results / Pause
   + static class LevelType / Weapon / Upgrade / Bonus
-  + static class LevelTitle
+  + static class LevelTitle / UpgradeEffect
 }
 }
 
 package "Навигация" #E8F0FE {
-class SceneNames <<static>> {
+class GameScene <<static>> {
   + const MainMenu
   + const LevelMap
   + const Arsenal
@@ -165,34 +176,38 @@ class SceneNames <<static>> {
 }
 
 ' ---------------- связи ----------------
-ProgressManager "1" --> "many" ProgressStore : "IO"
+ProgressManager --> ProgressStore : "IO"
 ProgressManager --> ProgressData : "лениво"
 ProgressStore --> ProgressData : "FromJson / ToJson"
 ProgressManager ..> LevelOutcome : "возвращает"
 ProgressManager ..> LevelRecord : "GetRecord создаёт"
+ProgressLifecycle --> ProgressManager : "сброс и flush"
+ProgressQuery --> ProgressManager
+ProgressQuery --> GameDatabase
 
-UpgradeManager --> UpgradeDefinition : "читает"
-UpgradeManager --> ProgressManager : "уровни"
+UpgradeManager --> UpgradeEntity : "читает"
+UpgradeManager --> ProgressManager : "уровни и покупка"
 UpgradeManager --> GameDatabase : "upgrades[]"
 UpgradeManager ..> UpgradeModifiers : "создаёт"
 
 ComboTracker --> ComboRules : "MultiplierFor"
-StarEvaluator --> LevelDefinition : "пороги"
+StarEvaluator --> LevelEntity : "пороги"
 
 GameAssetsAccess --> GameAssets : "Resources.Load"
 
 legend right
-  <b>Побочные эффекты</b>
-  ProgressManager.NotifyChanged
-  <b>пишет файл на каждый сеттер</b>
-  и сразу стреляет Changed.
-  Покупка улучшения = 2 записи.
+  <b>Запись отложена</b>
+  Сеттеры ProgressManager только
+  помечают данные грязными и
+  стреляют Changed. Файл пишется
+  на смене сцены, выходе, потере
+  фокуса и явном Save().
 
   <b>UpgradeManager</b>
-  7 аккумуляторов → 1
-  иммутабельный struct,
-  который инжектится в
-  4 подсистемы при старте.
+  семь аккумуляторов → один
+  иммутабельный struct, который
+  передаётся подсистемам при
+  старте уровня.
 endlegend
 
 @enduml

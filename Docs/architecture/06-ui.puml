@@ -1,193 +1,70 @@
 @startuml 06-ui
 '=====================================================================
-' Слой UI. UiNode<TSelf> — чистая математика раскладки,
-' UiKit — создание объектов, UiPanel — готовые виджеты.
+' Слой UI. Весь экранный интерфейс — UI Toolkit:
+' UXML задаёт структуру, USS — стили, контроллер — только данные.
 '=====================================================================
 
-title Слой UI — строители интерфейса
+title Слой UI — UI Toolkit, экраны и служебный оверлей
 
 !theme plain
 hide empty members
+allowmixing
 skinparam shadowing false
 skinparam packageStyle rectangle
 skinparam linetype ortho
 skinparam ArrowColor #4C566A
 skinparam defaultFontSize 13
 
-package "Строители" #E8F0FE {
-
-class "UiNode<TSelf>" <<abstract>> {
-  # RectTransform Rect
-  + GameObject GameObject
-  # TSelf Self
-  --
-  + TSelf At(UiEdge, float, float)
-  + TSelf Size(float, float)
-  + TSelf InColumn(int, int, float)
-  + TSelf VAlign(UiEdge, float)
-  + TSelf AtCell(UiGrid, int)
-  --
-  - VerticalAnchor(UiEdge)
-  - AnchorPoint(UiEdge)
-}
-
-class UiPanel {
-  + Image Image
-  + const SettingsRowWidth = 1200
-  + const SettingsRowHeight = 72
-  --
-  + Background(Color) UiPanel
-  + Alpha(float) UiPanel
-  + PreferredSize(float, float) UiPanel
-  + Panel / Stripe / Row
-  + Text(string, string) UiText
-  + Button(string, string, Color, UnityAction) UiButton
-  + SliderRow(...) UiSlider
-  + ToggleRow(...) UiToggle
-  + ActionRow(...) UiButton
-  + Pips(int, ...) UiPanel[]
-}
-
-class UiText {
-  + TextMeshProUGUI Label
-  --
-  + Caption / Font / Bold
-  + Align(TextAlignmentOptions)
-  + Wrap()
-}
-
-class UiButton {
-  + Button Button
-  + TextMeshProUGUI CaptionText
-  --
-  + Interactable(bool)
-  + Caption(string)
-  + OnClick(UnityAction)
-}
-
-class UiSlider {
-  + UiPanel Row
-  + float Value
-  - RectTransform _handle
-  - Slider _slider
-  --
-  + Range(float, float)
-  + InitialValue(float)
-  + OnValueChanged(Action~float~, Action)
-  - MoveHandle(float)
-}
-
-class UiToggle {
-  + UiPanel Row
-  + bool Value
-  - RectTransform _knob
-  - Toggle _toggle
-  --
-  + OnValueChanged(Action~bool~)
-  - MoveKnob(bool)
-}
-
-class UiKit <<static>> {
-  + Row(...) UiPanel
-  + Panel(...) UiPanel
-  + Label(...) UiText
-  + Button(...) UiButton
-  + ApplyButtonColors(Button)
-  --
-  - CreatePanel / CreateLabel / CreateButton
-  - NewRect() / Stretch()
-}
-
-class UiGrid <<readonly struct>> {
-  + int Columns
-  + float OriginX / OriginY
-  + float CellWidth / CellHeight
-  + float StepX / StepY
-  --
-  + static UiGrid Even(...)
-}
-
-enum UiEdge {
-  TopLeft / TopCenter / TopRight
-  MiddleLeft / Center / MiddleRight
-  BottomLeft / BottomCenter / BottomRight
-  StretchTop / StretchAll
-}
-}
-
-package "Инфраструктура" #F3E8FF {
+package "UI Toolkit · рантайм" #E8F0FE {
 
 class UiManager <<MonoBehaviour>> {
-  - const FadeDuration = 0.25
-  - const SortingOrder = 100
-  --
-  - Image _fade
-  - TMP_FontAsset _fpsLabel
+  - const float FadeDuration = 0.25
+  - const string OverlayTreePath = "UI/Overlay"
+  - const string OverlayPanelPath = "UI/PanelOverlay"
+  - VisualElement _fade
+  - Label _fpsLabel
   - bool _isTransitioning
   --
-  + static UiManager Instance
-  + static bool Exists
-  + static bool IsTransitioning
+  + static Instance / Exists / IsTransitioning
+  + ISceneTransition.IsTransitioning
   --
-  - Awake() 'ComposeOverlay'
+  + Bootstrap() 'RuntimeInitializeOnLoadMethod(BeforeSceneLoad)'
   - Update() 'FPS'
-  - OnDestroy()
-  --
-  + static SetCursorLocked(bool)
-  + StartFadeIn(float)
   + TransitionTo(Action, float)
+  + StartFadeIn(float)
   - ComposeOverlay()
-  - RampAlpha() / TransitionRoutine()
 }
+note right of UiManager
+  Объекта UiManager в сценах нет:
+  он создаёт себя до загрузки сцены.
+  Оверлей — отдельный UIDocument
+  с PanelOverlay.asset,
+  sortingOrder = 100.
+  Корень и элементы имеют
+  PickingMode.Ignore.
+end note
 
-class UiLayoutProbe <<static>> {
-  + FindIssues(Transform) List~UiLayoutIssue~
-  + BuildReport(string, IReadOnlyList)
+abstract class ToolkitScreen <<MonoBehaviour>> {
+  + [RequireComponent] UIDocument
+  - VisualElement _root
   --
-  - CheckOverflow() / CheckOverlaps()
-  - Intersects(Rect, Rect)
-  - Collect() / ComputeTextBounds()
-  - ClampToMask() / WorldRect()
-  - struct LabelBox
+  # VisualElement Root
+  # bool HasRoot
+  # Get(string) / Get<T>(string)
+  # GetLabel(string) / GetButton(string)
+  # SetText(...)
+  # BindHeader(titleKey, subtitleKey)
+  # BindFooter(elementName, key, MenuDestination)
+  # Show(VisualElement, bool)
+  # SetFill(VisualElement, float)
+  # ApplyClass(VisualElement, string, bool)
+  # HookFeedback(VisualElement)
+  # OnClick(VisualElement, Action)
+  # LogMissing(string)
 }
 
-class UiLayoutIssue <<readonly struct>> {
-  + string Kind / Message
-  + string First / Second
-  + string Details
-}
-
-class NavigationButton <<MonoBehaviour>> {
-  + [RequireComponent] Button
-  - MenuDestination destination
-  --
-  + MenuDestination Destination
-  + SetDestination(MenuDestination)
-  - Awake() 'AddListener'
-  - Navigate()
-}
-
-class LevelActionButton <<MonoBehaviour>> {
-  + [RequireComponent] Button
-  - LevelAction action
-  - PauseModeController _pause
-  --
-  + LevelAction Action
-  + SetAction(LevelAction)
-  - Awake()
-  - Perform()
-}
-
-class UiFeedback <<MonoBehaviour>> {
-  + OnPointerClick()
-  + OnPointerEnter()
-}
-
-class MenuAnimator <<MonoBehaviour>> {
-  - RectTransform crosshair / title / subtitle
-  - Graphic accentLine
-  --
-  - Start() / - Update()
+class ToolkitNavigation <<static>> {
+  + Go(MenuDestination)
 }
 
 enum MenuDestination {
@@ -197,80 +74,131 @@ enum MenuDestination {
   Upgrades
   Settings
   StartLevel
+  StartNextLevel
   ReloadLevel
   Quit
 }
-enum LevelAction {
-  Resume
-  Restart
-  ExitToMenu
+
+class ToolkitImages <<static>> {
+  + const string StarResourcePath = "Sprites/Star"
+  + static Sprite Star
+}
+
+class MenuAnimator <<MonoBehaviour>> {
+  - float crosshairSpeed = 12
+  - float titleAmplitude = 6
+  - VisualElement _decor / _title / _subtitle / _rule
+  - float _elapsed
+  --
+  - Start() 'ищет элементы по имени'
+  - Update() 'вращение декора и покачивание заголовка'
 }
 }
 
-' ---------------- наследование ----------------
-"UiNode<UiPanel>" <|-- UiPanel
-"UiNode<UiText>" <|-- UiText
-"UiNode<UiButton>" <|-- UiButton
-"UiNode<UiSlider>" <|-- UiSlider
-"UiNode<UiToggle>" <|-- UiToggle
+package "Экраны · контроллеры" #E3F9E5 {
+class MainMenuController
+class LevelMapController
+class ArsenalController
+class UpgradesController
+class SettingsController
+class ResultsController
+class HudController
+class CrosshairController
+class PauseModeController
+
+note bottom of LevelMapController
+  Строки уровней и зон собираются
+  из шаблонов LevelRow.uxml
+  и ZoneSection.uxml.
+  UpgradesController использует
+  ListView: подписки в makeItem,
+  данные в bindItem.
+end note
+}
+
+package "Разметка · Assets/UI" #FFF4E5 {
+artifact "Theme.uss" as THEME
+artifact "Components/*.uxml" as COMPONENTS
+note bottom of THEME
+  палитра, шрифт,
+  каркас экрана,
+  общие кнопки и подписи
+end note
+note bottom of COMPONENTS
+  Header, LevelRow,
+  ZoneSection, WeaponCard,
+  UpgradeRow, SliderRow,
+  ToggleRow, ActionRow, Pause
+end note
+artifact "Screens/<Screen>/<Screen>Screen.uxml" as UXML
+artifact "Screens/<Screen>/<Screen>Screen.uss" as USS
+artifact "Resources/UI/Overlay.uxml" as OVERLAY
+artifact "Resources/UI/PanelOverlay.asset" as PANEL
+}
+
+package "Сцены" #F3E8FF {
+object "Объект UI в каждой сцене" as UI {
+  UIDocument
+  panelSettings
+  visualTreeAsset
+  контроллер экрана
+}
+}
 
 ' ---------------- связи ----------------
-UiPanel ..> UiKit : "фабрики объектов"
-UiPanel ..> UiText : "создаёт"
-UiPanel ..> UiButton : "создаёт"
-UiPanel ..> UiSlider : "создаёт"
-UiPanel ..> UiToggle : "создаёт"
-"UiNode<TSelf>" ..> UiGrid : "AtCell"
-"UiNode<TSelf>" ..> UiEdge : "At / VAlign"
-UiKit --> Theme : "Font + цвета"
-UiKit --> UiFeedback : "вешает на кнопку"
+MainMenuController --|> ToolkitScreen
+LevelMapController --|> ToolkitScreen
+ArsenalController --|> ToolkitScreen
+UpgradesController --|> ToolkitScreen
+SettingsController --|> ToolkitScreen
+ResultsController --|> ToolkitScreen
+HudController --|> ToolkitScreen
+CrosshairController --|> ToolkitScreen
+PauseModeController --|> ToolkitScreen
 
-UiManager --> UiKit : Panel / Label
-UiManager --> Theme
-UiManager --> ProgressManager : ShowFps
-UiManager --> GameManager : "вызывает LoadScene"
-UiManager --> Time : unscaledDeltaTime
-UiLayoutProbe ..> UiLayoutIssue
-NavigationButton --> GameManager : "Ensure() + switch"
-NavigationButton --> MenuDestination
-LevelActionButton --> LevelAction
-LevelActionButton ..> PauseModeController : "FindFirstObjectByType"
-UiFeedback --> AudioManager
-MenuAnimator --> "ни от кого" : "чистая анимация"
+MainMenuController --> ToolkitNavigation
+LevelMapController --> ToolkitNavigation
+ArsenalController --> ToolkitNavigation
+UpgradesController --> ToolkitNavigation
+SettingsController --> ToolkitNavigation
+ResultsController --> ToolkitNavigation
+PauseModeController --> ToolkitNavigation
+ToolkitNavigation --> MenuDestination
+ToolkitNavigation --> GameManager : "Ensure()"
 
-note right of "UiNode<TSelf>"
-  <b>Self-тип</b>
-  protected TSelf Self
-  = (TSelf)this.
-  Каждый метод возвращает
-  TSelf, поэтому вызовы
-  наследуются с сохранением
-  типа подкласса.
-  At() у UiText вернёт
-  UiText, а не UiNode.
-end note
+UI o-- UXML
+UI o-- USS
+UXML ..> THEME : "<Style src>"
+UXML ..> USS : "<Style src>"
+UXML ..> COMPONENTS : "<ui:Instance>"
+USS --> THEME : "каскад"
 
-note bottom of UiKit
-  Единственное место,
-  где вручную заводят
-  GameObject с RectTransform.
-  anchorMin/pivot руками
-  пишутся только здесь.
+UiManager --> OVERLAY : "VisualTreeAsset"
+UiManager --> PANEL : "PanelSettings"
+UiManager ..|> ISceneTransition
+ToolkitImages --> Resources : "Sprites/Star"
+
+note bottom of ToolkitScreen
+  Раскладка целиком в UXML/USS.
+  Контроллер не задаёт координаты,
+  только тексты, состояния и
+  обработчики. <Style src>
+  считается от файла разметки.
 end note
 
 legend right
-  <b>Разделение</b>
-  UiNode — математика
-  раскладки, без Unity
-  компонентов.
-  UiKit — создание объектов.
-  UiPanel — готовые виджеты.
+  <b>Чего больше нет</b>
+  UiNode&lt;T&gt;, UiKit, UiPanel,
+  UiText, UiButton, UiSlider,
+  UiToggle, UiLayoutProbe,
+  Canvas, CanvasGroup,
+  RectTransform и uGUI-контроллеры
+  удалены вместе со старым слоем.
 
-  <b>UiFeedback</b>
-  Навешивается UiKit-ом на
-  каждую кнопку. Карточки,
-  собранные вручную, вешают
-  его сами.
+  <b>Порядок слоёв</b>
+  PanelOverlay.sortingOrder = 100,
+  поэтому затемнение и FPS поверх
+  экранов.
 endlegend
 
 @enduml

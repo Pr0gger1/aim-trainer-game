@@ -189,13 +189,13 @@ namespace AimTrainer.Gameplay.Weapons {
             // реальному положению указателя мыши. Проверяется и видимость:
             // в headless-прогоне захват курсора невозможен, lockState остаётся
             // None, и без этой проверки выстрел уходил в точку (0,0) мимо цели.
-            if (aimCamera != null && CursorService.IsFree && InputReader.HasPointer) {
+            if (aimCamera && CursorService.IsFree && InputReader.HasPointer) {
                 Ray pointerRay = aimCamera.ScreenPointToRay(InputReader.PointerPosition);
                 origin = pointerRay.origin;
                 return pointerRay.direction;
             }
 
-            Vector3 forward = aimCamera != null ? aimCamera.transform.forward : transform.forward;
+            Vector3 forward = aimCamera ? aimCamera.transform.forward : transform.forward;
             float halfAngle = (MaxSpread + _bloom) * 0.5f;
 
             return halfAngle <= 0.001f ? forward : ApplySpread(forward, halfAngle);

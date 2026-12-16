@@ -26,61 +26,63 @@ participant "FirstPersonController" as FP
 participant "WeaponViewModel" as WM
 participant "EffectsDirector" as ED
 participant "AudioManager" as AM
-participant "HudController" as HC
 
 == Ввод ==
 
 P -> WC : "ЛКМ (Update)"
 WC -> WC : HandleFiringInput()
-WC -> WC : "TryFire() → CanFire()\ntimeScale > 0.01\n!IsReloading\n_оoldown <= 0\nAmmo > 0\nShots > 0"
+note right of WC
+  R — TryReload().
+  automatic: FireHeld,
+  иначе FireStarted.
+end note
+WC -> WC : "TryFire() → CanFire()\ntimeScale > 0.01\n!IsReloading\n_cooldown <= 0\nAmmo > 0\nShots > 0"
 
 == Выстрел ==
 
 WC -> WC : Fire()
 WC -> WC : "AmmoInMagazine--\nShotsRemaining--\n_cooldown = fireInterval"
+WC -> WC : AddBloom()
 
 WC --> LM : "event ShotFired"
 LM -> WM : PlayShot()
-LM -> SM : "RegisterShot()"
-SM -> CT : "без изменений"
-LM -> AM : "PlayShot(weapon)\nSfx.ShotX + jitter"
-LM -> HC : "следующий PushSnapshot\nпокажет боезапас"
+LM -> SM : RegisterShot()
+LM -> AM : PlayShot(SelectedWeapon)
 
 WC --> LM : "event RecoilRequested(recoilDegrees)"
-LM -> FP : "AddRecoil(deg)"
+LM -> FP : AddRecoil(deg)
 
 == Луч ==
 
 loop по каждой дроби (pellets)
-  WC -> WC : AddBloom()
+  WC -> WC : ComputeDirection()
+  note right of WC
+    Курсор свободен и есть
+    указатель — луч из позиции
+    мыши. Иначе — вперёд камеры
+    с разбросом MaxSpread + bloom.
+  end note
+
   WC -> WC : "Physics.Raycast\n(aimCamera, 200 м)"
 
-  alt попадание
-    WC -> T : "GetComponentInParent<Target>()"
-    T -> T : "TryHit()"
-    T -> TV : "PlayHit()\nкорутина 0.12 с"
-    T -> TM : "enabled = false"
-    T -> T : "SphereCollider.enabled = false"
-    T -> T : "State = Resolved"
-
+  alt попадание в живую мишень
+    WC -> T : "GetComponentInParent<Target>()\nTryHit()"
+    T -> TV : PlayHit()\n0.12 с
+    T -> TM : enabled = false
+    T -> T : "State = Resolved\nSphereCollider.enabled = false"
     T -> TMgr : "NotifyResolved(target, true)"
-    TMgr -> TMgr : "_alive.Remove(target)"
-    TMgr -> TMgr : "ResolvedCount++"
-    TMgr -> TMgr : "AdvanceExpectedSequence()\nесли requireSequenceOrder"
-    TMgr --> TMgr : "event TargetHit"
-    TMgr --> TMgr : "AllTargetsResolved?"
+    TMgr -> TMgr : "_alive.Remove(target)\nRefreshSequenceQueue()\nResolvedCount++"
+    TMgr --> T : "без события: очки\nначисляет оружие"
+    T --> WC : true
 
-    TMgr --> WC : "true от TryHit()"
-    WC --> LM : "event TargetHit(target, point)"
-
-    == Начисление очков ==
-    LM -> SM : "RegisterHit()"
-    SM -> SM : "baseTargetScore\n× WeaponScoreFactor\n× TypeFactor(type)\n× SizeFactor(size)\n× upgrades.ScoreMultiplier\n× (Combo.Multiplier + ComboBonus)\n× max(1, BonusMultiplier)"
-    SM -> CT : "RegisterHit()"
-    CT --> SM : "Multiplier (новая ступень)"
+    WC --> LM : "event TargetHit(target, point, centerOffset)"
+    LM -> SM : RegisterHit(centerOffset)
+    SM -> SM : "baseTargetScore\n× PrecisionFactor\n× WeaponScoreFactor\n× TypeFactor(type)\n× SizeFactor(size)\n× upgrades.ScoreMultiplier\n× (Combo.Multiplier + ComboBonus)\n× max(1, BonusScoreMultiplier)"
+    SM -> CT : RegisterHit()
+    CT --> SM : "Multiplier"
     SM --> LM : "points, LastHitPoints"
 
-    alt ступень комбо изменилась
+    alt ступень комбо выросла
       LM -> AM : "PlaySfx(Sfx.Combo)"
       LM -> ED : "ShowHit(point, critical: true)"
       LM -> ED : "ShowScore(point, points, true)"
@@ -90,38 +92,40 @@ loop по каждой дроби (pellets)
       LM -> ED : "ShowScore(point, points, false)"
     end
 
-  else промах
+  else промах или уже поражённая мишень
     WC --> LM : "event Missed(point)"
-    LM -> SM : "RegisterMiss()"
+    LM -> SM : RegisterMiss()
     SM -> CT : "RegisterMiss()\nсброс серии"
     LM -> AM : "PlaySfx(Sfx.Miss)"
-    LM -> ED : "ShowMiss(point)"
+    LM -> ED : ShowMiss(point)
   end
 end
 
 == Автоматическая перезарядка ==
 
-alt магазин пуст
-  WC -> WC : "TryReload()"
+alt магазин опустел, а патроны уровня остались
+  WC -> WC : "TryReload() из Fire()"
   WC --> LM : "event ReloadStarted"
   LM -> WM : PlayReload()
-  WC -> WC : "UpdateReload() в Update"
-  WC -> WC : "CompleteReload()\nтолько из остатка уровня"
+  LM -> AM : "PlaySfx(Sfx.Reload)"
+  WC -> WC : "UpdateReload() каждый кадр"
+  WC -> WC : "CompleteReload()\nдобирает из ShotsRemaining"
   WC --> LM : "event ReloadFinished"
   LM -> WM : StopReload()
 end
 
 == Уничтожение мишени ==
 
-TV -> TV : "0.12 с → Destroy(gameObject)"
+TV -> TV : "HitAnimation 0.12 с\nили ExpireAnimation 0.1 с"
+TV -> TV : Destroy(gameObject)
 
 note over T, TMgr
-  Разрушает объект TargetVisual
-  в корутине. TargetManager только
-  ведёт состояние и списки.
   _reported в Target защищает
-  от двойного начисления при
-  нескольких дробях.
+  от повторного NotifyResolved
+  при нескольких дробях.
+  Destroy делает TargetVisual,
+  TargetManager только ведёт
+  списки и счётчики.
 end note
 
 @enduml

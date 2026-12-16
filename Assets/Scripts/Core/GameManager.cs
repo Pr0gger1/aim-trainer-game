@@ -14,7 +14,7 @@ namespace AimTrainer.Core {
     ///     Имеет глобальный жизненный цикл, хранит базу данных, выбранные уровень и оружие
     ///     и последний результат попытки.
     ///
-    ///     О слое интерфейса не знает: затемнение и загрузку сцены выполняет
+    ///     Затемнение и загрузку сцены выполняет
     ///     <see cref="SceneFlow" />, в который <c>UiManager</c> регистрируется сам.
     ///     Иначе ядро ссылалось бы на интерфейс, и игровую логику нельзя было
     ///     проверить без экранов.
@@ -68,7 +68,6 @@ namespace AimTrainer.Core {
             return host.AddComponent<GameManager>();
         }
 
-        /// <summary>Событие завершения уровня: результат уже записан в прогресс.</summary>
         public event Action<LevelResult> LevelCompleted;
 
         private static GameDatabase LoadDatabase() {

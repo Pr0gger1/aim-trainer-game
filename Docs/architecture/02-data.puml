@@ -17,7 +17,7 @@ skinparam classAttributeIconSize 0
 
 package "ScriptableObject" #FFE8E8 {
 
-class LevelDefinition <<SO>> {
+class LevelEntity <<SO>> {
   + [Header Идентификация] int number = 1
   + string title
   + LevelType type
@@ -51,7 +51,7 @@ class LevelDefinition <<SO>> {
   + SanitizeThresholds()
 }
 
-class WeaponDefinition <<SO>> {
+class WeaponEntity <<SO>> {
   + string id / displayName / description
   + int order / unlockScore
   + Color tint
@@ -66,15 +66,15 @@ class WeaponDefinition <<SO>> {
   + float scoreMultiplier
   + float crosshairSpread
   --
-  + GameObject viewPrefab
-  + GameObject muzzleFlashPrefab
+  + GameObject viewPrefab / muzzleFlashPrefab
   + Vector3 viewPosition / viewRotation
   + float viewScale / viewKickback
+  + bool hasScope
   --
   + string FireRateLabel / SpreadLabel
 }
 
-class UpgradeDefinition <<SO>> {
+class UpgradeEntity <<SO>> {
   + string id / displayName / description
   + UpgradeEffectType effect
   + int order
@@ -91,7 +91,7 @@ class UpgradeDefinition <<SO>> {
   + NextCost(int, int) int
 }
 
-class BonusDefinition <<SO>> {
+class BonusEntity <<SO>> {
   + string id / displayName
   + BonusType type
   + float duration
@@ -102,25 +102,23 @@ class BonusDefinition <<SO>> {
 }
 
 class GameDatabase <<SO>> {
-  + WeaponDefinition[] weapons
-  + LevelDefinition[] levels
-  + UpgradeDefinition[] upgrades
-  + BonusDefinition[] bonuses
+  + WeaponEntity[] weapons
+  + LevelEntity[] levels
+  + UpgradeEntity[] upgrades
+  + BonusEntity[] bonuses
   --
   + int starsPerLevel = 3
   + int creditsPerStar = 60
   + int creditsForRecord = 40
   --
-  + LevelDefinition[] SortedLevels
+  + LevelEntity[] SortedLevels
   + int LevelCount / TotalStars
-  + int EarnedStars / TotalScore
-  + FindLevel(int) LevelDefinition
-  + FindWeapon(string) WeaponDefinition
-  + AllBonuses() BonusDefinition[]
-  + FirstLockedLevelNumber() int
+  + FindLevel(int) LevelEntity
+  + FindWeapon(string) WeaponEntity
+  + AllBonuses() BonusEntity[]
   --
   + OnValidate() 'editor only'
-  - LevelDefinition[] _sortedLevels
+  - RebuildIndex()
 }
 
 class GameAssets <<SO>> {
@@ -143,7 +141,8 @@ class GameAssets <<SO>> {
 
 package "Serializable · JsonUtility" #E3F9E5 {
 class ProgressData {
-  + int version = 1
+  + const int CurrentVersion = 2
+  + int version = 2
   + int credits
   + string selectedWeaponId = "pistol"
   + List<LevelRecord> levels
@@ -154,6 +153,7 @@ class ProgressData {
   + bool invertPitch / showFps
   --
   + Sanitize()
+  - Migrate()
 }
 
 class LevelRecord {
@@ -170,7 +170,7 @@ class UpgradeRecord {
 }
 }
 
-class LevelResult <<Serializable>> {
+class LevelResult <<class>> {
   + int levelNumber / score
   + int hits / misses / shots
   + float accuracy / elapsedSeconds
@@ -183,11 +183,13 @@ class LevelResult <<Serializable>> {
   + static FormatSeconds(float) string
 }
 note left of LevelResult
-  Единственная мутируемая
-  «неизменяемая» структура:
-  creditsAwarded пишет
+  Изменяемый класс, а не struct:
   GameManager.SubmitResult
-  уже после BuildResult
+  заполняет stars и creditsAwarded
+  после сборки результата
+  в LevelManager.
+  Лежит в AimTrainer.Gameplay:
+  Data не знает про итог попытки.
 end note
 
 package "Enums" #F3E8FF {
@@ -230,16 +232,16 @@ enum UpgradeEffectType {
 }
 
 ' ---------------- связи ----------------
-GameDatabase "1" *-- "many" LevelDefinition
-GameDatabase "1" *-- "many" WeaponDefinition
-GameDatabase "1" *-- "many" UpgradeDefinition
-GameDatabase "1" *-- "many" BonusDefinition
+GameDatabase "1" *-- "many" LevelEntity
+GameDatabase "1" *-- "many" WeaponEntity
+GameDatabase "1" *-- "many" UpgradeEntity
+GameDatabase "1" *-- "many" BonusEntity
 
-LevelDefinition --> LevelType
-LevelDefinition --> LevelZone
-LevelDefinition --> TargetMotionKind
-BonusDefinition --> BonusType
-UpgradeDefinition --> UpgradeEffectType
+LevelEntity --> LevelType
+LevelEntity --> LevelZone
+LevelEntity --> TargetMotionKind
+BonusEntity --> BonusType
+UpgradeEntity --> UpgradeEffectType
 
 ProgressData "1" *-- "many" LevelRecord
 ProgressData "1" *-- "many" UpgradeRecord
@@ -257,13 +259,13 @@ note top of ProgressData
   persistentDataPath/
   aimtrainer_progress.json
 end note
-note bottom of LevelDefinition
-  Assets/Resources/Levels/Level_NN.asset
+note bottom of LevelEntity
+  Assets/Resources/Config/Levels/
+  Level_NN.asset
 end note
-note bottom of WeaponDefinition
-  pistol / rifle / shotgun / sniper
-  .asset — id используется
-  AssetCatalog.WeaponModelKeys
+note bottom of WeaponEntity
+  Assets/Resources/Config/Weapons/
+  Weapon_pistol / rifle / shotgun / sniper
 end note
 
 legend right

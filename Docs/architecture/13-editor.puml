@@ -1,7 +1,8 @@
 @startuml 13-editor
 '=====================================================================
-' Редакторный слой (Assembly-CSharp-Editor). В рантайме не существует.
-' Генерирует контент и настраивает сборку. Сцены лежат готовыми.
+' Редакторный слой AimTrainer.Editor. В рантайме не существует.
+' Генерирует контент, подключает паки и настраивает сборку.
+' Сцены лежат готовыми и правятся руками.
 '=====================================================================
 
 title Редакторный слой — генерация контента и настройка сборки
@@ -14,94 +15,120 @@ skinparam linetype ortho
 skinparam ArrowColor #4C566A
 skinparam defaultFontSize 12
 
-package "Инструменты" #EFEFEF {
+package "Меню Tools → Aim Trainer" #EFEFEF {
 
-class "AimTrainerTools\n(MenuItem)" as T {
-  Rebuild Content
+class AimTrainerBuild <<static>> {
+  + static SceneOrder
   --
-  Generate Content
-  Connect Imported Assets
-  Register Scenes In Build
+  + RebuildContent() 'priority -10'
+  + RegisterScenes() '90'
+  + BuildWindows() '91'
 }
-note as ORDER
-  <b>Порядок важен</b>
-  1. Generate Content
-  2. Connect Imported Assets
-  3. Register Scenes In Build
+note bottom of AimTrainerBuild
+  Пункты Generate Content (0)
+  и Connect Imported Assets (10)
+  живут на своих классах.
+end note
 
-  Подключение ассетов идёт
+note as ORDER
+  <b>Порядок Rebuild Content</b>
+  1. ContentGenerator.GenerateAll()
+  2. AssetCatalog.Collect()
+  3. RegisterScenes()
+
+  Подключение паков идёт
   <b>после</b> генерации, иначе
-  пересозданные описания
-  оружия теряют ссылки на
-  модели и вспышки.
+  пересозданные описания оружия
+  теряют ссылки на модели
+  и вспышки.
 end note
 
 class ContentGenerator {
-  + const LevelCount = 25
-  + string[] LevelTitles
-  --
-  - GenerateWeapons() / GenerateLevels()
-  - GenerateUpgrades() / GenerateBonuses()
-  - WriteAsset() / LoadOrCreate()
-  - ZoneFor() / TypeFor()
-  - SaveAll()
+  + static GenerateAll()
+  - WeaponFactory / UpgradeFactory
+  - BonusFactory / LevelFactory
+  - DatabaseFactory
 }
+note bottom of ContentGenerator
+  4 оружия, 7 улучшений,
+  4 бонуса, 25 уровней
+  (LevelFactory.LevelCount).
+end note
 
 class AssetCatalog {
-  + const AssetsPath
-  + const DatabasePath
-  + string[] ExcludedFolders
-  + WeaponModelKeys 'pistol/rifle/shotgun/sniper'
+  - const ExternalRoot
+  - const AssetsPath
+  - const DatabasePath
+  - static ExcludedFolders
+  - static WeaponModelKeys
   --
-  + ConnectImportedAssets()
-  + Excluded(string)
-  + ScoreWeaponModels()
+  + static Collect()
+  - FindAssetFiles(filter)
+  - FindAudio / FindTextures / FindSprites
+  - FindMusic / FindTargetSprite
+  - BuildEnvironmentMaterials()
+  - ConnectWeaponModels()
+  - IsExternalAsset(path)
 }
 
-class LayoutAudit {
-  + FindIssues(Transform)
-  + BuildReport(string, IReadOnlyList)
+class LocalizationSetup {
+  + CreateStructure()
+  + SeedNewTranslations()
 }
 
-class AimTrainerBuild {
-  + RebuildContent()
-  + RegisterScenes()
-  + BuildWindows()
+class "Фабрики контента" as FACTORIES {
+  WeaponFactory
+  UpgradeFactory
+  BonusFactory
+  LevelFactory
+  DatabaseFactory
 }
 }
 
 package "Результат генерации" #E3F9E5 {
-  object "Resources/**" as RES {
-    Config/GameDatabase.asset
-    Config/GameAssets.asset
-    Levels/Level_NN.asset
-    Weapons/*.asset
-    Upgrades/*.asset
-    Bonuses/*.asset
-    Fonts & Materials/*.asset
+  object "Assets/Resources/Config" as RES {
+    GameDatabase.asset
+    GameAssets.asset
+    Levels/Level_01..25.asset
+    Weapons/Weapon_*.asset (4)
+    Upgrades/Upgrade_*.asset (7)
+    Bonuses/Bonus_*.asset (4)
   }
+
+  object "Assets/Materials/Imported" as MAT {
+    M_Floor_* / M_Wall_*
+    M_Cover
+  }
+
+  note bottom of MAT
+    Появляются, только если
+    Connect Imported Assets
+    нашёл PBR-карты пола
+    и стен во внешних паках.
+    Без них остаются материалы
+    из готовых сцен.
+  end note
 }
 
 package "Готовые файлы (не генерируются)" #EFEFEF {
   object "Assets/Resources" as READY {
     Prefabs/Target.prefab
+    Prefabs/M107_Scoped.prefab
     Sprites/*.png
     Audio/Sfx/*.wav
     Audio/Music/*.wav
+    UI/Overlay.uxml + PanelOverlay.asset
   }
 
   object "Assets/Scenes/*.unity" as SCN {
-    MainMenu
-    LevelMap
-    Arsenal
-    Upgrades
-    Settings
-    Game
-    Results
+    MainMenu → LevelMap → Arsenal
+    → Upgrades → Settings → Game
+    → Results
   }
 
   note bottom of READY
-    Префаб, спрайты и звук лежат
+    Префабы, спрайты, звук
+    и интерфейс лежат
     в репозитории и правятся
     в инспекторе. Сборка кодом
     убрана: состав объектов
@@ -120,41 +147,53 @@ package "Готовые файлы (не генерируются)" #EFEFEF {
 
 package "Используется редакторными инструментами" #FFF4E5 {
   class Theme <<static>>
-  class Loc <<static>>
-  class StarEvaluator <<static>>
-  class ScoreManager <<class>>
-  class UiLayoutProbe <<static>>
+  class Localization <<static>>
+  class ScoreManager <<static>>
+  class ComboRules <<static>>
+  class GameScene <<static>>
 }
 
-' ---------------- связи ----------------
-T ..> ContentGenerator : "1. Generate Content"
-T ..> AssetCatalog : "2. Connect Imported"
-T ..> AimTrainerBuild : "3. Register Scenes"
+object "Assets/Localization/Tables/Game_ru.asset" as TABLE
 
+' ---------------- связи ----------------
+AimTrainerBuild ..> ContentGenerator : GenerateAll()
+AimTrainerBuild ..> AssetCatalog : Collect()
+AimTrainerBuild --> AimTrainerBuild : RegisterScenes()
+AimTrainerBuild --> GameScene : SceneOrder
+AimTrainerBuild ..> SCN : "проверяет наличие"
+
+ContentGenerator --> FACTORIES : "создают сущности"
 ContentGenerator ..> RES : "создаёт"
-ContentGenerator --> Theme : Hex()
-ContentGenerator --> Loc : "ключи названий"
-ContentGenerator --> StarEvaluator : "пороги звёзд"
+ContentGenerator --> Theme : "Hex / цвета зон"
+ContentGenerator --> Localization : "ключи названий"
+ContentGenerator --> ScoreManager : "TypeFactorFor / SizeFactorFor"
+ContentGenerator --> ComboRules : "MultiplierFor"
 ContentGenerator ..> SCN : "не трогает"
 
 AssetCatalog ..> RES : "проставляет ссылки"
-AssetCatalog --> AssetCatalog : "ExcludedFolders\n→ Assets/ThirdParty"
+AssetCatalog -> AssetCatalog : "FindAssets(\"Assets\")\n− ExcludedFolders"
+AssetCatalog ..> MAT : "создаёт при находке карт"
 
-LayoutAudit ..> UiLayoutProbe
-LayoutAudit ..> SCN : "аудит раскладки"
+LocalizationSetup --> Localization : "AllKeys / TableName"
+LocalizationSetup ..> TABLE : "Game_ru.asset"
 
 legend right
-  <b>Два ассета</b>
-  нужно EditorUtility.SetDirty,
+  <b>Два ассета — SetDirty</b>
+  GameAssets и каждое описание
+  оружия помечаются вручную,
   иначе ссылки на префабы
   не сохраняются.
 
-  <b>Строковые ключи</b>
-  в Connect Imported Assets
-  модели ищутся по подстрокам
-  в именах файлов. Новый пак
-  без совпадения подключится
-  молча, без модели.
+  <b>Поиск по подстрокам</b>
+  Модели оружия ищутся
+  по ключам WeaponModelKeys.
+  Новый пак без совпадения
+  подключится молча, без модели.
+
+  <b>Локализация</b>
+  SeedNewTranslations добавляет
+  только отсутствующие ключи,
+  переводы в инспекторе не трогает.
 endlegend
 
 @enduml

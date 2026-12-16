@@ -1,10 +1,11 @@
 @startuml 08-scene-objects
 '=====================================================================
-' Что физически лежит на объектах сцены Assets/Scenes/Game.unity
-' и в префабе Resources/Prefabs/Target.prefab.
+' Что физически лежит на объектах сцен и в префабе мишени.
+' GameManager есть в каждой сцене, AudioManager и UiManager
+' создаются кодом. Все сцены собираются руками.
 '=====================================================================
 
-title Раскладка объектов сцены
+title Раскладка объектов сцен
 
 !theme plain
 hide empty members
@@ -13,36 +14,55 @@ skinparam linetype ortho
 skinparam ArrowColor #4C566A
 skinparam defaultFontSize 12
 
-package "Персистентные объекты" #F3E8FF {
-  object "GameManager" as GM {
-    GameManager
-  }
+package "Создаются кодом" #F3E8FF {
   object "AudioManager" as AM {
     AudioManager
+    12 SFX-голосов
+    источник музыки
   }
   object "UiManager" as UM {
     UiManager
+    ISceneTransition
   }
   object "UiOverlay\n(дочерний)" as UO {
-    Canvas
-    CanvasScaler
-    GraphicRaycaster
+    UIDocument
+    PanelOverlay.asset
+    sortingOrder = 100
   }
-  object "Fade" as FADE {
-    Image raycastTarget=false
+  object "fade" as FADE {
+    VisualElement
+    PickingMode.Ignore
   }
-  object "Fps" as FPS {
-    TextMeshProUGUI
+  object "fps" as FPS {
+    Label
+    PickingMode.Ignore
+  }
+  object "WeaponHolder + MuzzlePoint\n(дочерние у PlayerCamera)" as WH {
+    модель оружия
+    пул вспышек
   }
 }
 
-package "Сцена игры" #E8F0FE {
+package "Каждая сцена" #FFF4E5 {
+  object "GameManager" as GM {
+    GameManager
+    DontDestroyOnLoad
+  }
+  object "UI" as UI {
+    UIDocument
+    контроллер экрана
+  }
+}
+
+package "Game.unity" #E8F0FE {
   object "Systems" as SYS {
     LevelManager
-    TargetManager
-    WeaponController
-    BonusManager
     EffectsDirector
+    BonusManager
+    WeaponController
+  }
+  object "Targets" as TARGETS {
+    TargetManager
   }
   object "Player" as PL {
     FirstPersonController
@@ -54,61 +74,65 @@ package "Сцена игры" #E8F0FE {
   }
   object "PlayerCamera" as CAM {
     Camera
+    AudioListener
     WeaponViewModel
-    CrosshairController
   }
-  object "WeaponHolder\n(дочерний)" as WH {
-    модель оружия
-    MuzzlePoint
-    вспышки (пул 4)
-  }
-  object "HUD" as HUD {
+  object "UI (Game)" as GAMEUI {
+    UIDocument
     HudController
+    CrosshairController
     PauseModeController
   }
-  object "pauseMenu" as PM {
-    Button × 3
-    LevelActionButton × 3
+  object "Map" as MAP {
+    арена, стены, пол
   }
 }
 
-package "Префаб" #FFF4E5 {
+package "Сцены меню" #E3F9E5 {
+  object "MainMenu / LevelMap /\nArsenal / Upgrades /\nSettings / Results" as MENUS {
+    GameManager
+    Main Camera
+    UI + контроллер экрана
+  }
+}
+
+package "Префаб" #FFE8E8 {
   object "Target.prefab" as TGT {
     Target
     TargetMotion
     TargetVisual
     SpriteRenderer
-    SphereCollider
+    SphereCollider (trigger)
   }
 }
 
-' ---------------- персистентные ----------------
+' ---------------- создаются кодом ----------------
 GM ..> AM : "создаёт в Awake"
-GM ..> UM : "создаёт в Awake"
-UM *-- UO : "ComposeOverlay"
+UM ..> UO : "ComposeOverlay()"
 UO *-- FADE
 UO *-- FPS
-UM ..> Time : unscaledDeltaTime
+UM ..> SceneFlow : "SceneFlow.Transition = this"
 
-' ---------------- сцена ----------------
-SYS *-- PL
-SYS o-- CAM : "playerCamera в LevelManager"
+' ---------------- сцена игры ----------------
+SYS --> TARGETS : "targets"
+SYS --> CAM : "playerCamera"
 PL *-- CAM : "playerCamera"
-PL o-- MAN : "Animator в Man_1"
-CAM o-- MAN : "камера внутри модели"
+PL *-- MAN : "вложенный префаб"
+CAM ..> MAN : "камера внутри модели"
 CAM *-- WH : "WeaponHolder"
+SYS *-- PL : "player"
+GAMEUI --> SYS : "LevelManager"
+GAMEUI --> CAM : "CrosshairController"
+MAP ..> SYS : "геометрия арены"
 
-PL --> GM : "Ensure()"
-SYS --> GM : "Ensure()"
-HUD --> SYS : "LevelManager (ссылка)"
-HUD --> CAM : "CrosshairController"
-
-WH ..> TGT : "одинаковая структура,\nцелая префаба"
+' ---------------- префаб ----------------
+TARGETS ..> TGT : "Resources.Load + Instantiate"
+TGT ..> TargetSpawnSettings : "Initialize()"
 
 note top of SYS
-  TargetManager стоит в точке
-  (0, 1.8, 7) — от неё
-  считаются все спавны.
+  TargetManager стоит отдельным
+  объектом Targets; LevelManager
+  держит на него ссылку.
 end note
 
 note right of PL
@@ -128,29 +152,31 @@ note bottom of CAM
 end note
 
 note bottom of TGT
-  Префаб живёт только здесь.
-  Ни в одной сцене
+  Префаб живёт только в
+  Resources. Ни в одной сцене
   Target не размещён.
-  Создаётся
-  Resources.Load + Instantiate.
 end note
 
-note left of PM
-  LevelActionButton ищет
-  PauseModeController
-  по типу, а не по ссылке.
+note bottom of GAMEUI
+  Элементы паузы ищутся
+  по классу, а не по имени
+  Instance: имя достаётся
+  обёртке TemplateContainer.
 end note
 
 legend right
-  <b>Сцена</b>
-  Все сцены собираются
+  <b>Сцены</b>
+  Все семь сцен собираются
   руками и намеренно:
   композиторы удалены,
   сцены лежат готовыми
-  ассетами. NewScene()
-  стирал модель игрока,
-  привязку аниматора
-  и раскладку экранов.
+  ассетами.
+
+  <b>Интерфейс</b>
+  Canvas, CanvasScaler и
+  GraphicRaycaster в сценах
+  не используются: только
+  UIDocument и UI Toolkit.
 endlegend
 
 @enduml

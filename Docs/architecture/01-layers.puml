@@ -1,11 +1,11 @@
 @startuml 01-layers
 '=====================================================================
 ' Слои проекта Aim Trainer и правило зависимостей.
-' Зависимости идут только ВНИЗ. Единственный аплифт —
-' Target -> TargetManager (NotifyResolved) и UI -> Core.
+' Зависимости идут только ВНИЗ по сборкам. Исключений нет:
+' SceneFlow разрывает связь Core -> UI интерфейсом.
 '=====================================================================
 
-title Слои Aim Trainer. Стрелки — зависимости, сверху вниз
+title Слои Aim Trainer. Стрелки — ссылки между сборками
 
 !theme plain
 hide empty members
@@ -15,11 +15,15 @@ skinparam linetype ortho
 skinparam ArrowColor #4C566A
 skinparam defaultFontSize 13
 
-package "L5 · UI" #E8F0FE {
+package "AimTrainer.UI" #E8F0FE {
   class UiManager <<MonoBehaviour>> {
     + static Instance / Exists / IsTransitioning
-    + static SetCursorLocked(bool)
-    + TransitionTo(Action, float)
+    + Bootstrap() 'RuntimeInitializeOnLoadMethod'
+    + ISceneTransition
+  }
+  class ToolkitScreen <<abstract>> {
+    + Root / HasRoot
+    + Get<T>() / GetLabel() / GetButton()
   }
   class "*Controller" <<MonoBehaviour>> {
     MainMenuController
@@ -32,175 +36,148 @@ package "L5 · UI" #E8F0FE {
     CrosshairController
     PauseModeController
   }
-  class "UI-строители" {
-    UiNode<TSelf>
-    UiPanel
-    UiText
-    UiButton
-    UiSlider
-    UiToggle
-    UiKit
-    UiGrid
-    UiLayoutProbe
-  }
+  class ToolkitNavigation <<static>>
 }
 
-package "L4 · CORE" #E3F9E5 {
+package "AimTrainer.Core" #E3F9E5 {
   class GameManager <<MonoBehaviour>> {
     + static Instance / Ensure()
-    + Database / SelectedLevel / SelectedWeapon
-    + SubmitResult() / LoadScene() / StartSelectedLevel()
-  }
-  class AudioManager <<MonoBehaviour>> {
-    + static Instance / Exists
-    + PlaySfx() / PlayMusic() / ApplyVolumes()
+    + Database / SelectedLevel / SelectedWeapon / LastResult
+    + SubmitResult() / StartSelectedLevel() / GoTo...()
   }
   class LevelManager <<MonoBehaviour>> {
-    + State / Level / Score / Result
-    + event Updated / Finished
+    + Snapshot / Pause / Reload / Scope
+    + event ...
   }
+  class SceneFlow <<static>> {
+    + static ISceneTransition Transition
+    + Load(GameScene)
+  }
+  class AttemptRules <<static>>
   class HudSnapshot <<readonly struct>>
 }
 
-package "L3 · ПОДСИСТЕМЫ" #FFF4E5 {
+package "AimTrainer.Gameplay" #FFF4E5 {
+  class AudioManager <<MonoBehaviour>>
   class TargetManager <<MonoBehaviour>>
+  class Target <<MonoBehaviour>>
   class WeaponController <<MonoBehaviour>>
+  class WeaponViewModel <<MonoBehaviour>>
   class BonusManager <<MonoBehaviour>>
   class EffectsDirector <<MonoBehaviour>>
-  class ScoreManager <<class>>
-  class ComboTracker <<class>>
-  class UpgradeModifiers <<readonly struct>>
-  class "Entity-классы" <<MonoBehaviour>> {
-    Target
-    TargetMotion
-    TargetVisual
-    EffectSprite
-    FloatingLabel
-    WeaponViewModel
-  }
-}
-
-package "L2 · СЕРВИСЫ (static)" #F3E8FF {
-  class ProgressManager <<static>>
-  class ProgressStore <<static>>
-  class UpgradeManager <<static>>
-  class StarEvaluator <<static>>
+  class ScoreManager
+  class ComboTracker
   class ComboRules <<static>>
-  class GameAssetsAccess <<static>>
-  class Theme <<static>>
-  class Loc <<static>>
-  class SceneNames <<static>>
-  class UiKit <<static>>
-  class UiLayoutProbe <<static>>
+  class StarEvaluator <<static>>
+  class UpgradeModifiers <<readonly struct>>
+  class UpgradeManager <<static>>
+  class ScopeZoom
+  class SpawnLayout <<static>>
+  class LevelResult <<Serializable>>
 }
 
-package "L1 · ДАННЫЕ" #FFE8E8 {
+package "AimTrainer.Progress (static)" #F3E8FF {
+  class ProgressManager
+  class ProgressStore
+  class ProgressLifecycle
+  class ProgressQuery
+}
+
+package "AimTrainer.Data" #FFE8E8 {
   class GameDatabase <<ScriptableObject>>
   class GameAssets <<ScriptableObject>>
-  class LevelDefinition <<ScriptableObject>>
-  class WeaponDefinition <<ScriptableObject>>
-  class UpgradeDefinition <<ScriptableObject>>
-  class BonusDefinition <<ScriptableObject>>
-  class ProgressData <<Serializable>>
-  class LevelRecord <<Serializable>>
-  class UpgradeRecord <<Serializable>>
-  class LevelResult <<Serializable>>
-  class "Enums" <<enum>> {
-    LevelType / LevelZone
-    TargetMotionKind / BonusType
-    UpgradeEffectType / TargetState
-    LevelState / MenuDestination / Sfx
-  }
+  class LevelEntity <<ScriptableObject>>
+  class WeaponEntity <<ScriptableObject>>
+  class UpgradeEntity <<ScriptableObject>>
+  class BonusEntity <<ScriptableObject>>
+  class GameAssetsAccess <<static>>
 }
 
-package "L0 · EDITOR (не в рантайме)" #EFEFEF {
+package "AimTrainer.Foundation" #F0F4F8 {
+  class Localization <<static>>
+  class InputReader <<static>>
+  class InputService <<static>>
+  class CursorService <<static>>
+  class GameScene <<static>>
+  class Theme <<static>>
+}
+
+package "AimTrainer.Editor (только редактор)" #EFEFEF {
   class ContentGenerator
   class AssetCatalog
-  class LayoutAudit
+  class AimTrainerBuild
+  class LocalizationSetup
 }
 
-' ---------------- зависимости ----------------
-UiManager --> GameManager
+' ---------------- зависимости между сборками ----------------
 "*Controller" --> GameManager
 "*Controller" --> ProgressManager
-"*Controller" --> "UI-строители"
+"*Controller" --> Localization
 "*Controller" --> Theme
-"*Controller" --> Loc
-"UI-строители" --> UiKit
-"UI-строители" --> Theme
-"UI-строители" --> Loc
+UiManager --> SceneFlow
+ToolkitNavigation --> GameScene
 
-LevelManager --> GameManager
+GameManager --> LevelManager : создаёт сцену
+GameManager --> SceneFlow
+GameManager --> AudioManager : создаёт при старте
+GameManager --> GameDatabase
+GameManager --> ProgressManager
+GameManager --> LevelResult
+
 LevelManager --> HudSnapshot
-LevelManager --> UpgradeManager
+LevelManager --> AttemptRules
 LevelManager --> UpgradeModifiers
-LevelManager --> LevelDefinition
 LevelManager --> TargetManager
 LevelManager --> WeaponController
 LevelManager --> BonusManager
 LevelManager --> EffectsDirector
-LevelManager --> "Entity-классы"
 LevelManager --> ScoreManager
+LevelManager --> ScopeZoom
+LevelManager --> UpgradeManager : ComputeModifiers()
 
-GameManager --> GameDatabase
-GameManager --> LevelDefinition
-GameManager --> LevelResult
-GameManager --> ProgressManager
-GameManager --> SceneNames
-GameManager ..> UiManager : создаёт
-GameManager ..> AudioManager : создаёт
-
-TargetManager --> LevelDefinition
-TargetManager --> TargetManager : Resources.Load "Prefabs/Target"
-TargetManager --> UpgradeModifiers
-WeaponController --> WeaponDefinition
+TargetManager --> LevelEntity
+TargetManager --> SpawnLayout
+Target --> TargetManager : NotifyResolved
+WeaponController --> WeaponEntity
 WeaponController --> UpgradeModifiers
-WeaponController ..> Target : GetComponentInParent
-BonusManager --> BonusDefinition
-BonusManager --> UpgradeModifiers
-ScoreManager --> LevelDefinition
-ScoreManager --> WeaponDefinition
-ScoreManager --> UpgradeModifiers
+WeaponController --> WeaponViewModel
+BonusManager --> BonusEntity
 ScoreManager --> ComboTracker
-ScoreManager ..> StarEvaluator
-ScoreManager ..> LevelResult
-EffectsDirector --> "Entity-классы"
-EffectsDirector --> Theme
-
-"Entity-классы" --> Theme
-"Entity-классы" ..> TargetManager : "единственный аплифт"
+ComboTracker --> ComboRules
+ScoreManager --> StarEvaluator
+ScoreManager --> LevelResult
+UpgradeManager --> UpgradeEntity
+UpgradeManager --> ProgressManager
 
 ProgressManager --> ProgressStore
-ProgressManager --> ProgressData
-ProgressStore --> ProgressData
-ProgressData --> LevelRecord
-ProgressData --> UpgradeRecord
-UpgradeManager --> UpgradeDefinition
-UpgradeManager --> ProgressManager
-UpgradeManager ..> UpgradeModifiers
-ComboTracker --> ComboRules
-StarEvaluator --> LevelDefinition
+ProgressManager --> ProgressQuery
+ProgressLifecycle --> ProgressManager
+ProgressQuery --> GameDatabase
+GameDatabase --> LevelEntity
+GameDatabase --> WeaponEntity
+GameDatabase --> UpgradeEntity
+GameDatabase --> BonusEntity
 GameAssetsAccess --> GameAssets
 
-GameDatabase --> LevelDefinition
-GameDatabase --> WeaponDefinition
-GameDatabase --> UpgradeDefinition
-GameDatabase --> BonusDefinition
+ContentGenerator ..> GameDatabase : создаёт .asset
+AssetCatalog ..> WeaponEntity : модели и вспышки
+AimTrainerBuild ..> GameScene : порядок сцен
+LocalizationSetup ..> Localization : AllKeys / таблица
 
-' ---------------- редактор ----------------
-ContentGenerator ..> GameDatabase : "создаёт .asset"
-ContentGenerator ..> GameAssets : "создаёт .asset"
-AssetCatalog ..> WeaponDefinition : "Connect Imported Assets"
-LayoutAudit ..> UiLayoutProbe
+note bottom of ProgressManager
+  Принимает номер уровня, а не LevelEntity:
+  Progress не зависит от Data-типа уровня
+  и может ссылаться на Data только за базой.
+end note
 
 legend right
   <b>Правило</b>
-  Ссылка на данные (L1) разрешена всем.
-  Ссылка вверх — нет.
-  Единственные исключения:
-  <b>Target</b> → TargetManager (NotifyResolved)
-  <b>UI</b> → GameManager (Ensure)
-  <b>Editor</b> → всё (генерация)
+  Foundation ← Data ← Progress ← Gameplay ← Core ← UI.
+  Ссылка вверх запрещена.
+  <b>UI → Core</b> разрешена: интерфейс знает ядро.
+  <b>Core → UI</b> нет: переход идёт через SceneFlow,
+  а UiManager регистрируется сам.
+  <b>Editor</b> ссылается на runtime-слои, кроме UI.
 endlegend
 
 @enduml

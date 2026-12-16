@@ -28,9 +28,9 @@ java -jar /tmp/plantuml.jar -checkonly Docs/architecture/*.puml
 | `03-services.puml` | Статические сервисы: прогресс, улучшения, оценки |
 | `04-core.puml` | `GameManager` и `LevelManager` |
 | `05-gameplay.puml` | Оружие, мишени, очки, бонусы, эффекты, игрок |
-| `06-ui.puml` | `UiNode<TSelf>` / `UiKit` / `UiPanel` и инфраструктура UI |
-| `07-controllers.puml` | Контроллеры всех экранов |
-| `08-scene-objects.puml` | Что лежит на объектах `Game.unity` и в префабе мишени |
+| `06-ui.puml` | UI Toolkit: `UiManager`, `ToolkitScreen`, UXML/USS и служебный оверлей |
+| `07-controllers.puml` | Контроллеры всех экранов на `ToolkitScreen` |
+| `08-scene-objects.puml` | Что лежит на объектах сцен и в префабе мишени |
 | `09-seq-boot.puml` | Последовательность старта игры |
 | `10-seq-shot.puml` | Последовательность одного выстрела |
 | `11-seq-target.puml` | Последовательность жизненного цикла мишени |
@@ -46,6 +46,9 @@ java -jar /tmp/plantuml.jar -checkonly Docs/architecture/*.puml
   Менеджер только ведёт состояние и списки.
 - **`Clear()` не стреляет событиями завершения**, иначе прерванный уровень
   засчитался бы как пройденный.
+- **Прогресс пишется не сразу.** `ProgressManager` помечает данные грязными
+  (`_dirty`), а файл сохраняется на смене сцены, выходе, потере фокуса и явном
+  `Save()`. В диаграммах не должно быть `Save()` сразу после `RecordResult`.
 - **Сцены лежат готовыми ассетами.** Композиторов сцен нет: все
   `Assets/Scenes/*.unity` правятся руками. `NewScene()` стирал модель игрока,
   привязку аниматора и раскладку экранов.

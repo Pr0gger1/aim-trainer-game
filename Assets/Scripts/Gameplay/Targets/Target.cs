@@ -5,8 +5,7 @@ namespace AimTrainer.Gameplay.Targets {
 
     /// <summary>
     ///     Поведение отдельной мишени.
-    ///     Отвечает за состояние, время жизни и обратную связь при поражении,
-    ///     но ничего не решает: очки и уровень считают другие подсистемы.
+    ///     Отвечает за состояние, время жизни и обратную связь при поражении
     /// </summary>
     [RequireComponent(typeof(SphereCollider))]
     [RequireComponent(typeof(TargetMotion))]
