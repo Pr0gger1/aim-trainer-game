@@ -23,8 +23,13 @@ namespace AimTrainer.UI.Controllers {
 
         private LevelManager _level;
         private VisualElement _hud;
+        private VisualElement _hudContent;
         private VisualElement _scope;
         private VisualElement _scopeLens;
+        private VisualElement _scopeBarLeft;
+        private VisualElement _scopeBarRight;
+        private VisualElement _scopeBarTop;
+        private VisualElement _scopeBarBottom;
         private VisualElement _comboTrack;
         private VisualElement _comboFill;
         private VisualElement _reloadTrack;
@@ -65,8 +70,13 @@ namespace AimTrainer.UI.Controllers {
 
         private void CacheElements() {
             _hud = Get("hud");
+            _hudContent = Get("hudContent");
             _scope = Get("scope");
             _scopeLens = Get("scopeLens");
+            _scopeBarLeft = Get("scopeBarLeft");
+            _scopeBarRight = Get("scopeBarRight");
+            _scopeBarTop = Get("scopeBarTop");
+            _scopeBarBottom = Get("scopeBarBottom");
             _score = GetLabel("score");
             _timer = GetLabel("timer");
             _levelLabel = GetLabel("level");
@@ -88,6 +98,43 @@ namespace AimTrainer.UI.Controllers {
 
             IgnorePicking(_hud);
             ApplyScopeSprite();
+
+            if (_scope != null)
+                _scope.RegisterCallback<GeometryChangedEvent>(OnScopeGeometryChanged);
+        }
+
+        private void OnScopeGeometryChanged(GeometryChangedEvent _) {
+            UpdateScopeLayout();
+        }
+
+        private void UpdateScopeLayout() {
+            if (_scope == null || _scopeLens == null)
+                return;
+
+            float width = _scope.layout.width;
+            float height = _scope.layout.height;
+
+            if (width <= 0f || height <= 0f)
+                return;
+
+            float side = Mathf.Min(width, height);
+            float horizontal = Mathf.Max(0f, (width - side) * 0.5f);
+            float vertical = Mathf.Max(0f, (height - side) * 0.5f);
+
+            _scopeLens.style.width = side;
+            _scopeLens.style.height = side;
+
+            if (_scopeBarLeft != null)
+                _scopeBarLeft.style.width = horizontal;
+
+            if (_scopeBarRight != null)
+                _scopeBarRight.style.width = horizontal;
+
+            if (_scopeBarTop != null)
+                _scopeBarTop.style.height = vertical;
+
+            if (_scopeBarBottom != null)
+                _scopeBarBottom.style.height = vertical;
         }
 
         /// <summary>
@@ -110,6 +157,8 @@ namespace AimTrainer.UI.Controllers {
         }
 
         private void ApplyScope(bool aiming) {
+            // скрываем интерфейс в игре в момент прицеливания
+            Show(_hudContent, !aiming);
             Show(_scope, aiming);
         }
 
@@ -198,10 +247,9 @@ namespace AimTrainer.UI.Controllers {
 
         /// <summary>Скрывает интерфейс, например при открытом экране паузы.</summary>
         public void SetVisible(bool visible) {
+            // Оптика лежит внутри hud, поэтому скрывается вместе с ним;
+            // отдельная установка её display сбрасывала бы состояние на паузе.
             Show(_hud, visible);
-
-            if (!visible)
-                Show(_scope, false);
         }
 
         private static void SetText(Label label, string value) {

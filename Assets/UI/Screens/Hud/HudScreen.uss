@@ -4,6 +4,10 @@
     flex-grow: 1;
 }
 
+.hud__content {
+    flex-grow: 1;
+}
+
 .hud__topbar {
     height: 150px;
     flex-direction: row;
@@ -159,10 +163,10 @@
     background-color: var(--negative);
 }
 
-/* Вид в оптику. Элемент растянут на экран и перекрывает панели HUD, как
-   раньше делал отдельный Canvas. Сама картинка прицела вписывается по высоте
-   (scale-to-fit), а чёрный фон закрывает поля по бокам — пропорции линзы
-   не зависят от соотношения сторон экрана. */
+/* Вид в оптику. Оверлей прозрачный: спрайт прицела прозрачен в центре
+   линзы, и любая подложка под ним закрыла бы сцену. Линза — квадрат по
+   меньшей стороне экрана, а поля вокруг закрашивают отдельные элементы,
+   как раньше рисовал меш отдельного Canvas. */
 .hud__scope {
     position: absolute;
     left: 0;
@@ -170,13 +174,43 @@
     right: 0;
     bottom: 0;
     display: none;
-    background-color: rgb(0, 0, 0);
     align-items: center;
     justify-content: center;
 }
 
+.hud__scope-bar {
+    position: absolute;
+    background-color: rgb(0, 0, 0);
+}
+
+.hud__scope-bar--left {
+    left: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.hud__scope-bar--right {
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.hud__scope-bar--top {
+    left: 0;
+    top: 0;
+    right: 0;
+}
+
+.hud__scope-bar--bottom {
+    left: 0;
+    bottom: 0;
+    right: 0;
+}
+
+/* Размеры квадрата ставит HudController по меньшей стороне: USS не умеет
+   квадрат по min(ширина, высота), а flex-grow у пустого элемента с одной
+   фоновой картинкой растит только высоту — ширина оставалась нулевой. */
 .hud__scope-lens {
-    flex-grow: 1;
     background-position: center;
     -unity-background-scale-mode: scale-to-fit;
 }

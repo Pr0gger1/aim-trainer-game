@@ -6,51 +6,59 @@
 
     <ui:VisualElement name="screen" class="root hud">
         <ui:VisualElement name="hud" class="hud">
-            <ui:VisualElement name="topbar" class="hud__topbar">
-                <ui:Label name="level" class="hud__level" />
-                <ui:Label name="timer" class="hud__timer" />
-                <ui:Label name="score" class="hud__score" />
-            </ui:VisualElement>
+            <ui:VisualElement name="hudContent" class="hud__content">
+                <ui:VisualElement name="topbar" class="hud__topbar">
+                    <ui:Label name="level" class="hud__level" />
+                    <ui:Label name="timer" class="hud__timer" />
+                    <ui:Label name="score" class="hud__score" />
+                </ui:VisualElement>
 
-            <ui:VisualElement name="stats" class="hud__panel hud__stats">
-                <ui:Label name="hits" class="hud__line" />
-                <ui:Label name="misses" class="hud__line" />
-                <ui:Label name="accuracy" class="hud__line" />
-                <ui:Label name="combo" class="hud__line" />
-                <ui:VisualElement name="comboTrack" class="hud__bar">
-                    <ui:VisualElement name="comboFill" class="hud__bar-fill" />
+                <ui:VisualElement name="stats" class="hud__panel hud__stats">
+                    <ui:Label name="hits" class="hud__line" />
+                    <ui:Label name="misses" class="hud__line" />
+                    <ui:Label name="accuracy" class="hud__line" />
+                    <ui:Label name="combo" class="hud__line" />
+                    <ui:VisualElement name="comboTrack" class="hud__bar">
+                        <ui:VisualElement name="comboFill" class="hud__bar-fill" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="weaponPanel" class="hud__panel hud__weapon">
+                    <ui:Label name="weapon" class="hud__line" />
+                    <ui:Label name="ammo" class="hud__line" />
+                    <ui:Label name="reserve" class="hud__line hud__line--dim" />
+                    <ui:VisualElement name="reloadTrack" class="hud__bar">
+                        <ui:VisualElement name="reloadFill" class="hud__bar-fill" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="bonuses" class="hud__bonuses">
+                    <ui:Label name="bonus0" class="hud__bonus" />
+                    <ui:Label name="bonus1" class="hud__bonus" />
+                    <ui:Label name="bonus2" class="hud__bonus" />
+                    <ui:Label name="bonus3" class="hud__bonus" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="crosshairAnchor" class="crosshair-anchor" picking-mode="Ignore">
+                    <ui:VisualElement name="crosshair" class="crosshair">
+                        <ui:VisualElement class="crosshair__arm crosshair__arm--top" />
+                        <ui:VisualElement class="crosshair__arm crosshair__arm--bottom" />
+                        <ui:VisualElement class="crosshair__arm crosshair__arm--left" />
+                        <ui:VisualElement class="crosshair__arm crosshair__arm--right" />
+                        <ui:VisualElement class="crosshair__dot" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement name="weaponPanel" class="hud__panel hud__weapon">
-                <ui:Label name="weapon" class="hud__line" />
-                <ui:Label name="ammo" class="hud__line" />
-                <ui:Label name="reserve" class="hud__line hud__line--dim" />
-                <ui:VisualElement name="reloadTrack" class="hud__bar">
-                    <ui:VisualElement name="reloadFill" class="hud__bar-fill" />
-                </ui:VisualElement>
-            </ui:VisualElement>
-
-            <ui:VisualElement name="bonuses" class="hud__bonuses">
-                <ui:Label name="bonus0" class="hud__bonus" />
-                <ui:Label name="bonus1" class="hud__bonus" />
-                <ui:Label name="bonus2" class="hud__bonus" />
-                <ui:Label name="bonus3" class="hud__bonus" />
-            </ui:VisualElement>
-
-            <ui:VisualElement name="crosshairAnchor" class="crosshair-anchor" picking-mode="Ignore">
-                <ui:VisualElement name="crosshair" class="crosshair">
-                    <ui:VisualElement class="crosshair__arm crosshair__arm--top" />
-                    <ui:VisualElement class="crosshair__arm crosshair__arm--bottom" />
-                    <ui:VisualElement class="crosshair__arm crosshair__arm--left" />
-                    <ui:VisualElement class="crosshair__arm crosshair__arm--right" />
-                    <ui:VisualElement class="crosshair__dot" />
-                </ui:VisualElement>
-            </ui:VisualElement>
-
-            <!-- Вид в оптику: чёрные поля по краям и картинка прицела.
+            <!-- Вид в оптику: квадратная линза с прозрачным центром по центру
+                 экрана и чёрные поля только вокруг неё. Общей чёрной подложки
+                 нет: сквозь прозрачный центр спрайта должна быть видна сцена.
                  Раньше это был отдельный Canvas с UGUI-спрайтом. -->
             <ui:VisualElement name="scope" class="hud__scope" picking-mode="Ignore">
+                <ui:VisualElement name="scopeBarLeft" class="hud__scope-bar hud__scope-bar--left" picking-mode="Ignore" />
+                <ui:VisualElement name="scopeBarRight" class="hud__scope-bar hud__scope-bar--right" picking-mode="Ignore" />
+                <ui:VisualElement name="scopeBarTop" class="hud__scope-bar hud__scope-bar--top" picking-mode="Ignore" />
+                <ui:VisualElement name="scopeBarBottom" class="hud__scope-bar hud__scope-bar--bottom" picking-mode="Ignore" />
                 <ui:VisualElement name="scopeLens" class="hud__scope-lens" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
