@@ -21,8 +21,6 @@ namespace AimTrainer.Tests.PlayMode {
     public sealed class ToolkitUpgradesTests {
         [SetUp]
         public void SetUp() {
-            // Прогресс живёт во временном файле: настоящий сейв игрока
-            // не открывается и не восстанавливается после каждого теста.
             ProgressSandbox.Begin();
         }
 

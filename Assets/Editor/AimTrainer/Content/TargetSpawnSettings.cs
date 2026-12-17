@@ -57,10 +57,10 @@ namespace Editor.AimTrainer.Content {
         public float HeightExtent { get; }
         public float DepthExtent { get; }
 
-        /// <summary>Сколько живёт исчезающая мишень на первом уровне, в секундах.</summary>
+        /// <summary>Сколько активна исчезающая мишень на первом уровне, в секундах.</summary>
         public float LifetimeNear { get; }
 
-        /// <summary>Сколько живёт исчезающая мишень на последнем уровне, в секундах.</summary>
+        /// <summary>Сколько активна исчезающая мишень на последнем уровне, в секундах.</summary>
         public float LifetimeFar { get; }
 
         /// <summary>Верхняя грань пола арены. Из неё считается запас до мишени.</summary>

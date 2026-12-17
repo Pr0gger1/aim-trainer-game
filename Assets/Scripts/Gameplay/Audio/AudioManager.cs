@@ -16,9 +16,7 @@ namespace AimTrainer.Gameplay.Audio {
     }
 
     /// <summary>
-    ///     Управление звуковым сопровождением.
-    ///     Однократный экземпляр живёт между сценами: пул источников для эффектов
-    ///     и отдельный источник для музыки с плавным переходом.
+    ///     Управление звуковым сопровождением. Синглтон
     /// </summary>
     public sealed class AudioManager : MonoBehaviour {
         private const int SfxVoices = 12;

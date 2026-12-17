@@ -2,7 +2,7 @@ using AimTrainer.Data;
 using AimTrainer.Foundation;
 using UnityEngine;
 
-namespace AimTrainer.Scoring {
+namespace AimTrainer.Gameplay.Scoring {
     /// <summary>
     ///     Расчёт оценки уровня звёздами:
     ///     одна звезда — уровень пройден, две — повышенный результат, три — максимальный.

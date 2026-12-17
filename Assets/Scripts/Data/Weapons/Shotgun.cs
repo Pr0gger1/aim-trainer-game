@@ -2,11 +2,6 @@ using AimTrainer.Foundation;
 using UnityEngine;
 
 namespace AimTrainer.Data.Weapons {
-    /// <summary>
-    ///     Дробовик: восемь дробин с широким разбросом за выстрел, сильная отдача
-    ///     и самый низкий множитель очков — попасть им проще всего.
-    /// </summary>
-    /// <remarks>Почему значения задаются в конструкторе — см. <see cref="Pistol" />.</remarks>
     public sealed class Shotgun : WeaponEntity {
         public Shotgun() {
             id = "shotgun";

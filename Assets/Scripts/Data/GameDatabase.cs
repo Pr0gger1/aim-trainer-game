@@ -6,10 +6,6 @@ namespace AimTrainer.Data {
     /// <summary>
     ///     Корневой конфигурационный объект игры: ссылки на все данные.
     ///     Позволяет расширять игру, добавляя ассеты и не трогая код.
-    ///
-    ///     Только данные: запросы к сохранению игрока (звёзды, сумма очков,
-    ///     открытые уровни) живут в <c>ProgressQuery</c>. Иначе слой данных
-    ///     ссылался бы на слой прогресса, а тот — обратно.
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Game Database", fileName = "GameDatabase")]
     public class GameDatabase : ScriptableObject {

@@ -4,7 +4,6 @@ using AimTrainer.Foundation;
 using AimTrainer.Gameplay.Audio;
 using AimTrainer.Gameplay.Scoring;
 using AimTrainer.Progress;
-using AimTrainer.Scoring;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 

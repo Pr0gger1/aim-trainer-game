@@ -28,7 +28,7 @@ namespace AimTrainer.Gameplay.Targets {
         private readonly List<Target> _alive = new List<Target>();
 
         /// <summary>
-        ///     Позиции живых мишеней для выбора следующей точки. Список
+        ///     Позиции активных мишеней для выбора следующей точки. Список
         ///     переиспользуется, чтобы спавн не создавал мусор.
         /// </summary>
         private readonly List<Vector3> _alivePositions = new List<Vector3>();
@@ -322,7 +322,7 @@ namespace AimTrainer.Gameplay.Targets {
                 RandomPosition);
         }
 
-        /// <summary>Середина группы живых мишеней: к ней и стягиваются новые.</summary>
+        /// <summary>Середина группы активных мишеней, к которой стягиваются новые.</summary>
         private Vector3 ClusterCenter() {
             Vector3 sum = Vector3.zero;
             int counted = 0;
@@ -366,7 +366,7 @@ namespace AimTrainer.Gameplay.Targets {
         // Режим «по порядку»
 
         /// <summary>
-        ///     Раздаёт живым мишеням места в очереди. Список живых и так идёт в порядке
+        ///     Раздаёт активным мишеням места в очереди. Список активных и так идёт в порядке
         ///     появления, поэтому стрелять нужно по первой в нём. Очередь пересчитывается
         ///     и после исчезновения: раньше она сдвигалась только при попадании, и истёкшая
         ///     текущая мишень запирала все остальные до конца уровня.

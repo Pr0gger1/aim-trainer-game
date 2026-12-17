@@ -9,7 +9,6 @@ using AimTrainer.Gameplay.Scoring;
 using AimTrainer.Gameplay.Targets;
 using AimTrainer.Gameplay.Upgrades;
 using AimTrainer.Gameplay.Weapons;
-using AimTrainer.Scoring;
 using UnityEngine;
 using UnityEngine.Serialization;
 

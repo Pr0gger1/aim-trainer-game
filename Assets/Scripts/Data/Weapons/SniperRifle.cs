@@ -2,11 +2,6 @@ using AimTrainer.Foundation;
 using UnityEngine;
 
 namespace AimTrainer.Data.Weapons {
-    /// <summary>
-    ///     Снайперская винтовка: почти нулевой разброс и наибольший множитель
-    ///     очков, но медленный темп, маленький магазин и долгая перезарядка.
-    /// </summary>
-    /// <remarks>Почему значения задаются в конструкторе — см. <see cref="Pistol" />.</remarks>
     public sealed class SniperRifle : WeaponEntity {
         public SniperRifle() {
             id = "sniper";

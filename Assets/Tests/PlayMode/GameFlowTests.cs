@@ -8,7 +8,6 @@ using AimTrainer.Gameplay.Scoring;
 using AimTrainer.Gameplay.Targets;
 using AimTrainer.Gameplay.Weapons;
 using AimTrainer.Progress;
-using AimTrainer.Scoring;
 using AimTrainer.UI;
 using AimTrainer.UI.Controllers;
 using AimTrainer.UI.Toolkit;
@@ -736,7 +735,7 @@ namespace AimTrainer.Tests.PlayMode {
 
         [UnityTest]
         public IEnumerator ResultsScene_WithoutResult_ReturnsToLevelMap() {
-            // LastResult живёт в GameManager между тестами, поэтому «нет
+            // LastResult располагается в GameManager между тестами, поэтому «нет
             // результата» задаётся явно, а не порядком выполнения.
             GameManager.Ensure().ClearResult();
 

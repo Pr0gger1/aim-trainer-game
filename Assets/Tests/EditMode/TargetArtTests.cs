@@ -1,8 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using AimTrainer.Gameplay.Scoring;
 using AimTrainer.Gameplay.Targets;
-using AimTrainer.Scoring;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;

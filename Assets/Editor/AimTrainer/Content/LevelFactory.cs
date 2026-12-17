@@ -2,7 +2,6 @@ using AimTrainer.Core;
 using AimTrainer.Data;
 using AimTrainer.Foundation;
 using AimTrainer.Gameplay.Scoring;
-using AimTrainer.Scoring;
 using UnityEngine;
 
 namespace Editor.AimTrainer.Content {

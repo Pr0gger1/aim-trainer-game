@@ -1,12 +1,11 @@
 using AimTrainer.Data;
-using AimTrainer.Gameplay.Scoring;
 using AimTrainer.Gameplay.Upgrades;
 using UnityEngine;
 
-namespace AimTrainer.Scoring {
+namespace AimTrainer.Gameplay.Scoring {
     /// <summary>
     ///     Расчёт очков в ходе уровня и итоговой оценки попытки.
-    ///     Не зависит от сцены: экземпляр создаётся уровнем и живёт одну попытку.
+    ///     Не зависит от сцены, так как экземпляр создаётся уровнем
     /// </summary>
     public sealed class ScoreManager {
         private const float PointsPerRemainingSecond = 8f;

@@ -94,7 +94,7 @@ namespace AimTrainer.Gameplay.Targets {
 
             _motion.Tick(deltaTime * _motionTimeScale);
 
-            // Мишени без времени жизни живут до поражения — это режим
+            // Мишени без времени жизни активны до поражения — это режим
             // статичных и движущихся испытаний.
             if (_lifetime <= 0f)
                 return;

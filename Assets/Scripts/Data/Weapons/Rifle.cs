@@ -2,11 +2,6 @@ using AimTrainer.Foundation;
 using UnityEngine;
 
 namespace AimTrainer.Data.Weapons {
-    /// <summary>
-    ///     Автоматическая винтовка: высокий темп и большой магазин ценой
-    ///     разброса и пониженного множителя очков.
-    /// </summary>
-    /// <remarks>Почему значения задаются в конструкторе — см. <see cref="Pistol" />.</remarks>
     public sealed class Rifle : WeaponEntity {
         public Rifle() {
             id = "rifle";

@@ -102,7 +102,7 @@ namespace Editor.AimTrainer {
 
             EditorUtility.SetDirty(table);
 
-            // Ключи живут в отдельном ассете общей таблицы (Game Shared Data):
+            // Ключи располагаются в отдельном ассете общей таблицы (Game Shared Data):
             // без его пометки AddEntry меняет только строковую таблицу, а ключи
             // на диске не появляются — при следующем запуске их снова «нет».
             EditorUtility.SetDirty(table.SharedData);
