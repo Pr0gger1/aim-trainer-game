@@ -208,6 +208,11 @@ namespace AimTrainer.UI.Controllers {
             if (_next == null)
                 return;
 
+            Show(_next, _result.passed);
+
+            if (!_result.passed)
+                return;
+
             LevelEntity next = _game.Database != null
                 ? _game.Database.FindLevel(_result.levelNumber + 1)
                 : null;

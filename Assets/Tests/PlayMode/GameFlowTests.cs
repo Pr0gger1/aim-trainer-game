@@ -753,6 +753,35 @@ namespace AimTrainer.Tests.PlayMode {
                 "Без результата экран результатов должен вернуть на карту уровней.");
         }
 
+        [UnityTest]
+        public IEnumerator ResultsScene_HidesNextLevelAfterFailedReplay() {
+            GameManager game = StartGame();
+            game.SelectLevel(game.Database.FindLevel(1));
+            Assert.IsNotNull(game.Database.FindLevel(2));
+
+            game.SubmitResult(new LevelResult {levelNumber = 1, score = 1200, stars = 1, passed = true});
+            Assert.IsTrue(ProgressManager.IsUnlocked(2));
+
+            yield return LoadScene(GameScene.Results);
+            yield return null;
+
+            Button next = Tree(Object.FindAnyObjectByType<ResultsController>()).Q<Button>("next");
+            Assert.AreEqual(Localization.T(Localization.Common.Next), next.text);
+            Assert.AreEqual(DisplayStyle.Flex, next.resolvedStyle.display);
+            Assert.IsTrue(next.enabledInHierarchy);
+
+            game.SubmitResult(new LevelResult {levelNumber = 1, passed = false});
+            Assert.IsTrue(ProgressManager.IsUnlocked(2));
+
+            yield return LoadScene(GameScene.Results);
+            yield return null;
+
+            VisualElement tree = Tree(Object.FindAnyObjectByType<ResultsController>());
+            Assert.AreEqual(Localization.T(Localization.Results.Failed), tree.Q<Label>("headline").text);
+            Assert.AreEqual(DisplayStyle.None, tree.Q<Button>("next").resolvedStyle.display);
+            Assert.IsTrue(tree.Q<Button>("again").enabledInHierarchy);
+        }
+
         /// <summary>
         ///     Звёзды на экране результатов рисуются спрайтом: символа «★» в шрифте
         ///     интерфейса нет, и вместо звезды появлялся пустой квадрат.

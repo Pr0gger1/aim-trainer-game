@@ -54,7 +54,7 @@
         <ui:VisualElement name="footer" class="screen__footer screen__footer--split">
             <ui:Button name="menu" class="button button--large" />
             <ui:Button name="again" class="button button--large" />
-            <ui:Button name="next" class="button button--large button--accent" />
+            <ui:Button name="next" class="button button--large button--accent" style="display: none;" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
