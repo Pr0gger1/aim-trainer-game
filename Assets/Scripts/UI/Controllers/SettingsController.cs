@@ -24,8 +24,7 @@ namespace AimTrainer.UI.Controllers {
         private IEnumerator Start() {
             yield return Localization.WaitForReady();
 
-            // Менеджер создаёт GameManager и AudioManager, если их ещё нет
-            // в сцене: экран может открыться первым.
+            // Менеджер создаёт GameManager и AudioManager, если их ещё нет в сцене
             GameManager.Ensure();
 
             if (!HasRoot) {

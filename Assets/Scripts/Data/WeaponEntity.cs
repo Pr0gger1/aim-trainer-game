@@ -8,7 +8,7 @@ namespace AimTrainer.Data {
     ///     Хранится как отдельный ScriptableObject, чтобы балансировка не требовала правки кода.
     /// </summary>
     [CreateAssetMenu(menuName = "Aim Trainer/Weapon Definition", fileName = "Weapon_New")]
-    public class WeaponEntity : ScriptableObject {
+    public abstract class WeaponEntity : ScriptableObject {
         [Header("Идентификация")] public string id = "weapon";
 
         public string displayName = Localization.Hud.GenericWeapon;
@@ -31,18 +31,18 @@ namespace AimTrainer.Data {
         [Min(0.05f)] public float reloadTime = 1.2f;
 
         [Header("Разброс")] [Range(0f, 15f)] public float spreadDegrees = 0.5f;
-
-        [Min(1)] public int pellets = 1;
+        
+        [Min(1)] [Tooltip("Количество пуль при выстреле")] public int pellets = 1;
         [Range(0f, 6f)] public float recoilDegrees = 1f;
 
         [Header("Очки")] [Range(0.1f, 3f)] public float scoreMultiplier = 1f;
 
         [Header("Отдача")] [Range(0f, 0.4f)] public float crosshairSpread = 0.06f;
 
-        [Header("Вид в руках")] [Tooltip("Модель оружия перед камерой. Пусто — оружие не отображается.")]
+        [Header("Вид в руках")] [Tooltip("Модель оружия перед камерой. Если объект пустой — оружие не отображается.")]
         public GameObject viewPrefab;
 
-        [Tooltip("Модель вспышки выстрела. Пусто — вспышка не показывается.")]
+        [Tooltip("Модель вспышки выстрела. Если объект пустой — вспышка не показывается.")]
         public GameObject muzzleFlashPrefab;
 
         [Tooltip("Положение модели относительно камеры.")]

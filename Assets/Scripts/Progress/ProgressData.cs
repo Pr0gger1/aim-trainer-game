@@ -41,8 +41,8 @@ namespace AimTrainer.Progress {
     [Serializable]
     public sealed class ProgressData {
         /// <summary>
-        ///     Версия формата. Поднимается при изменении состава полей, чтобы
-        ///     сохранение можно было перевести, а не молча потерять.
+        ///     Версия формата. Увеличивается при изменении состава полей, чтобы
+        ///     сохранение можно было мигрировать
         /// </summary>
         public const int CurrentVersion = 2;
 
